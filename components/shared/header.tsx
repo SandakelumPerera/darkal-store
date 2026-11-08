@@ -1,0 +1,61 @@
+import { useTranslations } from 'next-intl';
+
+import { Link } from '@/utils/i18n/routing';
+
+import { ThemeSwitch } from './theme-switch';
+import { LanguageSwitcher } from './language-switcher';
+
+export function Header() {
+  const t = useTranslations('Header');
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-md">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+        {/* Brand */}
+        <Link href="/" className="text-xl font-semibold tracking-tight">
+          ATELIER.
+        </Link>
+
+        {/* Navigation */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden items-center gap-8 md:flex"
+        >
+          <Link
+            href="/"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('home')}
+          </Link>
+
+          <Link
+            href="/shop"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('shop')}
+          </Link>
+
+          <Link
+            href="/about"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('about')}
+          </Link>
+
+          <Link
+            href="/contact"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('contact')}
+          </Link>
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-1">
+          <LanguageSwitcher />
+          <ThemeSwitch />
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,34 @@
+{
+  "Header": {
+    "home": "Home",
+    "shop": "Shop",
+    "about": "About",
+    "contact": "Contact"
+  },
+  "Hero": {
+    "eyebrow": "TIMELESS DESIGN",
+    "title": "Elegance in Every Detail.",
+    "description": "Discover a carefully curated collection designed for those who appreciate simplicity, quality, and timeless style.",
+    "cta": "Explore Collection",
+    "secondaryCta": "Discover More"
+  },
+  "Footer": {
+    "description": "Thoughtfully selected products. Timeless design. A shopping experience built around simplicity.",
+    "quickLinks": "Quick Links",
+    "home": "Home",
+    "shop": "Shop",
+    "about": "About Us",
+    "contact": "Contact",
+    "tagline": "Designed with intention. Made for everyday living.",
+    "copyright": "All rights reserved."
+  },
+  "Controls": {
+    "language": "Language",
+    "theme": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "english": "English",
+    "arabic": "العربية"
+  }
+}
