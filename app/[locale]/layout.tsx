@@ -11,9 +11,9 @@ import { routing } from '@/utils/i18n/routing';
 
 import { Header } from '../../components/shared/header';
 import { Footer } from '../../components/shared/footer';
+import { LoadingProvider } from '@/components/shared/loading-provider';
 
 import '../globals.css';
-import StoreHeader from '@/components/shared/header2';
 
 export const metadata: Metadata = {
   title: 'ATELIER | Timeless Design',
@@ -50,12 +50,14 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <NextIntlClientProvider messages={messages}>
+      <LoadingProvider>
       <div lang={locale} dir={direction} className="flex min-h-screen flex-col">
         <Header />
         <main className="flex-1">{children}</main>
 
         <Footer />
       </div>
+      </LoadingProvider>
     </NextIntlClientProvider>
   );
 }

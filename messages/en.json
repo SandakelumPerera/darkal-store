@@ -1,16 +1,109 @@
 {
+  "Loading": {
+    "label": "Preparing your AlRayhan experience",
+    "brand": "alrayhan",
+    "categories": "Herbs · Spices · Natural essentials"
+  },
+  "Offers": {
+    "title": "Today's offers",
+    "badge": "Today's Offer",
+    "bundleBadge": "Bundle Offer",
+    "limited": "Limited time exclusive offer",
+    "originalPrice": "Original price",
+    "offerPrice": "Offer price",
+    "discount": "-{percentage}",
+    "cta": "Order now before it's gone",
+    "included": "Included in this offer",
+    "quantity": "Quantity: {count}",
+    "back": "Back to offers",
+    "pagination": "Choose an offer",
+    "slide": "Offer {current} of {total}",
+    "goTo": "Show offer: {title}",
+    "demoNotice": "This is a demo offer. Checkout is not available yet."
+  },
+  "Home-Banner": {
+    "title": "From the Heart of Nature",
+    "description": "Natural herbs and botanicals carefully selected for you.",
+    "cta": "Discover the World of Nature"
+  },
+  "Featured": {
+    "eyebrow": "Our Products",
+    "title": "Featured Products Collection",
+    "viewProducts": "View All Products",
+    "backToProducts": "Back to products",
+    "demoNotice": "This is a demo product page. Product details and checkout are coming soon."
+  },
   "Header": {
+    "products": "Products",
+    "welcome": "Welcome",
+    "welcomeDescription": "Discover something special at AlRayhan.",
+    "language": "Language",
+    "navigation": "Main navigation",
+    "openMenu": "Open navigation menu",
+    "exploreProducts": "Explore products",
+    "categories": "Product categories",
+    "search": "Search",
+    "searchPlaceholder": "Search products, spices, nuts...",
+    "searchHint": "Type at least 2 characters to search.",
+    "noResults": "No matching categories found. Press Enter to search products.",
     "home": "Home",
     "shop": "Shop",
     "about": "About",
     "contact": "Contact"
   },
   "Hero": {
-    "eyebrow": "TIMELESS DESIGN",
-    "title": "Elegance in Every Detail.",
-    "description": "Discover a carefully curated collection designed for those who appreciate simplicity, quality, and timeless style.",
-    "cta": "Explore Collection",
-    "secondaryCta": "Discover More"
+    "slides": {
+      "1": {
+        "title": "Your AlRayhan Favorites... Delivered to Your Door",
+        "description": "Delivery is FREE on orders of JOD 10 or more.",
+        "button": "Shop now."
+      },
+      "2": {
+        "title": "Discover Our Premium Collection",
+        "description": "Carefully selected products for every occasion.",
+        "button": "Explore now"
+      },
+      "3": {
+        "title": "Freshness Delivered With Every Order",
+        "description": "Discover quality and flavor in every selection.",
+        "button": "Shop collection"
+      }
+    }
+  },
+  "FeatureCards": {
+    "label": "Explore our collections",
+    "explore": "Explore the Collection",
+    "nuts": {
+      "badge": "Finest Nuts",
+      "title": "A Choice That Matches Your Taste",
+      "description": "Premium nuts in a selection made for your hospitality, special moments, and flavors from around the world",
+      "linkLabel": "Explore the nuts collection"
+    },
+    "spices": {
+      "badge": "Authentic Spices",
+      "title": "Details That Create the Flavor",
+      "description": "Carefully selected spices that give every recipe its own special character",
+      "linkLabel": "Explore the spices collection"
+    }
+  },
+  "QualityCards": {
+    "label": "Our service commitments",
+    "delivery": {
+      "title": "Fast delivery",
+      "description": "We deliver your order as fast as possible within 45 minutes to ensure the best experience."
+    },
+    "privacy": {
+      "title": "Privacy protection.",
+      "description": "Protecting your privacy is of the utmost importance, and we ensure the highest security standards."
+    },
+    "service": {
+      "title": "Customer service.",
+      "description": "Our team is ready to assist you with all your inquiries before and after purchase."
+    },
+    "quality": {
+      "title": "Quality.",
+      "description": "We offer you products and services of quality that we trust."
+    }
   },
   "Footer": {
     "description": "Thoughtfully selected products. Timeless design. A shopping experience built around simplicity.",
@@ -30,5 +123,9 @@
     "system": "System",
     "english": "English",
     "arabic": "العربية"
+  },
+  "Tooltip": {
+    "theme": "Change theme",
+    "language": "Change language"
   }
 }

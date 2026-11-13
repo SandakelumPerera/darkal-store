@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Monitor, Moon, Sun } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +17,7 @@ import {
 export function ThemeSwitch() {
   const { theme, setTheme } = useTheme();
   const t = useTranslations('Controls');
+  const tooltip = useTranslations('Tooltip');
 
   const [mounted, setMounted] = useState(false);
 
@@ -35,6 +37,8 @@ export function ThemeSwitch() {
 
   return (
     <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger render={
       <DropdownMenuTrigger
         render={
           <Button variant="ghost" size="icon" aria-label={t('theme')}>
@@ -43,6 +47,9 @@ export function ThemeSwitch() {
           </Button>
         }
       />
+        } />
+        <TooltipContent side="bottom">{tooltip('theme')}</TooltipContent>
+      </Tooltip>
 
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme('light')}>
