@@ -1,0 +1,98 @@
+'use client';
+
+import { useCallback, useMemo } from 'react';
+import Image from 'next/image';
+import {
+  localAdapter,
+  type LocalUploadResult,
+  type UploadItem,
+} from '@uploadcn/core';
+import { useUploader } from '@uploadcn/react';
+import { XIcon } from 'lucide-react';
+import { ProductMediaUpload } from '@/components/product-media-upload';
+import { NativeButton } from '@/components/ui/upload';
+import { toast } from '@/components/ui/toast';
+
+type Props = {
+  existingImages: string[];
+  onExistingImagesChange: (images: string[]) => void;
+  onFilesChange: (files: File[]) => void;
+  disabled?: boolean;
+};
+
+export function ProductImageUpload({
+  existingImages,
+  onExistingImagesChange,
+  onFilesChange,
+  disabled = false,
+}: Props) {
+  const adapter = useMemo(() => localAdapter(), []);
+  const remaining = Math.max(0, 3 - existingImages.length);
+  const uploader = useUploader({
+    adapter,
+    autoUpload: false,
+    accept: 'image/jpeg,image/png,image/webp',
+    maxFiles: remaining,
+    maxSize: 5 * 1024 * 1024,
+    onReject: (image) => toast.add({ type: 'error', title: image.name, description: image.issues[0]?.message ?? 'Invalid image.' }),
+    onError: (image, error) => toast.add({ type: 'error', title: image.name, description: error.message }),
+  });
+  const handleChange = useCallback(
+    (images: UploadItem<LocalUploadResult>[]) => {
+      onFilesChange(
+        images
+          .filter(
+            (image) =>
+              !['rejected', 'error', 'cancelled', 'validating'].includes(
+                image.status,
+              ),
+          )
+          .map((image) => image.file),
+      );
+    },
+    [onFilesChange],
+  );
+
+  return (
+    <div inert={disabled} className="space-y-3">
+      {existingImages.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {existingImages.map((src) => (
+            <li
+              key={src}
+              className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
+            >
+              <Image
+                unoptimized
+                fill
+                src={src}
+                alt=""
+                className="object-cover"
+              />
+              <NativeButton
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove image"
+                className="absolute end-1.5 top-1.5 rounded-md bg-background/90"
+                onClick={() =>
+                  onExistingImagesChange(
+                    existingImages.filter((image) => image !== src),
+                  )
+                }
+              >
+                <XIcon />
+              </NativeButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ProductMediaUpload
+        uploader={uploader}
+        maxFiles={remaining}
+        maxSize={5 * 1024 * 1024}
+        onChange={handleChange}
+      />
+    </div>
+  );
+}

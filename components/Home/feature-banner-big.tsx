@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '@/components/ui/card';
-import BannerImage from '@/app/assets/hero-image-1.avif';
+import BannerImage from '@/app/assets/hero-image-1.webp';
 
 type FeatureBannerBigProps = {
   image?: StaticImageData | string;

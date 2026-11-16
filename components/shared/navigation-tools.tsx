@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronRight, Globe, Grid2X2, Menu, Search, User } from 'lucide-react';
+import { ChevronRight, Grid2X2, Menu, Search, User } from 'lucide-react';
 import { Link, useRouter } from '@/utils/i18n/routing';
 import { categories } from '@/data/categories';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { LanguageSwitcher } from './language-switcher';
 
 export function MobileNavigation() {
   const t = useTranslations('Header');
@@ -117,16 +117,26 @@ export function NavigationTools() {
             </SheetHeader>
             <nav
               aria-label={t('categories')}
-              className="min-h-0 flex-1 overflow-y-auto px-4 pb-6"
+              className="min-h-0 flex-1 overflow-y-auto"
             >
               {Object.entries(categories).map(([slug, category]) => (
                 <Link
                   key={slug}
                   href={{ pathname: '/products', query: { category: slug } }}
                   onClick={() => setOpen(false)}
-                  className="block rounded-md px-3 py-3 hover:bg-muted"
+                  className="group relative isolate block overflow-hidden rounded-md px-6 py-4 font-medium transition-colors duration-300 hover:text-white focus-visible:text-white"
                 >
-                  {category.name[locale]}
+                  <Image
+                    src={category.image}
+                    alt=""
+                    fill
+                    sizes="384px"
+                    className="-z-20 object-cover opacity-0 transition-[opacity,transform] duration-300 group-hover:scale-105 group-hover:opacity-100 group-focus-visible:scale-105 group-focus-visible:opacity-100 motion-reduce:transition-none"
+                  />
+                  <span className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-[#6b1d42]/75 to-black/35 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none rtl:bg-gradient-to-l" />
+                  <span className="relative z-10 drop-shadow-sm">
+                    {category.name[locale]}
+                  </span>
                 </Link>
               ))}
             </nav>

@@ -4,8 +4,8 @@ import { ArrowRight, Tag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '@/components/ui/card';
-import NutsImage from '@/app/assets/hero-image-1.avif';
-import SpicesImage from '@/app/assets/hero-image-2.avif';
+import NutsImage from '@/app/assets/hero-image-1.webp';
+import SpicesImage from '@/app/assets/hero-image-2.webp';
 
 type FeatureCardsProps = {
   nutsImage?: StaticImageData | string;

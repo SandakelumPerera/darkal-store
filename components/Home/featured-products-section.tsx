@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
 import FeaturedProductCard from './featured-product-card';
-import { getProducts } from '@/data/products';
+import { getStorefrontProducts } from '@/lib/storefront-products';
+import { connection } from 'next/server';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-export default async function FeaturedProductsSection({ showViewAll = true, featuredOnly = true }: { showViewAll?: boolean; featuredOnly?: boolean }) {
-  const [t, locale, products] = await Promise.all([getTranslations('Featured'), getLocale(), getProducts({ featuredOnly })]);
+export default async function FeaturedProductsSection({ showViewAll = true, featuredOnly = true, category, limit }: { showViewAll?: boolean; featuredOnly?: boolean; category?: string; limit?: number }) {
+  await connection();
+  const [t, locale, products] = await Promise.all([getTranslations('Featured'), getLocale(), getStorefrontProducts(featuredOnly, limit)]);
 
   return (
     <section aria-labelledby="featured-products-title" className="bg-muted/20 py-8 sm:py-12">
@@ -17,7 +19,7 @@ export default async function FeaturedProductsSection({ showViewAll = true, feat
           <div aria-hidden="true" className="mt-3 h-0.5 w-12 bg-emerald-500" />
         </header>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-          {products.map((product) => (
+          {products.filter((product) => !category || product.categorySlug === category).map((product) => (
             <li key={product._id} className="min-w-0"><FeaturedProductCard product={product} locale={locale} /></li>
           ))}
         </ul>

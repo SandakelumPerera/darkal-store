@@ -9,9 +9,8 @@ import { ThemeProvider } from 'next-themes';
 
 import { routing } from '@/utils/i18n/routing';
 
-import { Header } from '../../components/shared/header';
-import { Footer } from '../../components/shared/footer';
 import { LoadingProvider } from '@/components/shared/loading-provider';
+import { SiteShell } from '@/components/shared/site-shell';
 
 import '../globals.css';
 
@@ -51,11 +50,8 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <NextIntlClientProvider messages={messages}>
       <LoadingProvider>
-      <div lang={locale} dir={direction} className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">{children}</main>
-
-        <Footer />
+      <div lang={locale} dir={direction}>
+        <SiteShell>{children}</SiteShell>
       </div>
       </LoadingProvider>
     </NextIntlClientProvider>

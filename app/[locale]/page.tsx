@@ -15,7 +15,7 @@ export default async function HomePage() {
       <QualityCardsSet />
       <CategoriesCarousel />
       <FeatureCards />
-      <FeaturedProductsSection />
+      <FeaturedProductsSection limit={8} />
       <FeatureBannerBig />
       <div id="offers"><OffersCarousel offers={offers} /></div>
     </>

@@ -1,0 +1,346 @@
+'use client';
+
+import { useCallback, type Dispatch, type FormEventHandler, type SetStateAction } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Plus, Trash2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { adminCategories } from '@/data/admin-categories';
+import { ProductImageUpload } from './product-image-upload';
+import {
+  createPriceOption,
+  draftProductCode,
+  type Locale,
+  type ProductFormState,
+} from './admin-types';
+
+type Props = {
+  form: ProductFormState;
+  setForm: Dispatch<SetStateAction<ProductFormState>>;
+  editing: boolean;
+  loading: boolean;
+  nextProductNumber: number;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  onClose: () => void;
+};
+
+export function ProductForm({
+  form,
+  setForm,
+  editing,
+  loading,
+  nextProductNumber,
+  onSubmit,
+  onClose,
+}: Props) {
+  const t = useTranslations('admin');
+  const locale = useLocale() as Locale;
+  const categoryCode = adminCategories.find((category) => category.slug === form.categorySlug)?.code ?? '';
+  const sku = form.sku || draftProductCode(categoryCode, nextProductNumber) || '—';
+  const update = <K extends keyof ProductFormState>(
+    key: K,
+    value: ProductFormState[K],
+  ) => setForm((current) => ({ ...current, [key]: value }));
+  const updateImages = useCallback(
+    (images: File[]) => setForm((current) => ({ ...current, images })),
+    [setForm],
+  );
+  const updateExistingImages = useCallback(
+    (existingImages: string[]) => setForm((current) => ({ ...current, existingImages })),
+    [setForm],
+  );
+
+  function updateOption(id: number, key: 'quantity' | 'price', value: string) {
+    update(
+      'options',
+      form.options.map((option) =>
+        option.id === id ? { ...option, [key]: value } : option,
+      ),
+    );
+  }
+
+  function updateCategory(categorySlug: string) {
+    const nextCategoryCode = adminCategories.find((category) => category.slug === categorySlug)?.code ?? '';
+    setForm((current) => {
+      const number = current.sku.match(/(\d+)$/)?.[1];
+      return {
+        ...current,
+        categorySlug,
+        sku: editing && nextCategoryCode && number ? `${nextCategoryCode}${number}` : current.sku,
+      };
+    });
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7"
+    >
+      <div className="mb-7 flex items-center justify-between">
+        <div>
+          <p className="text-sm text-brand-readable">{t('productDetails')}</p>
+          <h2 className="text-xl font-semibold">
+            {editing ? t('editProduct') : t('addProduct')}
+          </h2>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t('close')}
+          onClick={onClose}
+        >
+          <X />
+        </Button>
+      </div>
+
+      <div className="space-y-7">
+        <LocalizedFields
+          legend={t('productName')}
+          english={form.nameEn}
+          arabic={form.nameAr}
+          englishPlaceholder={t('nameEnglishPlaceholder')}
+          arabicPlaceholder={t('nameArabicPlaceholder')}
+          onEnglish={(value) => update('nameEn', value)}
+          onArabic={(value) => update('nameAr', value)}
+        />
+        <LocalizedFields
+          legend={t('description')}
+          english={form.descriptionEn}
+          arabic={form.descriptionAr}
+          englishPlaceholder={t('descriptionEnglishPlaceholder')}
+          arabicPlaceholder={t('descriptionArabicPlaceholder')}
+          onEnglish={(value) => update('descriptionEn', value)}
+          onArabic={(value) => update('descriptionAr', value)}
+        />
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field label={t('category')}>
+            <select
+              required
+              value={form.categorySlug}
+              onChange={(event) => updateCategory(event.target.value)}
+              className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
+            >
+              <option value="">{t('chooseCategory')}</option>
+              {adminCategories.map((category) => (
+                <option key={category.slug} value={category.slug}>
+                  {category.name[locale]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('productCode')}>
+            <Input disabled value={sku} />
+            <span className="block text-xs font-normal text-muted-foreground">
+              {t('generatedAutomatically')}
+            </span>
+          </Field>
+        </div>
+
+        <fieldset className="space-y-3 rounded-xl border p-4">
+          <legend className="px-2 font-semibold">
+            {t('quantitiesAndPrices')}
+          </legend>
+          {form.options.map((option) => (
+            <div
+              key={option.id}
+              className="grid grid-cols-[1fr_1fr_auto] gap-2"
+            >
+              <Input
+                required
+                placeholder={t('quantityPlaceholder')}
+                value={option.quantity}
+                onChange={(event) =>
+                  updateOption(option.id, 'quantity', event.target.value)
+                }
+              />
+              <Input
+                required
+                type="number"
+                min="0"
+                step="0.001"
+                placeholder={t('pricePlaceholder')}
+                value={option.price}
+                onChange={(event) =>
+                  updateOption(option.id, 'price', event.target.value)
+                }
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={form.options.length === 1}
+                aria-label={t('removeOption')}
+                onClick={() =>
+                  update(
+                    'options',
+                    form.options.filter((item) => item.id !== option.id),
+                  )
+                }
+              >
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              update('options', [...form.options, createPriceOption()])
+            }
+          >
+            <Plus /> {t('addOption')}
+          </Button>
+        </fieldset>
+
+        <fieldset className="rounded-xl border p-4">
+          <legend className="px-2 font-semibold">{t('images')}</legend>
+          <p className="mb-3 text-sm text-muted-foreground">{t('imagesHelp')}</p>
+          <ProductImageUpload
+            existingImages={form.existingImages}
+            onExistingImagesChange={updateExistingImages}
+            onFilesChange={updateImages}
+            disabled={loading}
+          />
+        </fieldset>
+
+        <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+          <legend className="px-2 font-semibold">{t('notes')}</legend>
+          <Field label={t('english')}>
+            <textarea
+              className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
+              placeholder={t('notesEnglishPlaceholder')}
+              value={form.notesEn}
+              onChange={(event) => update('notesEn', event.target.value)}
+            />
+          </Field>
+          <Field label={t('arabic')}>
+            <textarea
+              dir="rtl"
+              className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
+              placeholder={t('notesArabicPlaceholder')}
+              value={form.notesAr}
+              onChange={(event) => update('notesAr', event.target.value)}
+            />
+          </Field>
+        </fieldset>
+      </div>
+
+      <div className="mt-5 grid gap-3 md:grid-cols-2">
+        <Checkbox
+          label={t('availableQuestion')}
+          checked={form.availability}
+          onChange={(value) => update('availability', value)}
+        />
+        <Checkbox
+          label={t('featuredQuestion')}
+          hint={t('featuredHelp')}
+          checked={form.featured}
+          onChange={(value) => update('featured', value)}
+        />
+      </div>
+      <div className="mt-7 flex gap-2">
+        <Button
+          type="submit"
+          disabled={loading}
+          className="bg-brand hover:bg-brand-hover"
+        >
+          {loading ? t('saving') : t('save')}
+        </Button>
+        <Button type="button" variant="outline" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function LocalizedFields({
+  legend,
+  english,
+  arabic,
+  englishPlaceholder,
+  arabicPlaceholder,
+  onEnglish,
+  onArabic,
+}: {
+  legend: string;
+  english: string;
+  arabic: string;
+  englishPlaceholder: string;
+  arabicPlaceholder: string;
+  onEnglish: (value: string) => void;
+  onArabic: (value: string) => void;
+}) {
+  const t = useTranslations('admin');
+  return (
+    <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+      <legend className="px-2 font-semibold">{legend}</legend>
+      <Field label={t('english')}>
+        <Input
+          required
+          placeholder={englishPlaceholder}
+          value={english}
+          onChange={(event) => onEnglish(event.target.value)}
+        />
+      </Field>
+      <Field label={t('arabic')}>
+        <Input
+          dir="rtl"
+          required
+          placeholder={arabicPlaceholder}
+          value={arabic}
+          onChange={(event) => onArabic(event.target.value)}
+        />
+      </Field>
+    </fieldset>
+  );
+}
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block space-y-2 text-sm font-medium">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+function Checkbox({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-3 rounded-lg border p-3 font-medium">
+      <input
+        type="checkbox"
+        className="mt-1 size-4 accent-[var(--brand)]"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        {label}
+        {hint && (
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">
+            {hint}
+          </span>
+        )}
+      </span>
+    </label>
+  );
+}

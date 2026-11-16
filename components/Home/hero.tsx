@@ -6,8 +6,8 @@ import Autoplay from 'embla-carousel-autoplay';
 import useEmblaCarousel from 'embla-carousel-react';
 import Image from 'next/image';
 
-import HeroImage1 from '../../app/assets/hero-image-1.avif';
-import HeroImage2 from '../../app/assets/hero-image-2.avif';
+import HeroImage1 from '../../app/assets/hero-image-1.webp';
+import HeroImage2 from '../../app/assets/hero-image-2.webp';
 
 import { Button } from '../ui/button';
 import { ArrowRight } from 'lucide-react';
