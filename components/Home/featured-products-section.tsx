@@ -6,9 +6,9 @@ import { getStorefrontProducts } from '@/lib/storefront-products';
 import { connection } from 'next/server';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-export default async function FeaturedProductsSection({ showViewAll = true, featuredOnly = true, category, limit }: { showViewAll?: boolean; featuredOnly?: boolean; category?: string; limit?: number }) {
+export default async function FeaturedProductsSection({ showViewAll = true, featuredOnly = true, category, limit, search }: { showViewAll?: boolean; featuredOnly?: boolean; category?: string; limit?: number; search?: string }) {
   await connection();
-  const [t, locale, products] = await Promise.all([getTranslations('Featured'), getLocale(), getStorefrontProducts(featuredOnly, limit)]);
+  const [t, locale, products] = await Promise.all([getTranslations('Featured'), getLocale(), getStorefrontProducts(featuredOnly, limit, search)]);
 
   return (
     <section aria-labelledby="featured-products-title" className="bg-muted/20 py-8 sm:py-12">

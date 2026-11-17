@@ -17,39 +17,138 @@ export type StorefrontProduct = Product & {
   availability: boolean;
 };
 
+export type ProductCatalogOptions = {
+  categories?: string[];
+  search?: string;
+  minimumPrice?: number;
+  maximumPrice?: number;
+  sort?: 'default' | 'newest' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
+  page?: number;
+  pageSize?: number;
+};
+
+export type ProductCatalogResult = {
+  products: StorefrontProduct[];
+  total: number;
+  page: number;
+  pageCount: number;
+  minimumAvailablePrice: number;
+  maximumAvailablePrice: number;
+};
+
 export function productSlug(value: string) {
   return value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 }
 
-export async function getStorefrontProducts(featuredOnly = false, limit?: number): Promise<StorefrontProduct[]> {
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+type StorefrontRecord = {
+  _id: unknown;
+  sku: string;
+  name?: { en: string; ar: string };
+  description: { en: string; ar: string };
+  category: { en: string; ar: string };
+  available_options: Map<string, number> | Record<string, number>;
+  product_image_urls: string[];
+  additional_notes?: { en?: string; ar?: string };
+  availability: boolean;
+  featured: boolean;
+};
+
+function mapStorefrontRecord(record: StorefrontRecord): StorefrontProduct {
+  const name = record.name ?? record.description;
+  const options = record.available_options instanceof Map
+    ? [...record.available_options.entries()]
+    : Object.entries(record.available_options);
+  const first = options[0];
+  const categorySlug = adminCategories.find((category) => category.name.en === record.category.en)?.slug ?? productSlug(record.category.en);
+  return {
+    _id: String(record._id),
+    sku: record.sku,
+    name: { en: name.en, ar: name.ar },
+    description: { en: record.description.en, ar: record.description.ar },
+    category: { en: record.category.en, ar: record.category.ar },
+    categorySlug,
+    slug: productSlug(name.en),
+    images: [...record.product_image_urls],
+    image: record.product_image_urls[0] ?? '',
+    priceMinor: first?.[1] ?? 0,
+    currency: 'JOD',
+    unit: first ? { en: first[0], ar: first[0] } : undefined,
+    options,
+    notes: record.additional_notes ? { en: record.additional_notes.en ?? '', ar: record.additional_notes.ar ?? '' } : undefined,
+    availability: record.availability,
+    featured: record.featured,
+  };
+}
+
+export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string): Promise<StorefrontProduct[]> {
   await connectDB();
-  const query = ProductModel.find({ status: { $ne: false }, ...(featuredOnly ? { featured: true } : {}) }).sort({ createdAt: -1 });
+  const term = search?.trim();
+  const pattern = term ? new RegExp(escapeRegExp(term), 'i') : undefined;
+  const query = ProductModel.find({
+    status: { $ne: false },
+    ...(featuredOnly ? { featured: true } : {}),
+    ...(pattern ? { $or: [{ 'name.en': pattern }, { 'name.ar': pattern }, { 'description.en': pattern }, { 'description.ar': pattern }, { 'category.en': pattern }, { 'category.ar': pattern }] } : {}),
+  }).sort({ createdAt: -1 });
   if (limit !== undefined) query.limit(limit);
   const records = await query.lean();
-  return records.map((record) => {
-    const name = record.name ?? record.description;
-    const options = Object.entries(record.available_options) as [string, number][];
-    const first = options[0];
-    const categorySlug = adminCategories.find((category) => category.name.en === record.category.en)?.slug ?? productSlug(record.category.en);
-    return {
-      _id: String(record._id),
-      sku: record.sku,
-      name: { en: name.en, ar: name.ar },
-      description: { en: record.description.en, ar: record.description.ar },
-      category: { en: record.category.en, ar: record.category.ar },
-      categorySlug,
-      slug: productSlug(name.en),
-      images: [...record.product_image_urls],
-      image: record.product_image_urls[0] ?? '',
-      priceMinor: first?.[1] ?? 0,
-      currency: 'JOD',
-      unit: first ? { en: first[0], ar: first[0] } : undefined,
-      options,
-      notes: record.additional_notes ? { en: record.additional_notes.en, ar: record.additional_notes.ar } : undefined,
-      availability: record.availability,
-      featured: record.featured,
-    };
-  });
+  return records.map((record) => mapStorefrontRecord(record as StorefrontRecord));
+}
+
+export async function getProductCatalog(options: ProductCatalogOptions = {}): Promise<ProductCatalogResult> {
+  await connectDB();
+  const pageSize = Math.min(48, Math.max(1, options.pageSize ?? 24));
+  const requestedPage = Math.max(1, options.page ?? 1);
+  const selectedCategoryNames = (options.categories ?? [])
+    .map((slug) => adminCategories.find((category) => category.slug === slug)?.name.en)
+    .filter((name): name is string => Boolean(name));
+  const term = options.search?.trim();
+  const pattern = term ? new RegExp(escapeRegExp(term), 'i') : undefined;
+  const baseMatch = {
+    status: { $ne: false },
+    ...(selectedCategoryNames.length ? { 'category.en': { $in: selectedCategoryNames } } : {}),
+    ...(pattern ? { $or: [{ 'name.en': pattern }, { 'name.ar': pattern }, { 'description.en': pattern }, { 'description.ar': pattern }, { 'category.en': pattern }, { 'category.ar': pattern }] } : {}),
+  };
+  const priceMatch = {
+    _catalogPrice: {
+      $gte: options.minimumPrice ?? 0,
+      $lte: options.maximumPrice ?? Number.MAX_SAFE_INTEGER,
+    },
+  };
+  const priceStages = options.minimumPrice !== undefined || options.maximumPrice !== undefined
+    ? [{ $match: priceMatch }]
+    : [];
+  const sort = options.sort ?? 'default';
+  const sortStage: Record<string, 1 | -1> = sort === 'price-asc' ? { _catalogPrice: 1, _id: 1 }
+    : sort === 'price-desc' ? { _catalogPrice: -1, _id: 1 }
+      : sort === 'name-asc' ? { 'name.en': 1, _id: 1 }
+        : sort === 'name-desc' ? { 'name.en': -1, _id: 1 }
+          : { createdAt: -1, _id: -1 };
+
+  const [result] = await ProductModel.aggregate([
+    { $match: baseMatch },
+    { $set: { _catalogOptions: { $objectToArray: '$available_options' } } },
+    { $set: { _catalogPrice: { $ifNull: [{ $arrayElemAt: ['$_catalogOptions.v', 0] }, 0] } } },
+    { $facet: {
+      products: [...priceStages, { $sort: sortStage }, { $skip: (requestedPage - 1) * pageSize }, { $limit: pageSize }],
+      total: [...priceStages, { $count: 'value' }],
+      bounds: [{ $group: { _id: null, minimum: { $min: '$_catalogPrice' }, maximum: { $max: '$_catalogPrice' } } }],
+    } },
+  ]);
+  const total = result?.total?.[0]?.value ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
+  return {
+    products: (result?.products ?? []).map((record: StorefrontRecord) => mapStorefrontRecord(record)),
+    total,
+    page: Math.min(requestedPage, pageCount),
+    pageCount,
+    minimumAvailablePrice: result?.bounds?.[0]?.minimum ?? 0,
+    maximumAvailablePrice: result?.bounds?.[0]?.maximum ?? 0,
+  };
 }
 
 export function storefrontProductPath(product: StorefrontProduct, locale: string) {

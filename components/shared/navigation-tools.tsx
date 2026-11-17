@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronRight, Grid2X2, Menu, Search, User } from 'lucide-react';
+import { ArrowRight, ChevronRight, Grid2X2, Menu, Package, Search, Tags, User } from 'lucide-react';
 import { Link, useRouter } from '@/utils/i18n/routing';
 import { categories } from '@/data/categories';
 import { Button } from '@/components/ui/button';
+import { formatPrice } from '@/utils/money';
 import {
   Sheet,
   SheetContent,
@@ -86,15 +87,46 @@ export function NavigationTools() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [products, setProducts] = useState<Array<{ id: string; name: { en: string; ar: string }; image: string; priceMinor: number; path: string }>>([]);
+  const [searching, setSearching] = useState(false);
   const term = query.trim();
+  const normalizedTerm = term.toLocaleLowerCase();
   const matches =
     term.length >= 2
       ? Object.entries(categories).filter(([, category]) =>
           Object.values(category.name).some((name) =>
-            name.toLocaleLowerCase().includes(term.toLocaleLowerCase()),
+            name.toLocaleLowerCase().includes(normalizedTerm) || normalizedTerm.includes(name.toLocaleLowerCase()),
           ),
-        )
+        ).slice(0, 3)
       : [];
+  const matchedCategory = matches[0]?.[0];
+  const exactCategory = term.length >= 2
+    ? Object.entries(categories).find(([, category]) =>
+        Object.values(category.name).some((name) => name.toLocaleLowerCase() === normalizedTerm),
+      )?.[0]
+    : undefined;
+
+  useEffect(() => {
+    if (term.length < 2) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setSearching(true);
+      try {
+        const categoryParameter = matchedCategory ? `&category=${encodeURIComponent(matchedCategory)}` : '';
+        const response = await fetch(`/api/search?q=${encodeURIComponent(term)}${categoryParameter}`, { signal: controller.signal });
+        const body = await response.json() as { products?: typeof products };
+        if (response.ok) setProducts(body.products ?? []);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setProducts([]);
+      } finally {
+        if (!controller.signal.aborted) setSearching(false);
+      }
+    }, 250);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [term, matchedCategory]);
 
   return (
     <div className="border-t border-border/60">
@@ -149,7 +181,7 @@ export function NavigationTools() {
             event.preventDefault();
             if (term.length < 2) return;
             setSearchOpen(false);
-            router.push({ pathname: '/products', query: { search: term } });
+            router.push({ pathname: '/products', query: exactCategory ? { category: exactCategory } : { search: term } });
           }}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget))
@@ -163,7 +195,10 @@ export function NavigationTools() {
               placeholder={t('searchPlaceholder')}
               value={query}
               onChange={(event) => {
-                setQuery(event.target.value);
+                const nextQuery = event.target.value;
+                setQuery(nextQuery);
+                setProducts([]);
+                setSearching(nextQuery.trim().length >= 2);
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}
@@ -182,7 +217,7 @@ export function NavigationTools() {
             </Button>
           </div>
           {searchOpen && (
-            <div className="absolute inset-x-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-xl">
+            <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl">
               {term.length < 2 ? (
                 <p
                   role="status"
@@ -190,30 +225,32 @@ export function NavigationTools() {
                 >
                   {t('searchHint')}
                 </p>
-              ) : matches.length ? (
-                <ul>
-                  {matches.map(([slug, category]) => (
-                    <li key={slug}>
-                      <Link
-                        href={{
-                          pathname: '/products',
-                          query: { category: slug },
-                        }}
-                        onClick={() => setSearchOpen(false)}
-                        className="block rounded-lg px-3 py-3 text-sm hover:bg-muted"
-                      >
-                        {category.name[locale]}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
               ) : (
-                <p
-                  role="status"
-                  className="py-3 text-center text-sm text-muted-foreground"
-                >
-                  {t('noResults')}
-                </p>
+                <>
+                  <div className="max-h-[min(65vh,32rem)] overflow-y-auto p-4">
+                    {matches.length > 0 && <section aria-labelledby="search-categories-heading">
+                      <h2 id="search-categories-heading" className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('searchCategories')}</h2>
+                      <ul className="space-y-1">{matches.map(([slug, category]) => <li key={slug}>
+                        <Link href={{ pathname: '/products', query: { category: slug } }} onClick={() => setSearchOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm font-semibold text-brand-readable hover:bg-muted">
+                          <Tags className="size-4 shrink-0 text-muted-foreground" />{category.name[locale]}
+                        </Link>
+                      </li>)}</ul>
+                    </section>}
+                    {(products.length > 0 || searching) && <section aria-labelledby="search-products-heading" className={matches.length ? 'mt-4' : ''}>
+                      <h2 id="search-products-heading" className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('searchProducts')}</h2>
+                      {searching && products.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{t('searching')}</p> : <ul className="space-y-1">{products.map((product) => <li key={product.id}>
+                        <Link href={product.path} onClick={() => setSearchOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-muted">
+                          <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{product.image ? <Image unoptimized src={product.image} alt="" fill sizes="48px" className="object-cover" /> : <Package className="size-5" />}</span>
+                          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-brand-readable">{product.name[locale]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{formatPrice(product.priceMinor, locale)}</span></span>
+                        </Link>
+                      </li>)}</ul>}
+                    </section>}
+                    {!searching && matches.length === 0 && products.length === 0 && <p role="status" className="py-5 text-center text-sm text-muted-foreground">{t('noResults')}</p>}
+                  </div>
+                  <Link href={{ pathname: '/products', query: exactCategory ? { category: exactCategory } : { search: term } }} onClick={() => setSearchOpen(false)} className="flex items-center justify-center gap-2 border-t bg-muted/40 px-4 py-4 text-sm font-semibold text-brand-readable hover:bg-muted">
+                    {t('viewAllResults', { query: term })}<ArrowRight className="size-4 rtl:rotate-180" />
+                  </Link>
+                </>
               )}
             </div>
           )}
