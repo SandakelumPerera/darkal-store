@@ -5,7 +5,6 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 
 import { getMessages, setRequestLocale } from 'next-intl/server';
 
-import { ThemeProvider } from 'next-themes';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 
 import { routing } from '@/utils/i18n/routing';
