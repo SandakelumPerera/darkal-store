@@ -7,6 +7,7 @@ export type Product = {
   name: LocalizedText;
   image: string;
   priceMinor: number;
+  options?: [string, number][];
   currency: 'JOD';
   unit?: LocalizedText;
   featured?: boolean;

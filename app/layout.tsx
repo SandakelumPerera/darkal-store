@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ThemeProvider } from 'next-themes';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toast';
 
 import './globals.css';
@@ -23,7 +24,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Toaster timeout={5000}>{children}</Toaster>
+          <Toaster timeout={5000}>
+            <TooltipProvider>{children}</TooltipProvider>
+          </Toaster>
         </ThemeProvider>
       </body>
     </html>

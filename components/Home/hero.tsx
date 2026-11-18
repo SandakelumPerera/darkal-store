@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Autoplay from 'embla-carousel-autoplay';
 import useEmblaCarousel from 'embla-carousel-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import HeroImage1 from '../../app/assets/hero-image-1.webp';
 import HeroImage2 from '../../app/assets/hero-image-2.webp';
@@ -14,7 +15,8 @@ import { ArrowRight } from 'lucide-react';
 
 export default function Hero() {
   const t = useTranslations('Hero');
-  const direction = useLocale() === 'ar' ? 'rtl' : 'ltr';
+  const locale = useLocale();
+  const direction = locale === 'ar' ? 'rtl' : 'ltr';
   const [autoplay] = useState(() =>
     Autoplay({
       delay: 5000,
@@ -50,7 +52,7 @@ export default function Hero() {
       title: t('slides.1.title'),
       description: 'Delivery is FREE on orders of JOD 10 or more.',
       button: 'Shop now',
-      href: '/shop',
+      href: `/${locale}/products`,
     },
     {
       id: 2,
@@ -58,7 +60,7 @@ export default function Hero() {
       title: 'Discover Our Premium Collection',
       description: 'Carefully selected products for every occasion.',
       button: 'Explore now',
-      href: '/shop',
+      href: `/${locale}/products`,
     },
   ];
   return (
@@ -92,7 +94,7 @@ export default function Hero() {
                     {slide.description}
                   </p>
 
-                  <Button className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-[150]">
+                  <Button render={<Link href={slide.href} />} nativeButton={false} className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-[150]">
                     <span className="flex items-center gap-2">
                       {slide.button}
                     </span>

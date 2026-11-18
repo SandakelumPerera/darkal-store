@@ -4,7 +4,7 @@ import { Heart, ShoppingCart, Package } from 'lucide-react';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 
 import type { Product } from '@/data/types';
-import { formatPrice } from '@/utils/money';
+import { formatPriceRange } from '@/utils/money';
 
 export default function FeaturedProductCard({
   product,
@@ -14,6 +14,9 @@ export default function FeaturedProductCard({
   locale: string;
 }) {
   const language = locale === 'ar' ? 'ar' : 'en';
+  const prices = product.options?.length ? product.options.map(([, price]) => price) : [product.priceMinor];
+  const minimumPrice = Math.min(...prices);
+  const maximumPrice = Math.max(...prices);
 
   return (
     <Link
@@ -44,8 +47,8 @@ export default function FeaturedProductCard({
         </CardContent>
         <CardFooter className="mt-auto justify-between gap-2 border-t border-border/60 px-4 py-2.5">
           <p className="flex flex-wrap items-baseline gap-1 text-sm font-bold text-brand-readable sm:text-base">
-            <span>{formatPrice(product.priceMinor, locale)}</span>
-            {product.unit && (
+            <span>{formatPriceRange(minimumPrice, maximumPrice, locale)}</span>
+            {product.unit && prices.length === 1 && (
               <span className="text-[10px] font-medium text-muted-foreground">
                 / {product.unit[language]}
               </span>

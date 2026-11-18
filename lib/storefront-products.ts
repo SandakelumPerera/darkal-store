@@ -113,9 +113,13 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
     ...(pattern ? { $or: [{ 'name.en': pattern }, { 'name.ar': pattern }, { 'description.en': pattern }, { 'description.ar': pattern }, { 'category.en': pattern }, { 'category.ar': pattern }] } : {}),
   };
   const priceMatch = {
-    _catalogPrice: {
-      $gte: options.minimumPrice ?? 0,
-      $lte: options.maximumPrice ?? Number.MAX_SAFE_INTEGER,
+    _catalogOptions: {
+      $elemMatch: {
+        v: {
+          $gte: options.minimumPrice ?? 0,
+          $lte: options.maximumPrice ?? Number.MAX_SAFE_INTEGER,
+        },
+      },
     },
   };
   const priceStages = options.minimumPrice !== undefined || options.maximumPrice !== undefined
@@ -123,7 +127,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
     : [];
   const sort = options.sort ?? 'default';
   const sortStage: Record<string, 1 | -1> = sort === 'price-asc' ? { _catalogPrice: 1, _id: 1 }
-    : sort === 'price-desc' ? { _catalogPrice: -1, _id: 1 }
+    : sort === 'price-desc' ? { _catalogMaximumPrice: -1, _id: 1 }
       : sort === 'name-asc' ? { 'name.en': 1, _id: 1 }
         : sort === 'name-desc' ? { 'name.en': -1, _id: 1 }
           : { createdAt: -1, _id: -1 };
@@ -131,11 +135,14 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const [result] = await ProductModel.aggregate([
     { $match: baseMatch },
     { $set: { _catalogOptions: { $objectToArray: '$available_options' } } },
-    { $set: { _catalogPrice: { $ifNull: [{ $arrayElemAt: ['$_catalogOptions.v', 0] }, 0] } } },
+    { $set: {
+      _catalogPrice: { $ifNull: [{ $min: '$_catalogOptions.v' }, 0] },
+      _catalogMaximumPrice: { $ifNull: [{ $max: '$_catalogOptions.v' }, 0] },
+    } },
     { $facet: {
       products: [...priceStages, { $sort: sortStage }, { $skip: (requestedPage - 1) * pageSize }, { $limit: pageSize }],
       total: [...priceStages, { $count: 'value' }],
-      bounds: [{ $group: { _id: null, minimum: { $min: '$_catalogPrice' }, maximum: { $max: '$_catalogPrice' } } }],
+      bounds: [{ $group: { _id: null, minimum: { $min: '$_catalogPrice' }, maximum: { $max: '$_catalogMaximumPrice' } } }],
     } },
   ]);
   const total = result?.total?.[0]?.value ?? 0;
