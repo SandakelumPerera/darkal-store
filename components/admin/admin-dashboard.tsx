@@ -15,7 +15,6 @@ import { ProductForm } from './product-form';
 import { ProductDashboard } from './product-dashboard';
 import {
   createEmptyProductForm,
-  draftProductCode,
   nextOptionId,
   responseJson,
   type Locale,
@@ -77,11 +76,6 @@ export default function AdminDashboard() {
       .filter((product) => !featuredOnly || product.featured)
       .filter((product) => !unavailableOnly || !product.availability);
   }, [products, search, locale, categoryFilter, featuredOnly, unavailableOnly]);
-
-  const nextProductNumber = useMemo(() => products.reduce(
-    (max, product) => Math.max(max, Number(product.sku.match(/(\d+)$/)?.[1] ?? 0)),
-    0,
-  ) + 1, [products]);
 
   const money = useMemo(() => new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-JO', {
     style: 'currency',
@@ -153,9 +147,10 @@ export default function AdminDashboard() {
       if (!form.categorySlug) throw new Error(t('categoryRequired'));
       if (form.existingImages.length + form.images.length > 3) throw new Error(t('imageLimit'));
 
-      const categoryCode = adminCategories.find((category) => category.slug === form.categorySlug)?.code ?? '';
+      if (!form.sku) throw new Error(t('codeRequired'));
       const submittedProduct = {
-        sku: form.sku || draftProductCode(categoryCode, nextProductNumber),
+        sku: form.sku,
+        skuChangeConfirmed: form.skuChangeConfirmed === true,
         name: { en: form.nameEn, ar: form.nameAr },
         description: { en: form.descriptionEn, ar: form.descriptionAr },
         categorySlug: form.categorySlug,
@@ -280,7 +275,7 @@ export default function AdminDashboard() {
 
 
       {showForm ? (
-        <ProductForm form={form} setForm={setForm} editing={Boolean(editingId)} loading={loading} nextProductNumber={nextProductNumber} onSubmit={saveProduct} onClose={closeForm} />
+        <ProductForm form={form} setForm={setForm} editing={Boolean(editingId)} productId={editingId ?? undefined} loading={loading} onSubmit={saveProduct} onClose={closeForm} />
       ) : (
         <ProductDashboard products={filteredProducts} locale={locale} loading={loading} money={money} onEdit={openEdit} onDelete={setDeleteTarget} onAvailabilityChange={updateAvailability} />
       )}

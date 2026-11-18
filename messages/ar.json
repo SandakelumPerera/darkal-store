@@ -1,5 +1,12 @@
 {
   "admin": {
+    "generateNewCode": "إنشاء رمز منتج جديد",
+    "generatingCode": "جارٍ إنشاء الرمز…",
+    "codeGenerationFailed": "تعذر إنشاء رمز المنتج.",
+    "codeRequired": "يرجى إنشاء رمز المنتج قبل الحفظ.",
+    "changeCategoryTitle": "تغيير فئة المنتج؟",
+    "codeChangeWarning": "سيؤدي تغيير الفئة إلى إنشاء رمز منتج جديد. قد يتسبب ذلك في تعارض مع الطلبات السابقة التي تتضمن هذا المنتج ولا تزال تشير إلى الرمز القديم. هل تريد المتابعة؟ يسري التغيير عند حفظ المنتج.",
+    "confirmCodeChange": "تغيير الفئة والرمز",
     "addFailed": "تعذرت إضافة المنتج.",
     "updateFailed": "تعذر تحديث المنتج.",
     "deleteTitle": "حذف المنتج",
@@ -40,7 +47,7 @@
     "editProduct": "تعديل المنتج",
     "productDetails": "تفاصيل المنتج",
     "productCode": "رمز المنتج",
-    "generatedAutomatically": "يتم إنشاؤه تلقائياً بعد اختيار الفئة",
+    "generatedAutomatically": "يتم إنشاؤه تلقائياً لكل فئة، مثل SPC-0001",
     "category": "الفئة",
     "chooseCategory": "اختر الفئة",
     "description": "الوصف",

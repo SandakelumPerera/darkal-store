@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { isAdminRequest } from '@/lib/admin-auth';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
-import { parseProductForm, saveProductImages } from '@/lib/admin-product-data';
+import { generateSku, parseProductForm, saveProductImages } from '@/lib/admin-product-data';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -21,11 +21,13 @@ export async function PUT(request: NextRequest, { params }: Context) {
     const current = await Product.findById(id);
     if (!current) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     const submitted = parseProductForm(await request.formData());
-    const number = current.sku.match(/(\d+)$/)?.[1];
-    if (!number) return NextResponse.json({ error: 'The current product code is invalid.' }, { status: 400 });
-    const sku = `${submitted.category.code.toUpperCase()}${number}`;
+    let sku = submitted.sku ?? current.sku;
+    if (sku !== current.sku) {
+      if (!submitted.skuChangeConfirmed) return NextResponse.json({ error: 'Confirm the warning about past orders before changing the product code.' }, { status: 400 });
+      if (!new RegExp(`^${submitted.category.code}-\\d{4}$`).test(sku)) return NextResponse.json({ error: 'Generate a valid product code for the selected category.' }, { status: 400 });
+    }
     const duplicate = await Product.exists({ _id: { $ne: id }, sku });
-    if (duplicate) return NextResponse.json({ error: 'A product with the updated code already exists.' }, { status: 409 });
+    if (duplicate) sku = await generateSku(submitted.category.code, id);
     const uploadedImages = await saveProductImages(submitted.images, sku, submitted.existingImages);
     const product = await Product.findByIdAndUpdate(id, {
       ...submitted.values,

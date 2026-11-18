@@ -1,5 +1,12 @@
 {
   "admin": {
+    "generateNewCode": "Generate a new product code",
+    "generatingCode": "Generating code…",
+    "codeGenerationFailed": "Could not generate a product code.",
+    "codeRequired": "Generate a product code before saving.",
+    "changeCategoryTitle": "Change product category?",
+    "codeChangeWarning": "Changing the category generates a new product code. This may cause conflicts with past orders that already include this product and still refer to the old code. Continue? The change takes effect when you save the product.",
+    "confirmCodeChange": "Change category and code",
     "addFailed": "Could not add the product.",
     "updateFailed": "Could not update the product.",
     "deleteTitle": "Delete product",
@@ -40,7 +47,7 @@
     "editProduct": "Edit product",
     "productDetails": "Product details",
     "productCode": "Product code",
-    "generatedAutomatically": "Generated from the selected category and the next 3-digit number",
+    "generatedAutomatically": "Generated automatically per category, for example SPC-0001",
     "category": "Category",
     "chooseCategory": "Choose a category",
     "description": "Description",

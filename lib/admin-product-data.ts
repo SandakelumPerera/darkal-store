@@ -12,6 +12,8 @@ const allowedImageFormats = new Set(['jpeg', 'png', 'webp']);
 const maxImageSize = 5 * 1024 * 1024;
 
 type SubmittedProduct = {
+  sku?: unknown;
+  skuChangeConfirmed?: unknown;
   name?: { en?: unknown; ar?: unknown };
   description?: { en?: unknown; ar?: unknown };
   categorySlug?: unknown;
@@ -62,6 +64,8 @@ export function parseProductForm(formData: FormData) {
   const nameAr = typeof name.ar === 'string' ? name.ar.trim() : '';
   if (!nameEn || !nameAr) throw new Error('Enter the product name in English and Arabic.');
   return {
+    sku: typeof body.sku === 'string' ? body.sku.trim().toUpperCase() : undefined,
+    skuChangeConfirmed: body.skuChangeConfirmed === true,
     category,
     images,
     existingImages,
@@ -87,19 +91,29 @@ export function parseProductForm(formData: FormData) {
   };
 }
 
-export async function generateSku(categoryCode: string) {
+export async function generateSku(categoryCode: string, excludeProductId?: string) {
   const prefix = categoryCode.toUpperCase();
-  const products = await Product.find({ sku: /\d{3,}$/ }, { sku: 1, _id: 0 }).lean();
+  const categoryPattern = new RegExp(`^${prefix}-?\\d+$`);
+  const otherProducts = excludeProductId ? { _id: { $ne: excludeProductId } } : {};
+
+  if (excludeProductId) {
+    const current = await Product.findById(excludeProductId, { sku: 1 }).lean();
+    if (current && categoryPattern.test(current.sku) && !(await Product.exists({ ...otherProducts, sku: current.sku }))) {
+      return current.sku;
+    }
+  }
+
+  const products = await Product.find({ ...otherProducts, sku: categoryPattern }, { sku: 1, _id: 0 }).lean();
   const highest = products.reduce((max, product) => {
     const match = product.sku.match(/(\d+)$/);
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0);
 
-  for (let number = highest + 1; number <= highest + 1000; number += 1) {
-    const sku = `${prefix}${String(number).padStart(3, '0')}`;
-    if (!(await Product.exists({ sku }))) return sku;
+  for (let number = highest + 1; number <= 9999; number += 1) {
+    const sku = `${prefix}-${String(number).padStart(4, '0')}`;
+    if (!(await Product.exists({ ...otherProducts, sku }))) return sku;
   }
-  throw new Error('Could not generate a unique product code. Please try again.');
+  throw new Error('This category has no available four-digit product codes.');
 }
 
 export async function saveProductImages(images: File[], sku: string, existingImages: string[] = []) {

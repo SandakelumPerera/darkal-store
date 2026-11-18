@@ -18,6 +18,7 @@ export type PriceOption = { id: number; quantity: string; price: string };
 
 export type ProductFormState = {
   sku: string;
+  skuChangeConfirmed?: boolean;
   nameEn: string;
   nameAr: string;
   descriptionEn: string;
@@ -62,7 +63,7 @@ export function nextOptionId() {
 
 export function draftProductCode(categoryCode: string, number: number) {
   if (!categoryCode) return '';
-  return `${categoryCode}${String(number).padStart(3, '0')}`;
+  return `${categoryCode}-${String(number).padStart(4, '0')}`;
 }
 
 export async function responseJson(response: Response) {

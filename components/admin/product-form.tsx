@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, type Dispatch, type FormEventHandler, type SetStateAction } from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type FormEventHandler, type SetStateAction } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { adminCategories } from '@/data/admin-categories';
 import { ProductImageUpload } from './product-image-upload';
 import {
   createPriceOption,
-  draftProductCode,
   type Locale,
   type ProductFormState,
 } from './admin-types';
@@ -18,8 +19,8 @@ type Props = {
   form: ProductFormState;
   setForm: Dispatch<SetStateAction<ProductFormState>>;
   editing: boolean;
+  productId?: string;
   loading: boolean;
-  nextProductNumber: number;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onClose: () => void;
 };
@@ -28,15 +29,53 @@ export function ProductForm({
   form,
   setForm,
   editing,
+  productId,
   loading,
-  nextProductNumber,
   onSubmit,
   onClose,
 }: Props) {
   const t = useTranslations('admin');
   const locale = useLocale() as Locale;
-  const categoryCode = adminCategories.find((category) => category.slug === form.categorySlug)?.code ?? '';
-  const sku = form.sku || draftProductCode(categoryCode, nextProductNumber) || '—';
+  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
+  const [codeChangeApproved, setCodeChangeApproved] = useState(false);
+  const [generatingCode, setGeneratingCode] = useState(false);
+
+  const generateCode = useCallback(async (categorySlug: string, confirmed: boolean, signal?: AbortSignal) => {
+    try {
+      const query = new URLSearchParams({ categorySlug });
+      if (productId) query.set('productId', productId);
+      const response = await fetch(`/api/admin/products?${query}`, { cache: 'no-store', signal });
+      const body = await response.json() as { sku?: string; error?: string };
+      if (!response.ok || !body.sku) throw new Error(body.error ?? t('codeGenerationFailed'));
+      const sku = body.sku;
+      setForm((current) => confirmed || current.categorySlug === categorySlug ? { ...current, categorySlug, sku, skuChangeConfirmed: confirmed } : current);
+      return true;
+    } catch (error) {
+      if (signal?.aborted) return false;
+      toast.add({ type: 'error', title: t('codeGenerationFailed'), description: error instanceof Error ? error.message : undefined });
+      return false;
+    }
+  }, [setForm, t, productId]);
+
+  useEffect(() => {
+    if (editing || !form.categorySlug) return;
+    const controller = new AbortController();
+    void generateCode(form.categorySlug, false, controller.signal);
+    return () => controller.abort();
+  }, [editing, form.categorySlug, generateCode]);
+
+  async function changeCategoryWithCode(categorySlug: string) {
+    setGeneratingCode(true);
+    await generateCode(categorySlug, true);
+    setGeneratingCode(false);
+  }
+
+  async function regenerateCode() {
+    if (!pendingCategory) return;
+    setCodeChangeApproved(true);
+    setPendingCategory(null);
+    await changeCategoryWithCode(pendingCategory);
+  }
   const update = <K extends keyof ProductFormState>(
     key: K,
     value: ProductFormState[K],
@@ -60,15 +99,17 @@ export function ProductForm({
   }
 
   function updateCategory(categorySlug: string) {
-    const nextCategoryCode = adminCategories.find((category) => category.slug === categorySlug)?.code ?? '';
-    setForm((current) => {
-      const number = current.sku.match(/(\d+)$/)?.[1];
-      return {
-        ...current,
-        categorySlug,
-        sku: editing && nextCategoryCode && number ? `${nextCategoryCode}${number}` : current.sku,
-      };
-    });
+    if (categorySlug === form.categorySlug) return;
+    if (editing) {
+      if (!categorySlug) return;
+      if (codeChangeApproved) {
+        void changeCategoryWithCode(categorySlug);
+      } else {
+        setPendingCategory(categorySlug);
+      }
+      return;
+    }
+    setForm((current) => ({ ...current, categorySlug, sku: '', skuChangeConfirmed: false }));
   }
 
   return (
@@ -118,6 +159,7 @@ export function ProductForm({
           <Field label={t('category')}>
             <select
               required
+              disabled={loading || generatingCode}
               value={form.categorySlug}
               onChange={(event) => updateCategory(event.target.value)}
               className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
@@ -131,7 +173,7 @@ export function ProductForm({
             </select>
           </Field>
           <Field label={t('productCode')}>
-            <Input disabled value={sku} />
+            <Input disabled value={form.sku || '—'} />
             <span className="block text-xs font-normal text-muted-foreground">
               {t('generatedAutomatically')}
             </span>
@@ -244,7 +286,7 @@ export function ProductForm({
       <div className="mt-7 flex gap-2">
         <Button
           type="submit"
-          disabled={loading}
+          disabled={loading || generatingCode || !form.sku}
           className="bg-brand hover:bg-brand-hover"
         >
           {loading ? t('saving') : t('save')}
@@ -253,6 +295,18 @@ export function ProductForm({
           {t('cancel')}
         </Button>
       </div>
+      <AlertDialog open={pendingCategory !== null} onOpenChange={(open) => { if (!open && !generatingCode) setPendingCategory(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('changeCategoryTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('codeChangeWarning')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={generatingCode}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction disabled={generatingCode} onClick={regenerateCode}>{generatingCode ? t('generatingCode') : t('confirmCodeChange')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }
