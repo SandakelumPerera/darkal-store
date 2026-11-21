@@ -1,5 +1,14 @@
 {
+  "OptionPrice": { "badge": "{percentage}% OFF", "cardBadge": "-{percentage}%" },
   "admin": {
+    "enableDiscount": "Enable discount",
+    "discountPercentage": "Discount percentage",
+    "noExpiration": "No expiration",
+    "expiresAt": "Expires at (local time)",
+    "invalidPercentage": "Enter a whole number from 1 to 99.",
+    "invalidExpiry": "Enter a valid expiration date and time.",
+    "sellingPrice": "Selling price",
+    "duplicateOption": "Each option needs a unique name.",
     "generateNewCode": "Generate a new product code",
     "generatingCode": "Generating code…",
     "codeGenerationFailed": "Could not generate a product code.",

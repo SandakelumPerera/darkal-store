@@ -1,3 +1,8 @@
+import type { IOptionDiscount } from '@/utils/option-pricing';
+
+export type SerializedDiscount = Omit<IOptionDiscount, 'expiresAt'> & { expiresAt: string | null };
+export type SerializedDiscountMap = Record<string, SerializedDiscount>;
+
 export type Locale = 'en' | 'ar';
 
 export type Product = {
@@ -10,11 +15,12 @@ export type Product = {
   availability: boolean;
   status?: boolean;
   available_options: Record<string, number>;
+  optionDiscounts?: SerializedDiscountMap;
   product_image_urls: string[];
   additional_notes?: { en: string; ar: string } | string;
 };
 
-export type PriceOption = { id: number; quantity: string; price: string };
+export type PriceOption = { id: number; quantity: string; price: string; enabled: boolean; percentage: string; indefinite: boolean; expiry: string };
 
 export type ProductFormState = {
   sku: string;
@@ -35,8 +41,40 @@ export type ProductFormState = {
 
 let optionId = 1;
 
-export function createPriceOption(): PriceOption {
-  return { id: optionId++, quantity: '', price: '' };
+export function createPriceOption(quantity = '', price = '', discount?: SerializedDiscount): PriceOption {
+  const parsedDate = discount?.expiresAt ? new Date(discount.expiresAt) : null;
+  const date = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
+  const localDate = date && new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return {
+    id: optionId++,
+    quantity,
+    price,
+    enabled: discount?.isActive === true,
+    percentage: discount ? String(discount.percentage) : '',
+    indefinite: !date,
+    expiry: localDate?.toISOString().slice(0, 16) ?? '',
+  };
+}
+
+export function createOptionDiscountPayload(options: PriceOption[]): SerializedDiscountMap {
+  const discounts: SerializedDiscountMap = {};
+
+  for (const option of options) {
+    const key = option.quantity.trim();
+    const percentage = Number(option.percentage);
+    if (!key || !Number.isInteger(percentage) || percentage < 1 || percentage > 99) continue;
+
+    const expiresAt = option.indefinite ? null : new Date(option.expiry);
+    if (expiresAt && !Number.isFinite(expiresAt.getTime())) continue;
+
+    discounts[key] = {
+      percentage,
+      isActive: option.enabled,
+      expiresAt: expiresAt?.toISOString() ?? null,
+    };
+  }
+
+  return discounts;
 }
 
 export function createEmptyProductForm(): ProductFormState {
@@ -55,10 +93,6 @@ export function createEmptyProductForm(): ProductFormState {
     featured: false,
     availability: true,
   };
-}
-
-export function nextOptionId() {
-  return optionId++;
 }
 
 export function draftProductCode(categoryCode: string, number: number) {

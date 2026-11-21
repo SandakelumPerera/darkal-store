@@ -8,10 +8,13 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { adminCategories } from '@/data/admin-categories';
+import { calculateOptionPrice, validPercentage } from '@/utils/option-pricing';
+import { formatPrice } from '@/utils/money';
 import { ProductImageUpload } from './product-image-upload';
 import {
   createPriceOption,
   type Locale,
+  type PriceOption,
   type ProductFormState,
 } from './admin-types';
 
@@ -89,7 +92,7 @@ export function ProductForm({
     [setForm],
   );
 
-  function updateOption(id: number, key: 'quantity' | 'price', value: string) {
+  function updateOption<K extends keyof PriceOption>(id: number, key: K, value: PriceOption[K]) {
     update(
       'options',
       form.options.map((option) =>
@@ -223,6 +226,32 @@ export function ProductForm({
               >
                 <Trash2 />
               </Button>
+              <div className="col-span-full space-y-2 text-sm">
+                <label className="inline-flex items-center gap-2">
+                  <input type="checkbox" checked={option.enabled} onChange={(e) => updateOption(option.id, 'enabled', e.target.checked)} />
+                  {t('enableDiscount')}
+                </label>
+                {option.enabled && (
+                  <div className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
+                    <Field label={t('discountPercentage')}>
+                      <Input type="number" min={1} max={99} step={1} required value={option.percentage}
+                        onChange={(e) => updateOption(option.id, 'percentage', e.target.value)} />
+                      {!validPercentage(Number(option.percentage)) && <span className="text-destructive">{t('invalidPercentage')}</span>}
+                    </Field>
+                    <div className="space-y-2">
+                      <label className="inline-flex items-center gap-2">
+                        <input type="checkbox" checked={option.indefinite} onChange={(e) => updateOption(option.id, 'indefinite', e.target.checked)} />
+                        {t('noExpiration')}
+                      </label>
+                      {!option.indefinite && <Field label={t('expiresAt')}>
+                        <Input type="datetime-local" required step="any" value={option.expiry} onChange={(e) => updateOption(option.id, 'expiry', e.target.value)} />
+                        {!Number.isFinite(Date.parse(option.expiry)) && <span className="text-destructive">{t('invalidExpiry')}</span>}
+                      </Field>}
+                    </div>
+                    <PricePreview option={option} locale={locale} />
+                  </div>
+                )}
+              </div>
             </div>
           ))}
           <Button
@@ -309,6 +338,20 @@ export function ProductForm({
       </AlertDialog>
     </form>
   );
+}
+
+function PricePreview({ option, locale }: { option: PriceOption; locale: Locale }) {
+  const t = useTranslations('admin');
+  const original = Math.round(Number(option.price) * 1000);
+  if (!option.price || !Number.isSafeInteger(original) || original < 0) return null;
+  const price = calculateOptionPrice(original, {
+    isActive: option.enabled, percentage: Number(option.percentage),
+    expiresAt: option.indefinite ? null : new Date(option.expiry),
+  });
+  return <p aria-live="polite" className="sm:col-span-2">
+    {t('sellingPrice')} {price.hasDiscount && <del className="text-muted-foreground">{formatPrice(original, locale)}</del>}{' '}
+    <strong>{formatPrice(price.finalPrice, locale)}</strong>
+  </p>;
 }
 
 function LocalizedFields({

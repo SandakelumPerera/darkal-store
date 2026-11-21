@@ -5,6 +5,8 @@ import ProductModel from '@/models/Product';
 import { adminCategories } from '@/data/admin-categories';
 import type { Product } from '@/data/types';
 
+import { calculateOptionPrice, type IOptionDiscount } from '@/utils/option-pricing';
+
 export type StorefrontProduct = Product & {
   sku: string;
   description: { en: string; ar: string };
@@ -50,6 +52,7 @@ type StorefrontRecord = {
   name?: { en: string; ar: string };
   description: { en: string; ar: string };
   category: { en: string; ar: string };
+  optionDiscounts?: Map<string, IOptionDiscount> | Record<string, IOptionDiscount>;
   available_options: Map<string, number> | Record<string, number>;
   product_image_urls: string[];
   additional_notes?: { en?: string; ar?: string };
@@ -57,11 +60,16 @@ type StorefrontRecord = {
   featured: boolean;
 };
 
-function mapStorefrontRecord(record: StorefrontRecord): StorefrontProduct {
+function mapStorefrontRecord(record: StorefrontRecord, now = Date.now()): StorefrontProduct {
   const name = record.name ?? record.description;
   const options = record.available_options instanceof Map
     ? [...record.available_options.entries()]
     : Object.entries(record.available_options);
+  const optionPricing = Object.fromEntries(options.map(([key, price]) => {
+    const discounts = record.optionDiscounts;
+    const discount = discounts instanceof Map ? discounts.get(key) : discounts?.[key];
+    return [key, calculateOptionPrice(price, discount, now)] as const;
+  }));
   const first = options[0];
   const categorySlug = adminCategories.find((category) => category.name.en === record.category.en)?.slug ?? productSlug(record.category.en);
   return {
@@ -74,10 +82,11 @@ function mapStorefrontRecord(record: StorefrontRecord): StorefrontProduct {
     slug: productSlug(name.en),
     images: [...record.product_image_urls],
     image: record.product_image_urls[0] ?? '',
-    priceMinor: first?.[1] ?? 0,
+    priceMinor: first ? optionPricing[first[0]].finalPrice : 0,
     currency: 'JOD',
     unit: first ? { en: first[0], ar: first[0] } : undefined,
-    options,
+    optionPricing,
+    options: options.map(([key]) => [key, optionPricing[key].finalPrice]),
     notes: record.additional_notes ? { en: record.additional_notes.en ?? '', ar: record.additional_notes.ar ?? '' } : undefined,
     availability: record.availability,
     featured: record.featured,
@@ -132,9 +141,37 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
         : sort === 'name-desc' ? { 'name.en': -1, _id: 1 }
           : { createdAt: -1, _id: -1 };
 
+  const now = new Date();
+  // Price filtering and sorting happen before pagination. Decimal128 keeps the
+  // half-up calculation exact even at the largest supported integer price.
+  const regularPrice = { $toDecimal: { $toLong: '$$option.v' } };
+  const percentageProduct = { $multiply: [regularPrice, '$$d.v.percentage'] };
+  const discountAmount = { $floor: { $divide: [{ $add: [percentageProduct, 50] }, 100] } };
+  const catalogOptions = {
+    $map: {
+      input: { $objectToArray: '$available_options' }, as: 'option',
+      in: {
+        k: '$$option.k',
+        v: { $let: {
+          vars: { d: { $arrayElemAt: [{ $filter: {
+            input: { $objectToArray: { $ifNull: ['$optionDiscounts', {}] } },
+            as: 'discount', cond: { $eq: ['$$discount.k', '$$option.k'] },
+          } }, 0] } },
+          in: { $cond: [
+            { $and: [
+              { $eq: ['$$d.v.isActive', true] },
+              { $or: [{ $eq: [{ $ifNull: ['$$d.v.expiresAt', null] }, null] }, { $gt: ['$$d.v.expiresAt', now] }] },
+            ] },
+            { $toDouble: { $subtract: [regularPrice, discountAmount] } },
+            '$$option.v',
+          ] },
+        } },
+      },
+    },
+  };
   const [result] = await ProductModel.aggregate([
     { $match: baseMatch },
-    { $set: { _catalogOptions: { $objectToArray: '$available_options' } } },
+    { $set: { _catalogOptions: catalogOptions } },
     { $set: {
       _catalogPrice: { $ifNull: [{ $min: '$_catalogOptions.v' }, 0] },
       _catalogMaximumPrice: { $ifNull: [{ $max: '$_catalogOptions.v' }, 0] },
@@ -149,7 +186,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   return {
-    products: (result?.products ?? []).map((record: StorefrontRecord) => mapStorefrontRecord(record)),
+    products: (result?.products ?? []).map((record: StorefrontRecord) => mapStorefrontRecord(record, now.getTime())),
     total,
     page: Math.min(requestedPage, pageCount),
     pageCount,

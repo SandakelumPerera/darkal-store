@@ -24,8 +24,10 @@ export async function GET(request: NextRequest) {
       if (productId && !(await Product.exists({ _id: productId }))) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
       return NextResponse.json({ sku: await generateSku(category.code, productId) });
     }
-    const products = await Product.find({ status: { $ne: false } }).sort({ createdAt: -1 }).lean();
-    return NextResponse.json({ products });
+    const products = await Product.find({ status: { $ne: false } }).sort({ createdAt: -1 });
+    return NextResponse.json({
+      products: products.map((product) => product.toJSON()),
+    });
   } catch {
     return NextResponse.json({ error: 'Could not load products.' }, { status: 500 });
   }

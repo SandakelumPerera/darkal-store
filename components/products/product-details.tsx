@@ -11,6 +11,8 @@ import { toast } from '@/components/ui/toast';
 import { formatPrice } from '@/utils/money';
 import type { StorefrontProduct } from '@/lib/storefront-products';
 
+import { OptionPrice } from './option-price';
+
 export function ProductDetails({ product, locale }: { product: StorefrontProduct; locale: string }) {
   const language = locale === 'ar' ? 'ar' : 'en';
   const ar = language === 'ar';
@@ -18,6 +20,8 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
   const [quantity, setQuantity] = useState(1);
   const autoplay = useMemo(() => Autoplay({ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }), []);
   const option = product.options[optionIndex];
+
+  const selectedPrice = option && product.optionPricing?.[option[0]];
 
   async function shareProduct() {
     try {
@@ -66,7 +70,7 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
         <h1 className="text-3xl font-bold leading-tight text-brand-readable sm:text-4xl">{product.name[language]}</h1>
         <p className="text-sm text-muted-foreground">SKU <span className="ms-2 font-semibold text-brand-readable">{product.sku}</span></p>
         <p className="whitespace-pre-line text-base leading-7 text-muted-foreground">{product.description[language]}</p>
-        <p className="text-3xl font-bold text-brand-readable">{formatPrice(option?.[1] ?? 0, locale)}</p>
+        <p className="text-3xl font-bold text-brand-readable">{selectedPrice ? <OptionPrice price={selectedPrice} locale={locale} /> : formatPrice(option?.[1] ?? 0, locale)}</p>
 
         {product.options.length > 0 && (
           <fieldset className="space-y-3">
@@ -74,7 +78,7 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
             <div className="flex flex-wrap gap-2">
               {product.options.map(([size, price], index) => (
                 <button key={size} type="button" aria-pressed={index === optionIndex} onClick={() => setOptionIndex(index)} className={`rounded-xl border px-4 py-2 text-sm ${index === optionIndex ? 'border-brand bg-brand-soft text-brand-readable' : 'hover:bg-muted'}`}>
-                  {size} · {formatPrice(price, locale)}
+                  {size} · {product.optionPricing?.[size] ? <OptionPrice compact price={product.optionPricing[size]} locale={locale} /> : formatPrice(price, locale)}
                 </button>
               ))}
             </div>

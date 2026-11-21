@@ -26,6 +26,12 @@ const optionalLocalizedTextSchema = new Schema(
   { _id: false },
 );
 
+const optionDiscountSchema = new Schema({
+  percentage: { type: Number, required: true, min: 1, max: 99, validate: Number.isInteger },
+  isActive: { type: Boolean, required: true },
+  expiresAt: { type: Date, default: null },
+}, { _id: false });
+
 const productSchema = new Schema(
   {
     name: {
@@ -83,6 +89,8 @@ const productSchema = new Schema(
       },
     },
 
+    optionDiscounts: { type: Map, of: optionDiscountSchema, default: undefined },
+
     product_image_urls: {
       type: [String],
       default: [],
@@ -122,11 +130,26 @@ const productSchema = new Schema(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
     toJSON: { flattenMaps: true },
   },
 );
 
+productSchema.pre('validate', function () {
+  for (const key of this.optionDiscounts?.keys() ?? []) {
+    if (!this.available_options?.has(key)) this.invalidate('optionDiscounts', 'Discount references an unknown option.');
+  }
+});
+
 export type ProductDocument = InferSchemaType<typeof productSchema>;
+
+// Next.js keeps the Mongoose model registry across development hot reloads.
+// If this module is reloaded after adding a schema path, the old compiled model
+// would otherwise keep strict-mode dropping that path from writes.
+const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
+if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts')) {
+  mongoose.deleteModel('Product');
+}
 
 const Product =
   (mongoose.models.Product as Model<ProductDocument> | undefined) ??

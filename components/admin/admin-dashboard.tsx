@@ -10,12 +10,14 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { adminCategories } from '@/data/admin-categories';
+import { validPercentage } from '@/utils/option-pricing';
 import { AdminLogin } from './admin-login';
 import { ProductForm } from './product-form';
 import { ProductDashboard } from './product-dashboard';
 import {
   createEmptyProductForm,
-  nextOptionId,
+  createOptionDiscountPayload,
+  createPriceOption,
   responseJson,
   type Locale,
   type Product,
@@ -119,11 +121,8 @@ export default function AdminDashboard() {
       descriptionEn: product.description.en,
       descriptionAr: product.description.ar,
       categorySlug: category?.slug ?? '',
-      options: Object.entries(product.available_options).map(([quantity, price]) => ({
-        id: nextOptionId(),
-        quantity,
-        price: (price / 1000).toFixed(3).replace(/\.?0+$/, ''),
-      })),
+      options: Object.entries(product.available_options).map(([quantity, price]) =>
+        createPriceOption(quantity, String(price / 1000), product.optionDiscounts?.[quantity])),
       images: [],
       existingImages: product.product_image_urls,
       notesEn: notes?.en ?? '',
@@ -138,12 +137,20 @@ export default function AdminDashboard() {
     event.preventDefault();
     setLoading(true);
     try {
-      const availableOptions: Record<string, number> = {};
+      const availableOptions: Record<string, number> = Object.create(null);
       for (const option of form.options) {
         const priceMinor = Math.round(Number(option.price) * 1000);
         if (!option.quantity.trim() || !Number.isSafeInteger(priceMinor) || priceMinor < 0) throw new Error(t('invalidOption'));
-        availableOptions[option.quantity.trim()] = priceMinor;
+        const key = option.quantity.trim();
+        if (Object.hasOwn(availableOptions, key)) throw new Error(t('duplicateOption'));
+        availableOptions[key] = priceMinor;
+        const percentage = Number(option.percentage);
+        const expiry = option.indefinite ? null : new Date(option.expiry);
+        if (option.enabled && (!validPercentage(percentage) || (expiry && !Number.isFinite(expiry.getTime())))) {
+          throw new Error(t(validPercentage(percentage) ? 'invalidExpiry' : 'invalidPercentage'));
+        }
       }
+      const optionDiscounts = createOptionDiscountPayload(form.options);
       if (!form.categorySlug) throw new Error(t('categoryRequired'));
       if (form.existingImages.length + form.images.length > 3) throw new Error(t('imageLimit'));
 
@@ -158,6 +165,7 @@ export default function AdminDashboard() {
         availability: form.availability,
         status: true,
         available_options: availableOptions,
+        optionDiscounts,
         additional_notes: { en: form.notesEn, ar: form.notesAr },
         existingImages: form.existingImages,
       };

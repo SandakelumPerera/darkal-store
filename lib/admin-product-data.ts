@@ -7,6 +7,8 @@ import sharp from 'sharp';
 import { getAdminCategory } from '@/data/admin-categories';
 import Product from '@/models/Product';
 
+import { validPercentage, type IOptionDiscount } from '@/utils/option-pricing';
+
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const allowedImageFormats = new Set(['jpeg', 'png', 'webp']);
 const maxImageSize = 5 * 1024 * 1024;
@@ -21,9 +23,33 @@ type SubmittedProduct = {
   availability?: unknown;
   status?: unknown;
   available_options?: unknown;
+  optionDiscounts?: unknown;
   additional_notes?: { en?: unknown; ar?: unknown };
   existingImages?: unknown;
 };
+
+function parseDiscounts(raw: unknown, options: Record<string, number>) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid option discounts.');
+  const discounts = new Map<string, IOptionDiscount>();
+  for (const [key, entry] of Object.entries(raw)) {
+    if (!Object.hasOwn(options, key)) throw new Error('Discount references an unknown option.');
+    if (!entry || typeof entry !== 'object' || !validPercentage(entry.percentage) || typeof entry.isActive !== 'boolean') {
+      throw new Error('Each discount requires an enable flag and a whole percentage from 1 to 99.');
+    }
+    let expiresAt: Date | null = null;
+    if (entry.expiresAt !== null && entry.expiresAt !== undefined) {
+      // The admin sends UTC ISO timestamps. Reject invalid and normalized calendar dates.
+      const iso = entry.expiresAt;
+      if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(iso)) throw new Error('Invalid discount expiry.');
+      expiresAt = new Date(iso);
+      if (!Number.isFinite(expiresAt.getTime()) || expiresAt.toISOString() !== (iso.includes('.') ? iso : iso.replace('Z', '.000Z'))) {
+        throw new Error('Invalid discount expiry.');
+      }
+    }
+    discounts.set(key, { percentage: entry.percentage, isActive: entry.isActive, expiresAt });
+  }
+  return discounts;
+}
 
 export function parseProductForm(formData: FormData) {
   const raw = formData.get('product');
@@ -78,8 +104,9 @@ export function parseProductForm(formData: FormData) {
       category: category.name,
       featured: body.featured === true,
       availability: body.availability !== false,
-      status: body.status !== false,
+      ...(body.status === undefined ? {} : { status: body.status !== false }),
       available_options: normalizedOptions,
+      ...(body.optionDiscounts === undefined ? {} : { optionDiscounts: parseDiscounts(body.optionDiscounts, normalizedOptions) }),
       additional_notes: body.additional_notes &&
         (typeof body.additional_notes.en === 'string' || typeof body.additional_notes.ar === 'string')
         ? {

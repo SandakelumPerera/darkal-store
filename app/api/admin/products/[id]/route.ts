@@ -29,12 +29,17 @@ export async function PUT(request: NextRequest, { params }: Context) {
     const duplicate = await Product.exists({ _id: { $ne: id }, sku });
     if (duplicate) sku = await generateSku(submitted.category.code, id);
     const uploadedImages = await saveProductImages(submitted.images, sku, submitted.existingImages);
-    const product = await Product.findByIdAndUpdate(id, {
+    if (submitted.values.optionDiscounts === undefined) {
+      for (const key of current.optionDiscounts?.keys() ?? []) {
+        if (!Object.hasOwn(submitted.values.available_options, key)) current.optionDiscounts?.delete(key);
+      }
+    }
+    current.set({
       ...submitted.values,
       sku,
       product_image_urls: [...submitted.existingImages, ...uploadedImages],
-    }, { new: true, runValidators: true });
-    if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    });
+    const product = await current.save();
     return NextResponse.json({
       product: product.toJSON(),
       imageUrls: product.product_image_urls,

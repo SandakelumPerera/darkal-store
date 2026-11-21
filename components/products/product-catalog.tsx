@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import FeaturedProductCard from '@/components/Home/featured-product-card';
 import { categories } from '@/data/categories';
 import type { StorefrontProduct } from '@/lib/storefront-products';
+import { formatPrice } from '@/utils/money';
 import { Slider } from '@/components/ui/slider';
 import {
   Select,
@@ -102,15 +103,6 @@ export function ProductCatalog({
     });
   }
 
-  function formatFilterPrice(value: number) {
-    return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-JO', {
-      style: 'currency',
-      currency: 'JOD',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value / 1000);
-  }
-
   const sortLabels: Record<SortOrder, string> = {
     default: t('defaultOrder'),
     newest: t('newest'),
@@ -195,7 +187,7 @@ export function ProductCatalog({
               className="mt-6"
               min={minimumAvailablePrice}
               max={maximumAvailablePrice}
-              step={10}
+              step={1}
               value={priceRange}
               onValueChange={(value) =>
                 setPriceRange(
@@ -210,8 +202,8 @@ export function ProductCatalog({
                     ? [value, value]
                     : Array.from(value);
                 updateUrl({
-                  minPrice: (range[0] / 1000).toFixed(2),
-                  maxPrice: (range[1] / 1000).toFixed(2),
+                  minPrice: (range[0] / 1000).toFixed(3),
+                  maxPrice: (range[1] / 1000).toFixed(3),
                   page: undefined,
                 });
               }}
@@ -219,11 +211,11 @@ export function ProductCatalog({
             <div className="mt-4 flex items-center justify-between gap-3 text-xs font-medium text-muted-foreground">
               <span>
                 <span className="sr-only">{t('minimum')}: </span>
-                {formatFilterPrice(minimumPrice)}
+                {formatPrice(minimumPrice, locale)}
               </span>
               <span>
                 <span className="sr-only">{t('maximum')}: </span>
-                {formatFilterPrice(maximumPrice)}
+                {formatPrice(maximumPrice, locale)}
               </span>
             </div>
           </section>

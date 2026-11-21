@@ -4,6 +4,7 @@ import { Heart, ShoppingCart, Package } from 'lucide-react';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 
 import type { Product } from '@/data/types';
+import { DiscountBadge, OptionPrice } from '@/components/products/option-price';
 import { formatPriceRange } from '@/utils/money';
 
 export default function FeaturedProductCard({
@@ -15,6 +16,9 @@ export default function FeaturedProductCard({
 }) {
   const language = locale === 'ar' ? 'ar' : 'en';
   const prices = product.options?.length ? product.options.map(([, price]) => price) : [product.priceMinor];
+  const firstKey = product.options?.[0]?.[0];
+  const firstOptionPrice = firstKey ? product.optionPricing?.[firstKey] : undefined;
+  const displayPrice = firstOptionPrice?.hasDiscount ? firstOptionPrice : undefined;
   const minimumPrice = Math.min(...prices);
   const maximumPrice = Math.max(...prices);
 
@@ -36,10 +40,11 @@ export default function FeaturedProductCard({
             /> : <div className="grid size-full place-items-center text-muted-foreground"><Package className="size-12" /></div>}
             <span
               aria-hidden="true"
-              className="absolute start-0 top-0 flex size-8 items-center justify-center rounded-full bg-card/95 text-brand-readable shadow-sm"
+              className="absolute start-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-card/95 text-brand-readable shadow-sm"
             >
               <Heart className="size-4" strokeWidth={1.5} />
             </span>
+            {displayPrice && <DiscountBadge price={displayPrice} />}
           </div>
           <h3 className="min-h-16 px-1.5 py-4 text-xs font-semibold leading-5 text-brand-readable sm:text-sm">
             {product.name[language]}
@@ -47,8 +52,8 @@ export default function FeaturedProductCard({
         </CardContent>
         <CardFooter className="mt-auto justify-between gap-2 border-t border-border/60 px-4 py-2.5">
           <p className="flex flex-wrap items-baseline gap-1 text-sm font-bold text-brand-readable sm:text-base">
-            <span>{formatPriceRange(minimumPrice, maximumPrice, locale)}</span>
-            {product.unit && prices.length === 1 && (
+            {displayPrice ? <OptionPrice card price={displayPrice} locale={locale} /> : <span>{formatPriceRange(minimumPrice, maximumPrice, locale)}</span>}
+            {product.unit && (displayPrice || prices.length === 1) && (
               <span className="text-[10px] font-medium text-muted-foreground">
                 / {product.unit[language]}
               </span>

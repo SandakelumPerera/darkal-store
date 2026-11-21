@@ -1,3 +1,5 @@
+import type { OptionPrice } from '@/utils/option-pricing';
+
 // JSON-safe records shaped like database/API responses. Money is in JOD fils.
 export type LocalizedText = { en: string; ar: string };
 export type ObjectId = string;
@@ -7,6 +9,7 @@ export type Product = {
   name: LocalizedText;
   image: string;
   priceMinor: number;
+  optionPricing?: Record<string, OptionPrice>;
   options?: [string, number][];
   currency: 'JOD';
   unit?: LocalizedText;

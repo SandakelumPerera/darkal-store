@@ -1,5 +1,14 @@
 {
+  "OptionPrice": { "badge": "خصم {percentage}٪", "cardBadge": "-{percentage}٪" },
   "admin": {
+    "enableDiscount": "تفعيل الخصم",
+    "discountPercentage": "نسبة الخصم",
+    "noExpiration": "بلا تاريخ انتهاء",
+    "expiresAt": "ينتهي في (بالتوقيت المحلي)",
+    "invalidPercentage": "أدخل عددًا صحيحًا من 1 إلى 99.",
+    "invalidExpiry": "أدخل تاريخ ووقت انتهاء صالحين.",
+    "sellingPrice": "سعر البيع",
+    "duplicateOption": "يجب أن يكون لكل خيار اسم فريد.",
     "generateNewCode": "إنشاء رمز منتج جديد",
     "generatingCode": "جارٍ إنشاء الرمز…",
     "codeGenerationFailed": "تعذر إنشاء رمز المنتج.",

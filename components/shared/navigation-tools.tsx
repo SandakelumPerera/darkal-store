@@ -7,6 +7,8 @@ import { ArrowRight, ChevronRight, Grid2X2, Menu, Package, Search, Tags, User } 
 import { Link, useRouter } from '@/utils/i18n/routing';
 import { categories } from '@/data/categories';
 import { Button } from '@/components/ui/button';
+import { OptionPrice } from '@/components/products/option-price';
+import type { OptionPrice as Price } from '@/utils/option-pricing';
 import { formatPrice } from '@/utils/money';
 import {
   Sheet,
@@ -87,7 +89,7 @@ export function NavigationTools() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [products, setProducts] = useState<Array<{ id: string; name: { en: string; ar: string }; image: string; priceMinor: number; path: string }>>([]);
+  const [products, setProducts] = useState<Array<{ id: string; name: { en: string; ar: string }; image: string; priceMinor: number; pricing?: Price; path: string }>>([]);
   const [searching, setSearching] = useState(false);
   const term = query.trim();
   const normalizedTerm = term.toLocaleLowerCase();
@@ -241,7 +243,7 @@ export function NavigationTools() {
                       {searching && products.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{t('searching')}</p> : <ul className="space-y-1">{products.map((product) => <li key={product.id}>
                         <Link href={product.path} onClick={() => setSearchOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-muted">
                           <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{product.image ? <Image unoptimized src={product.image} alt="" fill sizes="48px" className="object-cover" /> : <Package className="size-5" />}</span>
-                          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-brand-readable">{product.name[locale]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{formatPrice(product.priceMinor, locale)}</span></span>
+                          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-brand-readable">{product.name[locale]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{product.pricing ? <OptionPrice price={product.pricing} locale={locale} /> : formatPrice(product.priceMinor, locale)}</span></span>
                         </Link>
                       </li>)}</ul>}
                     </section>}

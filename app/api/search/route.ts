@@ -14,6 +14,7 @@ export async function GET(request: Request) {
       id: product._id,
       name: product.name,
       image: product.image,
+      pricing: product.options[0] && product.optionPricing?.[product.options[0][0]],
       priceMinor: product.priceMinor,
       path: `/${product.categorySlug}/${product.slug}`,
     })),
