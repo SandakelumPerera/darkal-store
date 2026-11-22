@@ -1,6 +1,7 @@
 import 'server-only';
 
-import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
+import { isStoredProductImagePath, maxProductImages } from '@/data/product-images';
+import mongoose, { Schema, type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
 
 const localizedTextSchema = new Schema(
   {
@@ -96,16 +97,9 @@ const productSchema = new Schema(
       default: [],
       validate: {
         validator: (urls: string[]) =>
-          urls.length <= 3 &&
+          urls.length <= maxProductImages &&
           urls.every((value) => {
-            if (/^\/api\/product-images\/[a-zA-Z0-9._-]+$/.test(value))
-              return true;
-            if (
-              /^\/uploads\/products\/[A-Z0-9-]+\/[A-Z0-9-]+-image-0[1-3]\.webp$/.test(
-                value,
-              )
-            )
-              return true;
+            if (isStoredProductImagePath(value)) return true;
             try {
               const url = new URL(value);
               return ['http:', 'https:'].includes(url.protocol);
@@ -141,18 +135,19 @@ productSchema.pre('validate', function () {
   }
 });
 
-export type ProductDocument = InferSchemaType<typeof productSchema>;
+type ProductFields = InferSchemaType<typeof productSchema>;
+export type ProductDocument = HydratedDocument<ProductFields>;
 
 // Next.js keeps the Mongoose model registry across development hot reloads.
 // If this module is reloaded after adding a schema path, the old compiled model
 // would otherwise keep strict-mode dropping that path from writes.
-const cachedProductModel = mongoose.models.Product as Model<ProductDocument> | undefined;
+const cachedProductModel = mongoose.models.Product as Model<ProductFields> | undefined;
 if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts')) {
   mongoose.deleteModel('Product');
 }
 
 const Product =
-  (mongoose.models.Product as Model<ProductDocument> | undefined) ??
-  mongoose.model<ProductDocument>('Product', productSchema);
+  (mongoose.models.Product as Model<ProductFields> | undefined) ??
+  mongoose.model<ProductFields>('Product', productSchema);
 
 export default Product;

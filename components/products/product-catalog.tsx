@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { ArrowDownAZ, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import FeaturedProductCard from '@/components/Home/featured-product-card';
+import ProductCard from '@/components/shared/product-card';
 import { categories } from '@/data/categories';
-import type { StorefrontProduct } from '@/lib/storefront-products';
+import type { StorefrontProduct } from '@/data/types';
+import { catalogSorts, findCatalogSort, type SortOrder } from '@/data/product-catalog';
 import { formatPrice } from '@/utils/money';
 import { Slider } from '@/components/ui/slider';
 import {
@@ -26,13 +27,6 @@ import {
 } from '@/components/ui/pagination';
 import { useRouter } from '@/utils/i18n/routing';
 
-type SortOrder =
-  | 'default'
-  | 'newest'
-  | 'price-asc'
-  | 'price-desc'
-  | 'name-asc'
-  | 'name-desc';
 const categoryEntries = Object.entries(categories);
 const allCategorySlugs = categoryEntries.map(([slug]) => slug);
 
@@ -103,14 +97,7 @@ export function ProductCatalog({
     });
   }
 
-  const sortLabels: Record<SortOrder, string> = {
-    default: t('defaultOrder'),
-    newest: t('newest'),
-    'price-asc': t('priceLowHigh'),
-    'price-desc': t('priceHighLow'),
-    'name-asc': t('nameAZ'),
-    'name-desc': t('nameZA'),
-  };
+  const selectedSort = findCatalogSort(sortOrder) ?? catalogSorts[0];
   const pageNumbers = Array.from(
     { length: pageCount },
     (_, index) => index + 1,
@@ -240,7 +227,8 @@ export function ProductCatalog({
               <Select
                 value={sortOrder}
                 onValueChange={(value) => {
-                  const next = value as SortOrder;
+                  const next = findCatalogSort(value)?.value;
+                  if (!next) return;
                   setSortOrder(next);
                   updateUrl({
                     sort: next === 'default' ? undefined : next,
@@ -252,17 +240,12 @@ export function ProductCatalog({
                   aria-label={t('sortBy')}
                   className="min-w-44 rounded-full bg-background"
                 >
-                  <span className="truncate">{sortLabels[sortOrder]}</span>
+                  <span className="truncate">{t(selectedSort.label)}</span>
                 </SelectTrigger>
                 <SelectContent align="end">
-                  <SelectItem value="default">{t('defaultOrder')}</SelectItem>
-                  <SelectItem value="newest">{t('newest')}</SelectItem>
-                  <SelectItem value="price-asc">{t('priceLowHigh')}</SelectItem>
-                  <SelectItem value="price-desc">
-                    {t('priceHighLow')}
-                  </SelectItem>
-                  <SelectItem value="name-asc">{t('nameAZ')}</SelectItem>
-                  <SelectItem value="name-desc">{t('nameZA')}</SelectItem>
+                  {catalogSorts.map((order) => (
+                    <SelectItem key={order.value} value={order.value}>{t(order.label)}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -272,7 +255,7 @@ export function ProductCatalog({
             <ul className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
               {products.map((product) => (
                 <li key={product._id} className="min-w-0">
-                  <FeaturedProductCard product={product} locale={locale} />
+                  <ProductCard product={product} locale={locale} />
                 </li>
               ))}
             </ul>

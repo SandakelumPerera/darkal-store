@@ -1,22 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState, type Dispatch, type FormEventHandler, type SetStateAction } from 'react';
+import { useCallback, type Dispatch, type FormEventHandler, type SetStateAction } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { toast } from '@/components/ui/toast';
+import { useProductCode } from './use-product-code';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { adminCategories } from '@/data/admin-categories';
-import { calculateOptionPrice, validPercentage } from '@/utils/option-pricing';
+import { calculateOptionPrice, parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 import { formatPrice } from '@/utils/money';
 import { ProductImageUpload } from './product-image-upload';
-import {
-  createPriceOption,
-  type Locale,
-  type PriceOption,
-  type ProductFormState,
-} from './admin-types';
+import type { Locale, PriceOption, ProductFormState } from './admin-types';
+import { createPriceOption } from './product-form-data';
 
 type Props = {
   form: ProductFormState;
@@ -39,46 +35,8 @@ export function ProductForm({
 }: Props) {
   const t = useTranslations('admin');
   const locale = useLocale() as Locale;
-  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
-  const [codeChangeApproved, setCodeChangeApproved] = useState(false);
-  const [generatingCode, setGeneratingCode] = useState(false);
-
-  const generateCode = useCallback(async (categorySlug: string, confirmed: boolean, signal?: AbortSignal) => {
-    try {
-      const query = new URLSearchParams({ categorySlug });
-      if (productId) query.set('productId', productId);
-      const response = await fetch(`/api/admin/products?${query}`, { cache: 'no-store', signal });
-      const body = await response.json() as { sku?: string; error?: string };
-      if (!response.ok || !body.sku) throw new Error(body.error ?? t('codeGenerationFailed'));
-      const sku = body.sku;
-      setForm((current) => confirmed || current.categorySlug === categorySlug ? { ...current, categorySlug, sku, skuChangeConfirmed: confirmed } : current);
-      return true;
-    } catch (error) {
-      if (signal?.aborted) return false;
-      toast.add({ type: 'error', title: t('codeGenerationFailed'), description: error instanceof Error ? error.message : undefined });
-      return false;
-    }
-  }, [setForm, t, productId]);
-
-  useEffect(() => {
-    if (editing || !form.categorySlug) return;
-    const controller = new AbortController();
-    void generateCode(form.categorySlug, false, controller.signal);
-    return () => controller.abort();
-  }, [editing, form.categorySlug, generateCode]);
-
-  async function changeCategoryWithCode(categorySlug: string) {
-    setGeneratingCode(true);
-    await generateCode(categorySlug, true);
-    setGeneratingCode(false);
-  }
-
-  async function regenerateCode() {
-    if (!pendingCategory) return;
-    setCodeChangeApproved(true);
-    setPendingCategory(null);
-    await changeCategoryWithCode(pendingCategory);
-  }
+  const { pendingCategory, setPendingCategory, generatingCode, regenerateCode, updateCategory } =
+    useProductCode(form.categorySlug, setForm, editing, productId);
   const update = <K extends keyof ProductFormState>(
     key: K,
     value: ProductFormState[K],
@@ -99,20 +57,6 @@ export function ProductForm({
         option.id === id ? { ...option, [key]: value } : option,
       ),
     );
-  }
-
-  function updateCategory(categorySlug: string) {
-    if (categorySlug === form.categorySlug) return;
-    if (editing) {
-      if (!categorySlug) return;
-      if (codeChangeApproved) {
-        void changeCategoryWithCode(categorySlug);
-      } else {
-        setPendingCategory(categorySlug);
-      }
-      return;
-    }
-    setForm((current) => ({ ...current, categorySlug, sku: '', skuChangeConfirmed: false }));
   }
 
   return (
@@ -342,8 +286,8 @@ export function ProductForm({
 
 function PricePreview({ option, locale }: { option: PriceOption; locale: Locale }) {
   const t = useTranslations('admin');
-  const original = Math.round(Number(option.price) * 1000);
-  if (!option.price || !Number.isSafeInteger(original) || original < 0) return null;
+  const original = parseOptionPriceInput(option.price);
+  if (!option.price || original === undefined) return null;
   const price = calculateOptionPrice(original, {
     isActive: option.enabled, percentage: Number(option.percentage),
     expiresAt: option.indefinite ? null : new Date(option.expiry),

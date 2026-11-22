@@ -10,19 +10,12 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { adminCategories } from '@/data/admin-categories';
-import { validPercentage } from '@/utils/option-pricing';
 import { AdminLogin } from './admin-login';
 import { ProductForm } from './product-form';
 import { ProductDashboard } from './product-dashboard';
-import {
-  createEmptyProductForm,
-  createOptionDiscountPayload,
-  createPriceOption,
-  responseJson,
-  type Locale,
-  type Product,
-  type ProductFormState,
-} from './admin-types';
+import type { Locale, Product, ProductFormState } from './admin-types';
+import { createEmptyProductForm, createEditProductForm, createProductFormData } from './product-form-data';
+import { adminRequest } from './admin-api';
 
 export default function AdminDashboard() {
   const t = useTranslations('admin');
@@ -43,7 +36,7 @@ export default function AdminDashboard() {
   const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const body = await responseJson(await fetch('/api/admin/products', { cache: 'no-store' }));
+      const body = await adminRequest('/api/admin/products', { cache: 'no-store' });
       setProducts(body.products ?? []);
     } catch (caught) {
       toast.add({ type: 'error', title: t('loadFailed'), description: caught instanceof Error ? caught.message : undefined });
@@ -65,6 +58,7 @@ export default function AdminDashboard() {
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase(locale);
+    const categoryName = adminCategories.find((category) => category.slug === categoryFilter)?.name.en;
     return products.filter((product) => [
       product.sku,
       product.name?.en,
@@ -73,8 +67,8 @@ export default function AdminDashboard() {
       product.description.ar,
       product.category.en,
       product.category.ar,
-    ].filter(Boolean).some((value) => !query || value!.toLocaleLowerCase(locale).includes(query)))
-      .filter((product) => !categoryFilter || product.category.en === adminCategories.find((category) => category.slug === categoryFilter)?.name.en)
+    ].some((value) => value && (!query || value.toLocaleLowerCase(locale).includes(query))))
+      .filter((product) => !categoryFilter || product.category.en === categoryName)
       .filter((product) => !featuredOnly || product.featured)
       .filter((product) => !unavailableOnly || !product.availability);
   }, [products, search, locale, categoryFilter, featuredOnly, unavailableOnly]);
@@ -90,11 +84,11 @@ export default function AdminDashboard() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     try {
-      await responseJson(await fetch('/api/admin/login', {
+      await adminRequest('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: data.get('username'), password: data.get('password') }),
-      }));
+      });
       setAuthenticated(true);
       await loadProducts();
     } catch (caught) {
@@ -109,27 +103,8 @@ export default function AdminDashboard() {
   }
 
   function openEdit(product: Product) {
-    const category = adminCategories.find((item) => item.name.en === product.category.en && item.name.ar === product.category.ar);
-    const notes = typeof product.additional_notes === 'string'
-      ? { en: product.additional_notes, ar: '' }
-      : product.additional_notes;
     setEditingId(product._id);
-    setForm({
-      sku: product.sku,
-      nameEn: product.name?.en ?? product.description.en,
-      nameAr: product.name?.ar ?? product.description.ar,
-      descriptionEn: product.description.en,
-      descriptionAr: product.description.ar,
-      categorySlug: category?.slug ?? '',
-      options: Object.entries(product.available_options).map(([quantity, price]) =>
-        createPriceOption(quantity, String(price / 1000), product.optionDiscounts?.[quantity])),
-      images: [],
-      existingImages: product.product_image_urls,
-      notesEn: notes?.en ?? '',
-      notesAr: notes?.ar ?? '',
-      featured: product.featured,
-      availability: product.availability,
-    });
+    setForm(createEditProductForm(product));
     setShowForm(true);
   }
 
@@ -137,59 +112,20 @@ export default function AdminDashboard() {
     event.preventDefault();
     setLoading(true);
     try {
-      const availableOptions: Record<string, number> = Object.create(null);
-      for (const option of form.options) {
-        const priceMinor = Math.round(Number(option.price) * 1000);
-        if (!option.quantity.trim() || !Number.isSafeInteger(priceMinor) || priceMinor < 0) throw new Error(t('invalidOption'));
-        const key = option.quantity.trim();
-        if (Object.hasOwn(availableOptions, key)) throw new Error(t('duplicateOption'));
-        availableOptions[key] = priceMinor;
-        const percentage = Number(option.percentage);
-        const expiry = option.indefinite ? null : new Date(option.expiry);
-        if (option.enabled && (!validPercentage(percentage) || (expiry && !Number.isFinite(expiry.getTime())))) {
-          throw new Error(t(validPercentage(percentage) ? 'invalidExpiry' : 'invalidPercentage'));
-        }
-      }
-      const optionDiscounts = createOptionDiscountPayload(form.options);
-      if (!form.categorySlug) throw new Error(t('categoryRequired'));
-      if (form.existingImages.length + form.images.length > 3) throw new Error(t('imageLimit'));
-
-      if (!form.sku) throw new Error(t('codeRequired'));
-      const submittedProduct = {
-        sku: form.sku,
-        skuChangeConfirmed: form.skuChangeConfirmed === true,
-        name: { en: form.nameEn, ar: form.nameAr },
-        description: { en: form.descriptionEn, ar: form.descriptionAr },
-        categorySlug: form.categorySlug,
-        featured: form.featured,
-        availability: form.availability,
-        status: true,
-        available_options: availableOptions,
-        optionDiscounts,
-        additional_notes: { en: form.notesEn, ar: form.notesAr },
-        existingImages: form.existingImages,
-      };
-      console.info('Submitting product', {
-        ...submittedProduct,
-        images: form.images.map(({ name, type, size }) => ({ name, type, size })),
-      });
-
-      const data = new FormData();
-      data.set('product', JSON.stringify(submittedProduct));
-      form.images.forEach((image) => data.append('images', image));
-
-      const response = await responseJson(await fetch(
+      const data = createProductFormData(form, t);
+      const response = await adminRequest(
         editingId ? `/api/admin/products/${editingId}` : '/api/admin/products',
         { method: editingId ? 'PUT' : 'POST', body: data },
-      ));
-      if (!response.product) throw new Error(t('saveFailed'));
+      );
+      const saved = response.product;
+      if (!saved) throw new Error(t('saveFailed'));
       console.info('Saved product', {
-        product: response.product,
-        imageUrls: response.imageUrls ?? response.product.product_image_urls,
+        product: saved,
+        imageUrls: response.imageUrls ?? saved.product_image_urls,
       });
       setProducts((current) => editingId
-        ? current.map((product) => product._id === editingId ? response.product! : product)
-        : [response.product!, ...current]);
+        ? current.map((product) => product._id === editingId ? saved : product)
+        : [saved, ...current]);
       closeForm();
       toast.add({ type: 'success', title: t('saveSuccess') });
     } catch (caught) {
@@ -202,7 +138,7 @@ export default function AdminDashboard() {
   async function deleteProduct(product: Product) {
     setLoading(true);
     try {
-      await responseJson(await fetch(`/api/admin/products/${product._id}`, { method: 'DELETE' }));
+      await adminRequest(`/api/admin/products/${product._id}`, { method: 'DELETE' });
       setProducts((current) => current.filter((item) => item._id !== product._id));
       setDeleteTarget(null);
       toast.add({ type: 'success', title: t('deleteSuccess') });
@@ -216,13 +152,14 @@ export default function AdminDashboard() {
   async function updateAvailability(product: Product, availability: boolean) {
     setLoading(true);
     try {
-      const body = await responseJson(await fetch(`/api/admin/products/${product._id}`, {
+      const body = await adminRequest(`/api/admin/products/${product._id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ availability }),
-      }));
-      if (!body.product) throw new Error(t('availabilityUpdateFailed'));
-      setProducts((current) => current.map((item) => item._id === product._id ? body.product! : item));
+      });
+      const updated = body.product;
+      if (!updated) throw new Error(t('availabilityUpdateFailed'));
+      setProducts((current) => current.map((item) => item._id === product._id ? updated : item));
     } catch (caught) {
       toast.add({ type: 'error', title: t('availabilityUpdateFailed'), description: caught instanceof Error ? caught.message : undefined });
     } finally {
@@ -238,7 +175,7 @@ export default function AdminDashboard() {
 
   async function logout() {
     try {
-      await responseJson(await fetch('/api/admin/login', { method: 'DELETE' }));
+      await adminRequest('/api/admin/login', { method: 'DELETE' });
       setAuthenticated(false);
       setProducts([]);
       closeForm();

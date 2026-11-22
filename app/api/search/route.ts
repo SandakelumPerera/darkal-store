@@ -1,16 +1,18 @@
+import type { SearchProduct } from '@/data/types';
 import { NextResponse } from 'next/server';
 import { getStorefrontProducts } from '@/lib/storefront-products';
 import { getAdminCategory } from '@/data/admin-categories';
 
 export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams.get('q')?.trim() ?? '';
+  const { searchParams } = new URL(request.url);
+  const query = searchParams.get('q')?.trim() ?? '';
   if (query.length < 2) return NextResponse.json({ products: [] });
 
-  const categorySlug = new URL(request.url).searchParams.get('category');
+  const categorySlug = searchParams.get('category');
   const category = categorySlug ? getAdminCategory(categorySlug) : undefined;
   const products = await getStorefrontProducts(false, 5, category?.name.en ?? query);
   return NextResponse.json({
-    products: products.map((product) => ({
+    products: products.map((product): SearchProduct => ({
       id: product._id,
       name: product.name,
       image: product.image,

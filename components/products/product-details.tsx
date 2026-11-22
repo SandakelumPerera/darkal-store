@@ -1,15 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Image from 'next/image';
+import { useState } from 'react';
 import Link from 'next/link';
-import Autoplay from 'embla-carousel-autoplay';
-import { ChevronRight, Minus, Plus, Package, Share2, ShoppingCart } from 'lucide-react';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { ChevronRight, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { ProductGallery } from './product-gallery';
 import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/toast';
 import { formatPrice } from '@/utils/money';
-import type { StorefrontProduct } from '@/lib/storefront-products';
+import type { StorefrontProduct } from '@/data/types';
 
 import { OptionPrice } from './option-price';
 
@@ -18,46 +15,13 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
   const ar = language === 'ar';
   const [optionIndex, setOptionIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const autoplay = useMemo(() => Autoplay({ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }), []);
   const option = product.options[optionIndex];
 
   const selectedPrice = option && product.optionPricing?.[option[0]];
 
-  async function shareProduct() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: product.name[language], url: window.location.href });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        toast.add({ type: 'success', title: ar ? 'تم نسخ الرابط' : 'Product link copied' });
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      toast.add({ type: 'error', title: ar ? 'تعذرت مشاركة المنتج' : 'Could not share product' });
-    }
-  }
-
   return (
     <article className="mx-auto my-6 grid w-full max-w-[1366px] gap-8 rounded-3xl border bg-card p-4 sm:p-7 lg:grid-cols-2 lg:gap-12" dir="ltr">
-      <div className="min-w-0">
-        <div className="relative overflow-hidden rounded-3xl border bg-white">
-          {product.images.length > 0 ? (
-            <Carousel opts={{ loop: true }} plugins={product.images.length > 1 ? [autoplay] : []} className="w-full" aria-label={ar ? 'صور المنتج' : 'Product images'}>
-              <CarouselContent>
-                {product.images.map((src, index) => (
-                  <CarouselItem key={src}>
-                    <div className="relative aspect-square">
-                      <Image unoptimized fill priority={index === 0} src={src} alt={`${product.name[language]} ${index + 1}`} sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain p-7 sm:p-12" />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              {product.images.length > 1 && <><CarouselPrevious className="left-3" /><CarouselNext className="right-3" /></>}
-            </Carousel>
-          ) : <div className="grid aspect-square place-items-center text-muted-foreground"><Package className="size-16" /></div>}
-          <Button onClick={shareProduct} className="absolute bottom-4 right-4 rounded-xl bg-brand text-white hover:bg-brand-hover"><Share2 />{ar ? 'مشاركة المنتج' : 'Share product'}</Button>
-        </div>
-      </div>
+      <ProductGallery images={product.images} name={product.name[language]} arabic={ar} />
 
       <div className="flex min-w-0 flex-col gap-6 py-1" dir={ar ? 'rtl' : 'ltr'}>
         <nav aria-label={ar ? 'مسار التنقل' : 'Breadcrumb'} className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">

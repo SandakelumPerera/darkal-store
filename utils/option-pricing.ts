@@ -1,15 +1,44 @@
 export interface IOptionDiscount {
   percentage: number;
   isActive: boolean;
-  expiresAt: Date | null;
+  expiresAt?: Date | null;
+}
+
+// Browser and API price snapshots use epoch milliseconds for expiry.
+export type OptionPrice = {
+  originalPrice: number;
+  finalPrice: number;
+  discountAmount: number;
+  discountPercentage: number;
+  hasDiscount: boolean;
+  expiresAt: number | null;
+};
+
+function isValidPriceMinor(price: number) {
+  return Number.isSafeInteger(price) && price >= 0;
+}
+
+export function parseOptionPriceInput(value: string) {
+  const price = Math.round(Number(value) * 1000);
+  return isValidPriceMinor(price) ? price : undefined;
 }
 
 export function validPercentage(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 99;
 }
 
-export function calculateOptionPrice(originalPrice: number, discount?: IOptionDiscount, now = Date.now()) {
-  if (!Number.isSafeInteger(originalPrice) || originalPrice < 0) throw new RangeError('Invalid price in fils.');
+export function highestDiscountPercentage(prices: readonly OptionPrice[], now = Date.now()): number {
+  let highest = 0;
+  for (const price of prices) {
+    if (price.hasDiscount && (price.expiresAt === null || price.expiresAt > now)) {
+      highest = Math.max(highest, price.discountPercentage);
+    }
+  }
+  return highest;
+}
+
+export function calculateOptionPrice(originalPrice: number, discount?: IOptionDiscount, now = Date.now()): OptionPrice {
+  if (!isValidPriceMinor(originalPrice)) throw new RangeError('Invalid price in fils.');
   const expiresAt = discount?.expiresAt?.getTime() ?? null;
   const hasDiscount = discount?.isActive === true && validPercentage(discount.percentage)
     && (expiresAt === null || expiresAt > now);
@@ -20,5 +49,3 @@ export function calculateOptionPrice(originalPrice: number, discount?: IOptionDi
     + Math.floor((remainder * discountPercentage + 50) / 100);
   return { originalPrice, finalPrice: originalPrice - discountAmount, discountAmount, discountPercentage, hasDiscount, expiresAt };
 }
-
-export type OptionPrice = ReturnType<typeof calculateOptionPrice>;

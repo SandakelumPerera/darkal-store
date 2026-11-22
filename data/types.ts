@@ -16,6 +16,28 @@ export type Product = {
   featured?: boolean;
 };
 
+export type StorefrontProduct = Product & {
+  sku: string;
+  description: LocalizedText;
+  category: LocalizedText;
+  categorySlug: string;
+  slug: string;
+  images: string[];
+  options: [string, number][];
+  optionPricing: Record<string, OptionPrice>;
+  notes?: LocalizedText;
+  availability: boolean;
+};
+
+export type SearchProduct = {
+  id: string;
+  name: LocalizedText;
+  image: string;
+  priceMinor: number;
+  pricing?: OptionPrice;
+  path: string;
+};
+
 export type OfferItemRecord = { productId: ObjectId; quantity: number };
 export type OfferRecord = {
   _id: ObjectId;

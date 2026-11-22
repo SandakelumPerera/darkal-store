@@ -9,6 +9,7 @@ import {
 } from '@uploadcn/core';
 import { useUploader } from '@uploadcn/react';
 import { XIcon } from 'lucide-react';
+import { maxProductImages, maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { ProductMediaUpload } from '@/components/product-media-upload';
 import { NativeButton } from '@/components/ui/upload';
 import { toast } from '@/components/ui/toast';
@@ -27,13 +28,13 @@ export function ProductImageUpload({
   disabled = false,
 }: Props) {
   const adapter = useMemo(() => localAdapter(), []);
-  const remaining = Math.max(0, 3 - existingImages.length);
+  const remaining = Math.max(0, maxProductImages - existingImages.length);
   const uploader = useUploader({
     adapter,
     autoUpload: false,
-    accept: 'image/jpeg,image/png,image/webp',
+    accept: productImageTypes.join(','),
     maxFiles: remaining,
-    maxSize: 5 * 1024 * 1024,
+    maxSize: maxProductImageBytes,
     onReject: (image) => toast.add({ type: 'error', title: image.name, description: image.issues[0]?.message ?? 'Invalid image.' }),
     onError: (image, error) => toast.add({ type: 'error', title: image.name, description: error.message }),
   });
@@ -90,7 +91,7 @@ export function ProductImageUpload({
       <ProductMediaUpload
         uploader={uploader}
         maxFiles={remaining}
-        maxSize={5 * 1024 * 1024}
+        maxSize={maxProductImageBytes}
         onChange={handleChange}
       />
     </div>

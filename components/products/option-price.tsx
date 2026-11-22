@@ -2,39 +2,53 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
-import type { OptionPrice as Price } from '@/utils/option-pricing';
+import { highestDiscountPercentage, type OptionPrice as Price } from '@/utils/option-pricing';
 import { formatPrice } from '@/utils/money';
 
 const serverSnapshot = () => false;
 
+function subscribeToExpiry(deadline: number, notify: () => void) {
+  let timer: ReturnType<typeof setTimeout>;
+  function schedule() {
+    const delay = deadline - Date.now();
+    if (delay <= 0) notify();
+    else timer = setTimeout(schedule, Math.min(delay, 2147483647));
+  }
+  schedule();
+  return () => clearTimeout(timer);
+}
+
 function useDiscountExpired(price: Price) {
   const deadline = price.hasDiscount ? price.expiresAt : null;
   const snapshot = useCallback(() => deadline !== null && Date.now() >= deadline, [deadline]);
-  const subscribe = useCallback((notify: () => void) => {
-    if (deadline === null) return () => {};
-    let timer: ReturnType<typeof setTimeout>;
-    function schedule() {
-      const delay = deadline! - Date.now();
-      if (delay <= 0) notify();
-      else timer = setTimeout(schedule, Math.min(delay, 2147483647));
-    }
-    schedule();
-    return () => clearTimeout(timer);
-  }, [deadline]);
+  const subscribe = useCallback(
+    (notify: () => void) => deadline === null ? () => {} : subscribeToExpiry(deadline, notify),
+    [deadline],
+  );
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }
 
-export function DiscountBadge({ price }: { price: Price }) {
+export function DiscountBadge({ prices }: { prices: readonly Price[] }) {
   const t = useTranslations('OptionPrice');
-  const expired = useDiscountExpired(price);
-  if (!price.hasDiscount || expired) return null;
+  const subscribe = useCallback((notify: () => void) => {
+    const unsubscribe = prices.flatMap(({ hasDiscount, expiresAt }) =>
+      hasDiscount && expiresAt !== null ? [subscribeToExpiry(expiresAt, notify)] : [],
+    );
+    return () => unsubscribe.forEach((stop) => stop());
+  }, [prices]);
+  const percentage = useSyncExternalStore(
+    subscribe,
+    () => highestDiscountPercentage(prices),
+    () => highestDiscountPercentage(prices, -Infinity),
+  );
+  if (!percentage) return null;
 
   return (
     <span
       dir="ltr"
       className="absolute end-3 top-3 z-10 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold leading-none text-white shadow-sm dark:bg-emerald-500 dark:text-emerald-950"
     >
-      {t('cardBadge', { percentage: price.discountPercentage })}
+      {t('cardBadge', { percentage })}
     </span>
   );
 }

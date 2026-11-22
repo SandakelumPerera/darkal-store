@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRight, ChevronRight, Grid2X2, Menu, Package, Search, Tags, User } from 'lucide-react';
@@ -8,7 +8,7 @@ import { Link, useRouter } from '@/utils/i18n/routing';
 import { categories } from '@/data/categories';
 import { Button } from '@/components/ui/button';
 import { OptionPrice } from '@/components/products/option-price';
-import type { OptionPrice as Price } from '@/utils/option-pricing';
+import { useProductSearch } from './use-product-search';
 import { formatPrice } from '@/utils/money';
 import {
   Sheet,
@@ -87,48 +87,8 @@ export function NavigationTools() {
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [products, setProducts] = useState<Array<{ id: string; name: { en: string; ar: string }; image: string; priceMinor: number; pricing?: Price; path: string }>>([]);
-  const [searching, setSearching] = useState(false);
-  const term = query.trim();
-  const normalizedTerm = term.toLocaleLowerCase();
-  const matches =
-    term.length >= 2
-      ? Object.entries(categories).filter(([, category]) =>
-          Object.values(category.name).some((name) =>
-            name.toLocaleLowerCase().includes(normalizedTerm) || normalizedTerm.includes(name.toLocaleLowerCase()),
-          ),
-        ).slice(0, 3)
-      : [];
-  const matchedCategory = matches[0]?.[0];
-  const exactCategory = term.length >= 2
-    ? Object.entries(categories).find(([, category]) =>
-        Object.values(category.name).some((name) => name.toLocaleLowerCase() === normalizedTerm),
-      )?.[0]
-    : undefined;
-
-  useEffect(() => {
-    if (term.length < 2) return;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(async () => {
-      setSearching(true);
-      try {
-        const categoryParameter = matchedCategory ? `&category=${encodeURIComponent(matchedCategory)}` : '';
-        const response = await fetch(`/api/search?q=${encodeURIComponent(term)}${categoryParameter}`, { signal: controller.signal });
-        const body = await response.json() as { products?: typeof products };
-        if (response.ok) setProducts(body.products ?? []);
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'AbortError')) setProducts([]);
-      } finally {
-        if (!controller.signal.aborted) setSearching(false);
-      }
-    }, 250);
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [term, matchedCategory]);
+  const { query, updateQuery, term, matches, exactCategory, products, searching } = useProductSearch();
 
   return (
     <div className="border-t border-border/60">
@@ -197,10 +157,7 @@ export function NavigationTools() {
               placeholder={t('searchPlaceholder')}
               value={query}
               onChange={(event) => {
-                const nextQuery = event.target.value;
-                setQuery(nextQuery);
-                setProducts([]);
-                setSearching(nextQuery.trim().length >= 2);
+                updateQuery(event.target.value);
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}

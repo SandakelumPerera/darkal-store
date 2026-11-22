@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import ./tests/register-app-modules.mjs --test \"tests/*.test.mjs\"",
+    "test:catalog-db": "node --env-file-if-exists=.env.local --import ./tests/register-app-modules.mjs --test tests/catalog-pricing.mongo.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
