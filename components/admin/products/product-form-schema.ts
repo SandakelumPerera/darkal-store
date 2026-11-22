@@ -55,7 +55,11 @@ export const productFormSchema = z.object({
     }
     quantities.add(key);
   });
-  if (form.images.length + form.existingImages.length > maxProductImages) {
+  const imageCount = form.images.length + form.existingImages.length;
+  if (imageCount === 0) {
+    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageRequired' });
+  }
+  if (imageCount > maxProductImages) {
     ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageLimit' });
   }
 });

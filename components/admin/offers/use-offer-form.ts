@@ -7,14 +7,15 @@ import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/toast';
 import type { AdminBundleOffer, BundlePricingProduct } from '@/data/bundle-offer';
 import { useRouter } from '@/utils/i18n/routing';
+import { useFormErrorNotification } from '../use-form-error-notification';
 import { makeOfferFormSchema, offerDefaults } from './offer-form-schema';
 import { offerRequestCode, offersPath, saveOffer } from './offer-api';
 
 export function useOfferForm(products: ReadonlyMap<string, BundlePricingProduct>, offer?: AdminBundleOffer) {
   const t = useTranslations('admin.offers');
+  const notifyFormErrors = useFormErrorNotification('offers');
   const router = useRouter();
   const [defaultValues] = useState(() => offerDefaults(offer));
-  const [saved, setSaved] = useState(false);
   const lock = useRef(false);
   const form = useForm({ defaultValues, resolver: zodResolver(makeOfferFormSchema(products, offer)) });
 
@@ -22,23 +23,22 @@ export function useOfferForm(products: ReadonlyMap<string, BundlePricingProduct>
     event.preventDefault();
     if (lock.current) return;
     lock.current = true;
-    let completed = false;
     try {
       await form.handleSubmit(async ({ values, image }) => {
         try {
           await saveOffer(values, image, offer?._id);
-          completed = true;
-          setSaved(true);
           toast.add({ type: 'success', title: t('saved') });
           router.replace(offersPath);
         } catch (error) {
-          form.setError('root.server', { type: 'server', message: offerRequestCode(error, 'saveFailed') });
+          const code = offerRequestCode(error, 'saveFailed');
+          form.setError('root.server', { type: 'server', message: code });
+          notifyFormErrors({ message: t.has(code) ? code : 'saveFailed' });
         }
-      })(event);
+      }, notifyFormErrors)(event);
     } finally {
-      if (!completed) lock.current = false;
+      lock.current = false;
     }
   };
 
-  return { form, submit, submitting: form.formState.isSubmitting || saved };
+  return { form, submit, submitting: form.formState.isSubmitting };
 }

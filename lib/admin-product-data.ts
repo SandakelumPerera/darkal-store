@@ -49,17 +49,24 @@ function validateSku(sku: string, categoryCode: string) {
 }
 
 async function saveSubmittedProduct(submitted: ParsedProductForm, sku: string, current?: ProductDocument) {
-  const uploaded = await saveProductImages(submitted.images, sku, submitted.existingImages);
-  if (current && submitted.values.optionDiscounts === undefined) {
-    for (const key of current.optionDiscounts?.keys() ?? []) {
-      if (!Object.hasOwn(submitted.values.available_options, key)) current.optionDiscounts?.delete(key);
+  return saveProductImages({
+    images: submitted.images,
+    sku,
+    existingImages: submitted.existingImages,
+    previousSku: current?.sku,
+    previousImages: current?.product_image_urls,
+  }, async (imageUrls) => {
+    if (current && submitted.values.optionDiscounts === undefined) {
+      for (const key of current.optionDiscounts?.keys() ?? []) {
+        if (!Object.hasOwn(submitted.values.available_options, key)) current.optionDiscounts?.delete(key);
+      }
     }
-  }
 
-  const values = { ...submitted.values, sku, product_image_urls: [...submitted.existingImages, ...uploaded] };
-  const product = current ? current.set(values) : new Product(values);
-  await product.save();
-  return { product: product.toJSON(), imageUrls: product.product_image_urls };
+    const values = { ...submitted.values, sku, product_image_urls: imageUrls };
+    const product = current ? current.set(values) : new Product(values);
+    await product.save();
+    return { product: product.toJSON(), imageUrls: product.product_image_urls };
+  });
 }
 
 export async function createAdminProduct(submitted: ParsedProductForm) {

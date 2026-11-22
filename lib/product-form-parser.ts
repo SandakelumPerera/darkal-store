@@ -76,6 +76,7 @@ export function parseProductForm(formData: FormData) {
       )
     : [];
 
+  if (images.length + existingImages.length === 0) throw new Error('Add at least one product image.');
   if (images.length + existingImages.length > maxProductImages) throw new Error('You can add up to three images.');
   for (const image of images) {
     if (!productImageTypes.includes(image.type)) throw new Error('Images must be JPEG, PNG, or WebP.');

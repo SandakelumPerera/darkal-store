@@ -9,8 +9,31 @@ function validForm() {
     sku: 'SPC-0001', categorySlug: 'spices',
     nameEn: 'Cumin', nameAr: 'كمون', descriptionEn: 'Ground cumin', descriptionAr: 'كمون مطحون',
     options: [createPriceOption('50g', '1.235')],
+    images: [new File(['photo'], 'cumin.png', { type: 'image/png' })],
   };
 }
+
+test('product images are required for validation and submission', () => {
+  const form = validForm();
+  form.images = [];
+  const result = productFormSchema.safeParse(form);
+  assert.equal(result.success, false);
+  assert.deepEqual(result.error.issues.map(({ path, message }) => ({ path, message })), [
+    { path: ['images', 'root'], message: 'product.imageRequired' },
+  ]);
+  assert.throws(() => createProductFormData(form, key => key), /imageRequired/);
+});
+
+test('a new image or a retained image satisfies the requirement, but removing the last image does not', () => {
+  const form = validForm();
+  assert.equal(productFormSchema.safeParse(form).success, true);
+  form.images = [];
+  form.existingImages = ['https://example.com/cumin.webp'];
+  assert.equal(productFormSchema.safeParse(form).success, true);
+  assert.equal(createProductFormData(form, key => key).getAll('images').length, 0);
+  form.existingImages = [];
+  assert.equal(productFormSchema.safeParse(form).success, false);
+});
 
 test('editor schema associates localized errors with the relevant product and option fields', () => {
   const form = validForm();

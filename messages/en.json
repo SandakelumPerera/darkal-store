@@ -11,6 +11,7 @@
       "next": "Next",
       "required": "This field is required.",
       "invalidField": "Enter a valid value.",
+      "formError": "The form could not be submitted.",
       "retry": "Try again"
     },
     "navigation": {
@@ -224,7 +225,7 @@
       "addOption": "Add another quantity",
       "removeOption": "Remove quantity",
       "images": "Product images",
-      "imagesHelp": "Upload up to 3 JPG, PNG, or WebP images. Maximum 5 MB each.",
+      "imagesHelp": "Add at least 1 image, up to 3 JPG, PNG, or WebP images. Maximum 5 MB each.",
       "removeImage": "Remove image",
       "notes": "Additional notes",
       "available": "Available",
@@ -253,6 +254,7 @@
       "off": "Off",
       "availabilityUpdateFailed": "Could not update product availability.",
       "invalidOption": "Add a quantity and a valid price for every row.",
+      "imageRequired": "Add at least one product image.",
       "imageLimit": "You can upload up to three images.",
       "loadFailed": "Could not load products.",
       "productNotFound": "Product not found.",

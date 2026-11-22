@@ -1,38 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import ts from 'typescript';
-
-// Extend the test runner's TypeScript support to render the actual table components.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const base = specifier.startsWith('@/')
-      ? new URL('../' + specifier.slice(2), import.meta.url)
-      : specifier.startsWith('.') ? new URL(specifier, context.parentURL) : null;
-    if (base) {
-      for (const extension of ['', '.tsx', '.ts']) {
-        const url = new URL(base.href + extension);
-        if (existsSync(fileURLToPath(url)) && /\.(tsx|ts)$/.test(url.pathname)) {
-          return { url: url.href, shortCircuit: true };
-        }
-      }
-    }
-    return nextResolve(specifier, context);
-  },
-  load(url, context, nextLoad) {
-    if (url.endsWith('.tsx')) {
-      const { outputText } = ts.transpileModule(readFileSync(new URL(url), 'utf8'), {
-        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
-      });
-      return { format: 'module', source: outputText, shortCircuit: true };
-    }
-    return nextLoad(url, context);
-  },
-});
+import './register-react-modules.mjs';
 
 const { DataTable } = await import('../components/admin/data-table/data-table.tsx');
 const { useDataTable } = await import('../components/admin/data-table/use-data-table.ts');

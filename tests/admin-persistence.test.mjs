@@ -9,7 +9,8 @@ const sku = 'SPC-0001';
 function submission(changes = {}) {
   const data = new FormData();
   data.set('product', JSON.stringify({
-    categorySlug: 'spices', name, description: name, sku, available_options: { small: 1250 }, ...changes,
+    categorySlug: 'spices', name, description: name, sku, available_options: { small: 1250 },
+    existingImages: ['https://example.com/cumin.webp'], ...changes,
   }));
   return parseProductForm(data);
 }
@@ -28,7 +29,7 @@ test('creating with a duplicate SKU retains the next available category code', a
   const saved = await createAdminProduct(submission());
   assert.equal(saved.product.sku, 'SPC-0011');
   assert.deepEqual(saved.product.available_options, { small: 1250 });
-  assert.deepEqual(saved.imageUrls, []);
+  assert.deepEqual(saved.imageUrls, ['https://example.com/cumin.webp']);
 });
 
 test('editing legacy payloads prunes only removed options and honours an explicit empty discount map', async t => {
@@ -38,6 +39,7 @@ test('editing legacy payloads prunes only removed options and honours an explici
   const record = Product.hydrate({
     _id: '000000000000000000000001',
     ...submission().values, sku, available_options: { small: 1250, large: 3000 },
+    product_image_urls: ['https://example.com/cumin.webp'],
     optionDiscounts: { small: discount, large: discount },
   });
   const retained = await updateAdminProduct(record, submission());

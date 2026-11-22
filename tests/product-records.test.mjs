@@ -4,7 +4,8 @@ import { parseProductForm } from '../lib/product-form-parser.ts';
 import { mapStorefrontRecord } from '../lib/storefront-product-record.ts';
 
 const name = { en: 'Cumin', ar: 'كمون' };
-const base = { categorySlug: 'spices', name, available_options: { ' 25g ': '101' } };
+const base = { categorySlug: 'spices', name, available_options: { ' 25g ': '101' },
+  existingImages: ['https://example.com/cumin.webp'] };
 const discount = { percentage: 50, isActive: true, expiresAt: '2026-01-15T00:00:00Z' };
 
 function parse(product) {
@@ -12,6 +13,19 @@ function parse(product) {
   form.set('product', JSON.stringify(product));
   return parseProductForm(form);
 }
+
+test('server requires a new or valid retained product image', () => {
+  for (const existingImages of [undefined, [], [''], ['/invalid-image']]) {
+    assert.throws(() => parse({ ...base, existingImages }), /at least one product image/);
+  }
+  assert.deepEqual(parse(base).existingImages, base.existingImages);
+  const form = new FormData();
+  form.set('product', JSON.stringify({ ...base, existingImages: [] }));
+  form.append('images', new File([], 'empty.png', { type: 'image/png' }));
+  assert.throws(() => parseProductForm(form), /at least one product image/);
+  form.set('images', new File(['photo'], 'cumin.png', { type: 'image/png' }));
+  assert.equal(parseProductForm(form).images.length, 1);
+});
 
 test('server parsing keeps omitted and explicitly cleared discounts distinct', () => {
   assert.equal(Object.hasOwn(parse(base).values, 'optionDiscounts'), false);

@@ -60,7 +60,7 @@ export function createEditProductForm(product: AdminProduct): ProductFormState {
 }
 
 type FormError = 'invalidOption' | 'duplicateOption' | 'invalidExpiry' | 'invalidPercentage'
-  | 'categoryRequired' | 'imageLimit' | 'codeRequired';
+  | 'categoryRequired' | 'imageRequired' | 'imageLimit' | 'codeRequired';
 type TranslateError = (key: FormError) => string;
 
 export function serializeOptions(options: PriceOption[], t: TranslateError) {
@@ -90,6 +90,7 @@ export function serializeOptions(options: PriceOption[], t: TranslateError) {
 export function createProductFormData(form: ProductFormState, t: TranslateError) {
   const { availableOptions, optionDiscounts } = serializeOptions(form.options, t);
   if (!form.categorySlug) throw new Error(t('categoryRequired'));
+  if (form.existingImages.length + form.images.length === 0) throw new Error(t('imageRequired'));
   if (form.existingImages.length + form.images.length > maxProductImages) throw new Error(t('imageLimit'));
 
   if (!form.sku) throw new Error(t('codeRequired'));
