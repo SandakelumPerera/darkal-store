@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { Link, type Locale } from '@/utils/i18n/routing';
-import { AdminRetry, AdminStatus, PendingLabel } from '../admin-status';
+import { AdminRetry, PendingLabel } from '../admin-status';
 import { DataTable } from '../data-table/data-table';
 import { useDataTable } from '../data-table/use-data-table';
 import { useAdminResource } from '../use-admin-resource';
@@ -87,8 +87,8 @@ export function OfferList() {
         </Button>
       </div>
       <DataTable table={table} previousLabel={common('previous')} nextLabel={common('next')}
+        loading={!result} loadingLabel={t('loading')}
         empty={error ? <AdminRetry message={t.has(error) ? t(error) : t('loadFailed')} label={common('retry')} onRetry={retry} />
-          : !result ? <AdminStatus kind="loading">{t('loading')}</AdminStatus>
           : <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">{t(data.length ? 'noMatches' : 'empty')}</p>} />
       <AlertDialog open={target !== null} onOpenChange={(open) => { if (!open && !deleting) setTarget(null); }}>
         <AlertDialogContent>

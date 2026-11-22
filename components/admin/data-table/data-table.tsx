@@ -4,6 +4,7 @@ import type { RowData } from '@tanstack/react-table';
 import { useEffect, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
 import { DataTablePagination } from './data-table-pagination';
 import type { DataTableInstance } from './use-data-table';
 
@@ -12,22 +13,25 @@ type Props<T extends RowData> = {
   empty: ReactNode;
   previousLabel: string;
   nextLabel: string;
+  loading?: boolean;
+  loadingLabel?: string;
 };
 
-export function DataTable<T extends RowData>({ table, empty, previousLabel, nextLabel }: Props<T>) {
+export function DataTable<T extends RowData>({ table, empty, previousLabel, nextLabel, loading = false, loadingLabel }: Props<T>) {
   const pageCount = table.getPageCount();
   const { pageIndex } = table.state.pagination;
   const lastPage = Math.max(0, pageCount - 1);
 
   useEffect(() => {
-    if (pageIndex > lastPage) table.setPageIndex(lastPage);
-  }, [lastPage, pageIndex, table]);
+    if (!loading && pageIndex > lastPage) table.setPageIndex(lastPage);
+  }, [lastPage, pageIndex, table, loading]);
 
-  if (!pageCount) return empty;
+  if (!loading && !pageCount) return empty;
 
   return (
     <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <Table>
+      {loading && <p role="status" className="sr-only">{loadingLabel}</p>}
+      <Table aria-busy={loading}>
         <TableHeader className="border-b bg-muted/50 text-muted-foreground">
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id}>
@@ -44,7 +48,7 @@ export function DataTable<T extends RowData>({ table, empty, previousLabel, next
                     aria-sort={sorted ? direction : undefined}
                   >
                     {header.isPlaceholder ? null : column.getCanSort() ? (
-                      <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={column.getToggleSortingHandler()}>
+                      <button type="button" disabled={loading} className="inline-flex items-center gap-1 hover:text-foreground" onClick={column.getToggleSortingHandler()}>
                         <table.FlexRender header={header} />
                         <Icon className="size-3" aria-hidden />
                       </button>
@@ -56,7 +60,15 @@ export function DataTable<T extends RowData>({ table, empty, previousLabel, next
           ))}
         </TableHeader>
         <TableBody className="divide-y">
-          {table.getRowModel().rows.map((row) => (
+          {loading ? Array.from({ length: table.state.pagination.pageSize }, (_, index) => (
+            <TableRow key={`skeleton-${index}`} aria-hidden="true">
+              {table.getVisibleLeafColumns().map((column) => (
+                <TableCell key={column.id}>
+                  {column.columnDef.meta?.skeleton ?? <Skeleton className="h-4 w-24 max-w-full" />}
+                </TableCell>
+              ))}
+            </TableRow>
+          )) : table.getRowModel().rows.map((row) => (
             <TableRow key={row.id} className="hover:bg-muted/30">
               {row.getVisibleCells().map((cell) => (
                 <TableCell key={cell.id}><table.FlexRender cell={cell} /></TableCell>
@@ -65,7 +77,7 @@ export function DataTable<T extends RowData>({ table, empty, previousLabel, next
           ))}
         </TableBody>
       </Table>
-      {pageCount > 1 && (
+      {!loading && pageCount > 1 && (
         <DataTablePagination
           pageIndex={Math.min(pageIndex, lastPage)}
           pageCount={pageCount}

@@ -2,9 +2,11 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 import { bundleOfferStatus, type AdminBundleOffer } from '@/data/bundle-offer';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Link, type Locale } from '@/utils/i18n/routing';
 import { formatPrice } from '@/utils/money';
 import type { DataTableColumn } from '../data-table/use-data-table';
+import { DataTableActionsSkeleton } from '../data-table/data-table-skeleton';
 import { offersPath } from './offer-api';
 
 export function offerColumns({ t, actions, locale, now, busy, onDelete }: {
@@ -18,24 +20,29 @@ export function offerColumns({ t, actions, locale, now, busy, onDelete }: {
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const money = (value?: number) => value === undefined ? '—' : formatPrice(value, locale);
   return [
-    { accessorKey: 'code', header: t('code'), cell: ({ row }) => <bdi>{row.original.code}</bdi> },
-    { id: 'title', accessorFn: (offer) => offer.title[locale], header: t('title') },
+    { accessorKey: 'code', header: t('code'), meta: { skeleton: <Skeleton className="h-4 w-28" /> },
+      cell: ({ row }) => <bdi>{row.original.code}</bdi> },
+    { id: 'title', accessorFn: (offer) => offer.title[locale], header: t('title'),
+      meta: { skeleton: <Skeleton className="h-4 w-40" /> } },
     { id: 'regularFils', accessorFn: (offer) => offer.pricing.regularFils, header: t('regularTotal'),
-      cell: ({ row }) => money(row.original.pricing.regularFils) },
-    { accessorKey: 'discountFils', header: t('discount'), cell: ({ row }) => money(row.original.discountFils) },
+      meta: { skeleton: <Skeleton className="h-4 w-16" /> }, cell: ({ row }) => money(row.original.pricing.regularFils) },
+    { accessorKey: 'discountFils', header: t('discount'), meta: { skeleton: <Skeleton className="h-4 w-16" /> },
+      cell: ({ row }) => money(row.original.discountFils) },
     { id: 'finalFils', accessorFn: (offer) => offer.pricing.finalFils, header: t('finalPrice'),
-      cell: ({ row }) => money(row.original.pricing.finalFils) },
+      meta: { skeleton: <Skeleton className="h-4 w-16" /> }, cell: ({ row }) => money(row.original.pricing.finalFils) },
     { id: 'expiresAt', accessorFn: (offer) => offer.expiresAt ? Date.parse(offer.expiresAt) : undefined,
-      header: t('expiry'), cell: ({ row: { original: offer } }) => offer.expiresAt
+      header: t('expiry'), meta: { skeleton: <Skeleton className="h-4 w-40" /> },
+      cell: ({ row: { original: offer } }) => offer.expiresAt
         ? <time className="whitespace-nowrap" dateTime={offer.expiresAt}>{date.format(new Date(offer.expiresAt))}</time> : t('noExpiry') },
     { id: 'status', accessorFn: (offer) => bundleOfferStatus(offer, now), filterFn: 'equals', header: t('status'),
+      meta: { skeleton: <Skeleton className="h-6 w-20 rounded-full" /> },
       cell: ({ row: { original: offer } }) => (
         <>
           <span className="rounded-full bg-muted px-2 py-1 text-xs font-medium">{t(bundleOfferStatus(offer, now))}</span>
           {offer.pricing.issue && <p className="mt-1 text-xs text-destructive">{t(offer.pricing.issue)}</p>}
         </>
       ) },
-    { id: 'actions', header: actions, meta: { align: 'end' },
+    { id: 'actions', header: actions, meta: { align: 'end', skeleton: <DataTableActionsSkeleton /> },
       cell: ({ row: { original: offer } }) => (
         <div className="flex justify-end gap-1">
           <Button variant="ghost" size="sm" aria-label={t('editCode', { code: offer.code })} nativeButton={false}

@@ -2,9 +2,11 @@ import Image from 'next/image';
 import { Package, Pencil, Trash2 } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { AdminProduct } from '@/data/admin-product';
 import { Link, type Locale } from '@/utils/i18n/routing';
 import type { DataTableColumn } from '../data-table/use-data-table';
+import { DataTableActionsSkeleton } from '../data-table/data-table-skeleton';
 
 type Options = {
   t: ReturnType<typeof useTranslations<'admin.product'>>;
@@ -32,6 +34,15 @@ export function productColumns({ t, actionsLabel, locale, money, loading, onDele
       id: 'product',
       header: t('product'),
       accessorFn: name,
+      meta: { skeleton: (
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-11 shrink-0" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+        </div>
+      ) },
       sortFn: (a, b) => collator.compare(name(a.original), name(b.original)),
       cell: ({ row: { original: product } }) => (
         <div className="flex items-center gap-3">
@@ -58,6 +69,12 @@ export function productColumns({ t, actionsLabel, locale, money, loading, onDele
     {
       id: 'options',
       header: t('options'),
+      meta: { skeleton: (
+        <div className="flex flex-wrap gap-1.5">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-full" />
+        </div>
+      ) },
       cell: ({ row }) => (
         <div className="flex flex-wrap gap-1.5">
           {Object.entries(row.original.available_options).map(([quantity, price], index) => (
@@ -71,6 +88,12 @@ export function productColumns({ t, actionsLabel, locale, money, loading, onDele
     {
       id: 'availability',
       header: t('status'),
+      meta: { skeleton: (
+        <div className="inline-flex items-center gap-2">
+          <Skeleton className="h-6 w-11 rounded-full" />
+          <Skeleton className="h-3 w-6" />
+        </div>
+      ) },
       accessorKey: 'availability',
       filterFn: 'equals',
       cell: ({ row: { original: product } }) => (
@@ -93,7 +116,7 @@ export function productColumns({ t, actionsLabel, locale, money, loading, onDele
     {
       id: 'actions',
       header: actionsLabel,
-      meta: { align: 'end' },
+      meta: { align: 'end', skeleton: <DataTableActionsSkeleton withLabels /> },
       cell: ({ row: { original: product } }) => (
         <div className="flex justify-end gap-1">
           <Button variant="ghost" size="sm" aria-label={t('edit', { sku: product.sku })} nativeButton={false} render={<Link href={`/admin/products/${product._id}/edit`} />}>

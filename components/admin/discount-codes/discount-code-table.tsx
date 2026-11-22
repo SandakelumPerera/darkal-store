@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Link } from '@/utils/i18n/routing';
 import type { AdminDiscountCode } from '@/data/discount-code';
-import { AdminRetry, AdminStatus } from '../admin-status';
+import { AdminRetry } from '../admin-status';
 import { DataTable } from '../data-table/data-table';
 import { useDataTable } from '../data-table/use-data-table';
 import { discountCodesPath } from './discount-code-api';
@@ -74,10 +74,10 @@ export function DiscountCodeTable({ data, error, onRetry, busy, onDelete }: Prop
         </Button>
       </div>
       <DataTable table={table} previousLabel={common('previous')} nextLabel={common('next')}
+        loading={!data && !error} loadingLabel={t('loading')}
         empty={error ? <AdminRetry message={error} label={common('retry')} onRetry={onRetry} />
-          : !data ? <AdminStatus kind="loading">{t('loading')}</AdminStatus>
           : <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">
-            {t(data.length ? 'noMatches' : 'empty')}
+            {t(data?.length ? 'noMatches' : 'empty')}
           </p>} />
     </>
   );

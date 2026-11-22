@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Package } from 'lucide-react';
 import type { AdminProduct } from '@/data/admin-product';
 import type { Locale } from '@/utils/i18n/routing';
-import { AdminRetry, AdminStatus } from '../admin-status';
+import { AdminRetry } from '../admin-status';
 import { DataTable } from '../data-table/data-table';
 import { useDataTable } from '../data-table/use-data-table';
 import { matchesProductSearch, productColumns } from './product-columns';
@@ -63,13 +63,13 @@ export function ProductTable({ products, locale, failed, onRetry, busy, onDelete
       <ProductTableToolbar table={table} locale={locale} />
       <DataTable
         table={table}
+        loading={products === null && !failed}
+        loadingLabel={t('loading')}
         previousLabel={common('previous')}
         nextLabel={common('next')}
         empty={failed ? (
           <AdminRetry message={t('loadFailed')} label={common('retry')} onRetry={onRetry} />
-        ) : products === null ? (
-          <AdminStatus kind="loading">{t('loading')}</AdminStatus>
-        ) : products.length > 0 ? (
+        ) : products && products.length > 0 ? (
           <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">{t('noMatches')}</p>
         ) : (
           <div role="status" className="grid place-items-center rounded-2xl border border-dashed py-20 text-center">
