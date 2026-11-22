@@ -26,8 +26,6 @@ export default async function FeaturedProductsSection({
     getStorefrontProducts(featuredOnly, limit, search),
   ]);
 
-  console.log(products);
-
   return (
     <section
       aria-labelledby="featured-products-title"

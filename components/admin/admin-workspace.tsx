@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Boxes, LogOut, Package, Tag } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { Link, usePathname, useRouter } from '@/utils/i18n/routing';
-import { adminRequest, deleteAdminSession, getAdminSession } from './admin-api';
+import { adminRequest, getAdminSession } from './admin-api';
 import { AdminStatus, PendingLabel } from './admin-status';
 import { AdminLogin } from './admin-login';
 import { discountCodesPath } from './discount-codes/discount-code-api';
@@ -21,6 +21,7 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
   const auth = useTranslations('admin.auth');
   const discount = useTranslations('admin.discount.codes');
   const offers = useTranslations('admin.offers');
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -64,20 +65,9 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function logout() {
-    if (sessionRequest.current) return;
-    sessionRequest.current = true;
-    setBusy(true);
-    try {
-      await deleteAdminSession();
-      setAuthenticated(false);
-      router.replace('/admin');
-    } catch {
-      toast.add({ type: 'error', title: t('signOutFailed') });
-    } finally {
-      sessionRequest.current = false;
-      setBusy(false);
-    }
+  function logout() {
+    // Let the shared navigation guard confirm before ending the session.
+    router.replace(`${pathname}?signoutTo=${encodeURIComponent(`/${locale}`)}`);
   }
 
   if (authenticated === null) {
