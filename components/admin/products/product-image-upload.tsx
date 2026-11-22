@@ -19,6 +19,7 @@ type Props = {
   existingImages: string[];
   onExistingImagesChange: (images: string[]) => void;
   onFilesChange: (files: File[]) => void;
+  onPendingChange: (pending: boolean) => void;
   disabled?: boolean;
 };
 
@@ -26,9 +27,10 @@ export function ProductImageUpload({
   existingImages,
   onExistingImagesChange,
   onFilesChange,
+  onPendingChange,
   disabled = false,
 }: Props) {
-  const t = useTranslations('admin');
+  const t = useTranslations('admin.product');
   const adapter = useMemo(() => localAdapter(), []);
   const remaining = Math.max(0, maxProductImages - existingImages.length);
   const uploader = useUploader({
@@ -37,8 +39,14 @@ export function ProductImageUpload({
     accept: productImageTypes.join(','),
     maxFiles: remaining,
     maxSize: maxProductImageBytes,
-    onReject: (image) => toast.add({ type: 'error', title: image.name, description: image.issues[0]?.message ?? 'Invalid image.' }),
-    onError: (image, error) => toast.add({ type: 'error', title: image.name, description: error.message }),
+    onReject: (image) => {
+      const issue = image.issues[0]?.code;
+      const description = issue === 'file-too-large' ? t('imageTooLarge')
+        : issue === 'too-many-files' ? t('imageLimit')
+        : t('imageInvalidType');
+      toast.add({ type: 'error', title: image.name, description });
+    },
+    onError: (image) => toast.add({ type: 'error', title: image.name, description: t('media.uploadFailed') }),
   });
   const handleChange = useCallback(
     (images: UploadItem<LocalUploadResult>[]) => {
@@ -52,8 +60,9 @@ export function ProductImageUpload({
           )
           .map((image) => image.file),
       );
+      onPendingChange(images.some((image) => image.status === 'validating'));
     },
-    [onFilesChange],
+    [onFilesChange, onPendingChange],
   );
 
   return (

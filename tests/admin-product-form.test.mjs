@@ -1,6 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditProductForm, createPriceOption, createProductFormData, serializeOptions } from '../components/admin/products/product-form-data.ts';
+import { createEditProductForm, createEmptyProductForm, createPriceOption, createProductFormData, serializeOptions } from '../components/admin/products/product-form-data.ts';
+import { productFormSchema } from '../components/admin/products/product-form-schema.ts';
+
+function validForm() {
+  return {
+    ...createEmptyProductForm(),
+    sku: 'SPC-0001', categorySlug: 'spices',
+    nameEn: 'Cumin', nameAr: 'كمون', descriptionEn: 'Ground cumin', descriptionAr: 'كمون مطحون',
+    options: [createPriceOption('50g', '1.235')],
+  };
+}
+
+test('editor schema associates localized errors with the relevant product and option fields', () => {
+  const form = validForm();
+  form.nameAr = ' ';
+  form.categorySlug = 'missing';
+  form.options.push({ ...form.options[0], quantity: ' 50g', price: '0.0009', enabled: true, indefinite: false });
+  const result = productFormSchema.safeParse(form);
+  assert.equal(result.success, false);
+  const errors = Object.fromEntries(result.error.issues.map(({ path, message }) => [path.join('.'), message]));
+  assert.equal(errors.nameAr, 'common.required');
+  assert.equal(errors.categorySlug, 'product.categoryRequired');
+  assert.equal(errors['options.1.quantity'], 'product.duplicateOption');
+  assert.equal(errors['options.1.price'], 'product.invalidOption');
+  assert.equal(errors['options.1.percentage'], 'discount.invalidPercentage');
+  assert.equal(errors['options.1.expiry'], 'discount.invalidExpiry');
+});
+
+test('editor schema keeps replacement files and counts retained images against the shared limit', () => {
+  const form = validForm();
+  form.images = [new File(['photo'], 'replacement.png', { type: 'image/png' })];
+  form.existingImages = ['https://example.com/one.webp', 'https://example.com/two.webp'];
+  const formData = createProductFormData(productFormSchema.parse(form), (key) => key);
+  assert.deepEqual(JSON.parse(formData.get('product')).existingImages, form.existingImages);
+  assert.equal(formData.get('images').name, 'replacement.png');
+
+  form.images.push(new File(['photo'], 'unsupported.avif', { type: 'image/avif' }));
+  const result = productFormSchema.safeParse(form);
+  assert.equal(result.success, false);
+  assert.deepEqual(result.error.issues.map(({ message }) => message).sort(), [
+    'product.imageInvalidType', 'product.imageLimit',
+  ]);
+});
 
 test('inactive discounts retain valid settings, invalid inactive drafts are omitted', () => {
   const active = createPriceOption(' 100g ', '1.250', { percentage: 20, isActive: true, expiresAt: null });

@@ -15,6 +15,7 @@ type ProductsContext = {
   products: AdminProduct[] | null;
   loadError: Error | null;
   loadProducts: () => void;
+  retryProducts: () => void;
   updateProducts: (update: (current: AdminProduct[]) => AdminProduct[]) => void;
   view: ProductListView;
   setView: Dispatch<SetStateAction<ProductListView>>;
@@ -40,12 +41,17 @@ export function AdminProductsProvider({ children }: { children: ReactNode }) {
       });
   }, []);
 
+  function retryProducts() {
+    setLoadError(null);
+    loadProducts();
+  }
+
   const updateProducts = useCallback((update: (current: AdminProduct[]) => AdminProduct[]) => {
     // Apply mutations after any in-flight list snapshot has been stored.
     void request.current?.then(() => setProducts((current) => current && update(current)));
   }, []);
 
-  return <Context value={{ products, loadError, loadProducts, updateProducts, view, setView }}>{children}</Context>;
+  return <Context value={{ products, loadError, loadProducts, retryProducts, updateProducts, view, setView }}>{children}</Context>;
 }
 
 export function useAdminProducts() {

@@ -1,43 +1,39 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useRef, useState, type FormEventHandler } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import type { AdminProduct } from '@/data/admin-product';
-import { createEditProductForm, createEmptyProductForm, createPriceOption } from './product-form-data';
-import type { ProductFormState, UpdateOption } from './product-form-types';
-import { useProductCode } from './use-product-code';
+import { createEditProductForm, createEmptyProductForm } from './product-form-data';
+import { productFormSchema, type ProductFormState } from './product-form-schema';
 
-export function useProductForm(product?: AdminProduct) {
-  const [form, setForm] = useState(() => product ? createEditProductForm(product) : createEmptyProductForm());
-  const code = useProductCode(form.categorySlug, setForm, Boolean(product), product?._id);
+export function useProductForm(
+  product: AdminProduct | undefined,
+  save: (values: ProductFormState) => Promise<boolean>,
+) {
+  const [defaultValues] = useState(() => product ? createEditProductForm(product) : createEmptyProductForm());
+  const form = useForm({
+    defaultValues,
+    resolver: zodResolver(productFormSchema),
+  });
+  const submitLock = useRef(false);
+  const [saved, setSaved] = useState(false);
 
-  function update<K extends keyof ProductFormState>(key: K, value: ProductFormState[K]) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  const updateOption: UpdateOption = (id, key, value) => {
-    setForm((current) => ({
-      ...current,
-      options: current.options.map((option) => option.id === id ? { ...option, [key]: value } : option),
-    }));
+  const submit: FormEventHandler<HTMLFormElement> = async (event) => {
+    event.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
+    let completed = false;
+    try {
+      await form.handleSubmit(async (values) => {
+        completed = await save(values);
+        if (completed) setSaved(true);
+      })(event);
+    } finally {
+      // Keep the editor locked while a successful save navigates back to the list.
+      if (!completed) submitLock.current = false;
+    }
   };
 
-  function addOption() {
-    const option = createPriceOption();
-    setForm((current) => ({ ...current, options: [...current.options, option] }));
-  }
-
-  function removeOption(id: number) {
-    setForm((current) => ({ ...current, options: current.options.filter((option) => option.id !== id) }));
-  }
-
-  const updateImages = useCallback(
-    (images: File[]) => setForm((current) => ({ ...current, images })),
-    [],
-  );
-  const updateExistingImages = useCallback(
-    (existingImages: string[]) => setForm((current) => ({ ...current, existingImages })),
-    [],
-  );
-
-  return { form, update, code, updateOption, addOption, removeOption, updateImages, updateExistingImages };
+  return { form, submit, submitting: form.formState.isSubmitting || saved };
 }

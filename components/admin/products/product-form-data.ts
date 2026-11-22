@@ -2,16 +2,13 @@ import { maxProductImages } from '@/data/product-images';
 import { adminCategories } from '@/data/admin-categories';
 import type { AdminProduct, SerializedDiscount, SerializedDiscountMap } from '@/data/admin-product';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
-import type { PriceOption, ProductFormState } from './product-form-types';
-
-let optionId = 1;
+import type { PriceOption, ProductFormState } from './product-form-schema';
 
 export function createPriceOption(quantity = '', price = '', discount?: SerializedDiscount): PriceOption {
   const parsedDate = discount?.expiresAt ? new Date(discount.expiresAt) : null;
   const date = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
   const localDate = date && new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return {
-    id: optionId++,
     quantity,
     price,
     enabled: discount?.isActive === true,

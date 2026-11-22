@@ -1,29 +1,29 @@
 "use client"
 
 import * as React from "react"
+import { useTranslations } from "next-intl"
 import {
+  formatBytes,
   type UploadAdapter,
   type Uploader,
   type UploadItem as UploadItemData,
 } from "@uploadcn/core"
 import {
-  UploadItemContext,
   useUploadContext,
+  useUploadProgress,
   useUploadSelector,
   type UploadRootProps,
 } from "@uploadcn/react"
 import { cn } from "cn"
 import {
-  NativeButton,
   Upload,
   UploadDropzone,
   UploadDropzoneDescription,
   UploadDropzoneTitle,
-  UploadItemMedia,
-  UploadItemProgress,
   UploadSummary,
 } from "@/components/ui/upload"
-import { StarIcon, ChevronLeftIcon, ChevronRightIcon, XIcon, ImagePlusIcon } from "lucide-react"
+import { ImagePlusIcon } from "lucide-react"
+import { ProductMediaItem } from "@/components/product-media-item"
 
 interface ProductMediaUploadProps<TResult> {
   adapter?: UploadAdapter<TResult>
@@ -101,6 +101,9 @@ function MediaGrid({
   onChange?: (images: UploadItemData[]) => void
 }) {
   const { uploader } = useUploadContext()
+  const t = useTranslations("admin.product.media")
+  const product = useTranslations("admin.product")
+  const summary = useUploadProgress(uploader)
   const { ordered, move } = useOrderedItems()
   const [dragging, setDragging] = React.useState<string | null>(null)
 
@@ -119,9 +122,9 @@ function MediaGrid({
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-base leading-normal font-medium">Product media</h3>
+          <h3 className="text-base leading-normal font-medium">{t("title")}</h3>
           <p className="text-xs text-muted-foreground">
-            The first image is the cover. Drag to reorder.
+            {t("coverHint")}
           </p>
         </div>
         <span className="text-xs text-muted-foreground tabular-nums">
@@ -130,85 +133,28 @@ function MediaGrid({
       </div>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {ordered.map((item, index) => (
-          <UploadItemContext.Provider key={item.id} value={item}>
-            <li
-              draggable
-              onDragStart={(event) => {
-                setDragging(item.id)
-                event.dataTransfer.effectAllowed = "move"
-                event.dataTransfer.setData("text/x-uploadcn-id", item.id)
-              }}
-              onDragEnd={() => setDragging(null)}
-              onDragOver={(event) => {
-                if (dragging) event.preventDefault()
-              }}
-              onDrop={(event) => {
-                if (!dragging) return
-                event.preventDefault()
-                event.stopPropagation()
-                move(dragging, index)
-                setDragging(null)
-              }}
-              data-dragging={dragging === item.id || undefined}
-              className={cn(
-                "group/media relative aspect-square cursor-grab overflow-hidden rounded-lg border bg-muted transition-[opacity,box-shadow] active:cursor-grabbing data-dragging:opacity-40",
-                index === 0 && "col-span-2 row-span-2"
-              )}
-            >
-              <UploadItemMedia variant="cover" />
-              {index === 0 ? (
-                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium shadow-sm backdrop-blur-sm">
-                  <StarIcon className="size-3 fill-current" aria-hidden />
-                  Cover
-                </span>
-              ) : null}
-              <UploadItemProgress className="absolute inset-x-2 bottom-2 w-auto bg-background/60" />
-              <div className="absolute top-1.5 right-1.5 flex gap-0.5 rounded-md bg-background/90 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-focus-within/media:opacity-100 group-hover/media:opacity-100">
-                {index > 0 ? (
-                  <>
-                    <NativeButton
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Make ${item.name} the cover`}
-                      onClick={() => move(item.id, 0)}
-                    >
-                      <StarIcon
-                      />
-                    </NativeButton>
-                    <NativeButton
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Move ${item.name} earlier`}
-                      onClick={() => move(item.id, index - 1)}
-                    >
-                      <ChevronLeftIcon
-                      />
-                    </NativeButton>
-                  </>
-                ) : null}
-                {index < ordered.length - 1 ? (
-                  <NativeButton
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Move ${item.name} later`}
-                    onClick={() => move(item.id, index + 1)}
-                  >
-                    <ChevronRightIcon
-                    />
-                  </NativeButton>
-                ) : null}
-                <NativeButton
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`Remove ${item.name}`}
-                  onClick={() => uploader.remove(item.id)}
-                >
-                  <XIcon
-                  />
-                </NativeButton>
-              </div>
-            </li>
-          </UploadItemContext.Provider>
+          <ProductMediaItem
+            key={item.id}
+            item={item}
+            index={index}
+            lastIndex={ordered.length - 1}
+            dragging={dragging === item.id}
+            onDragStart={(event) => {
+              setDragging(item.id)
+              event.dataTransfer.effectAllowed = "move"
+              event.dataTransfer.setData("text/x-uploadcn-id", item.id)
+            }}
+            onDragEnd={() => setDragging(null)}
+            onDrop={(event) => {
+              if (!dragging) return
+              event.preventDefault()
+              event.stopPropagation()
+              move(dragging, index)
+              setDragging(null)
+            }}
+            onMove={(position) => move(item.id, position)}
+            onRemove={() => uploader.remove(item.id)}
+          />
         ))}
         {ordered.length < maxFiles ? (
           <li
@@ -223,11 +169,11 @@ function MediaGrid({
             >
               <ImagePlusIcon className="size-5 text-muted-foreground" />
               <UploadDropzoneTitle className="text-xs">
-                {ordered.length === 0 ? "Add product photos" : "Add more"}
+                {ordered.length === 0 ? product("chooseImages") : t("addMore")}
               </UploadDropzoneTitle>
               {ordered.length === 0 ? (
                 <UploadDropzoneDescription className="text-xs">
-                  Square images look best. Up to {maxFiles}.
+                  {t("squareHint", { count: maxFiles })}
                 </UploadDropzoneDescription>
               ) : null}
             </UploadDropzone>
@@ -235,7 +181,7 @@ function MediaGrid({
         ) : null}
       </ul>
       <div className="flex min-h-4 justify-between gap-2">
-        <UploadSummary />
+        {summary.total > 0 && <UploadSummary>{t("fileCount", { count: summary.total })} · {formatBytes(summary.size)}</UploadSummary>}
       </div>
     </div>
   )

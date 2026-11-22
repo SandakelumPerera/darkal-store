@@ -1,3 +1,15 @@
+export function parseJodFils(input: string) {
+  if (!/^(?:\d+(?:\.\d{1,3})?|\.\d{1,3})$/.test(input)) return undefined;
+  const [whole, fraction = ''] = input.split('.');
+  const fils = Number(BigInt(whole || '0') * BigInt(1000) + BigInt(fraction.padEnd(3, '0')));
+  return Number.isSafeInteger(fils) ? fils : undefined;
+}
+
+export function formatJodInput(fils: number) {
+  const decimal = String(fils % 1000).padStart(3, '0').replace(/0+$/, '');
+  return decimal ? `${Math.floor(fils / 1000)}.${decimal}` : String(fils / 1000);
+}
+
 export function formatPrice(priceMinor: number, locale: string) {
   return new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-JO', {
     style: 'currency',

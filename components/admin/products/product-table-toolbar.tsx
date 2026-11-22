@@ -11,7 +11,7 @@ export function ProductTableToolbar({ table, locale }: {
   table: DataTableInstance<AdminProduct>;
   locale: Locale;
 }) {
-  const t = useTranslations('admin');
+  const t = useTranslations('admin.product');
   const category = table.getColumn('category');
   const featured = table.getColumn('featured');
   const availability = table.getColumn('availability');

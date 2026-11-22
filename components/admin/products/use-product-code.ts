@@ -1,69 +1,78 @@
 'use client';
 
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/toast';
 import { requestProductCode } from './product-api';
-import type { ProductFormState } from './product-form-types';
+import type { ProductFormState } from './product-form-schema';
 
-export function useProductCode(
-  categorySlug: string,
-  setForm: Dispatch<SetStateAction<ProductFormState>>,
-  editing: boolean,
-  productId?: string,
-) {
-  const t = useTranslations('admin');
+export function useProductCode({ control, setValue }: UseFormReturn<ProductFormState>, productId?: string) {
+  const t = useTranslations('admin.product');
+  const categorySlug = useWatch({ control, name: 'categorySlug' });
+  const sku = useWatch({ control, name: 'sku' });
   const [pendingCategory, setPendingCategory] = useState<string | null>(null);
   const [codeChangeApproved, setCodeChangeApproved] = useState(false);
   const [generatingCode, setGeneratingCode] = useState(false);
+  const request = useRef<AbortController | null>(null);
 
-  const generateCode = useCallback(async (categorySlug: string, confirmed: boolean, signal?: AbortSignal) => {
-    try {
-      const { sku } = await requestProductCode(categorySlug, productId, t('codeGenerationFailed'), signal);
-      if (signal?.aborted) return false;
-      if (!sku) throw new Error(t('codeGenerationFailed'));
-      setForm((current) => confirmed || current.categorySlug === categorySlug ? { ...current, categorySlug, sku, skuChangeConfirmed: confirmed } : current);
-      return true;
-    } catch (error) {
-      if (signal?.aborted) return false;
-      toast.add({ type: 'error', title: t('codeGenerationFailed'), description: error instanceof Error ? error.message : undefined });
-      return false;
-    }
-  }, [setForm, t, productId]);
+  useEffect(() => () => request.current?.abort(), []);
 
-  useEffect(() => {
-    if (editing || !categorySlug) return;
+  async function generateCode(slug: string, confirmed: boolean) {
+    request.current?.abort();
     const controller = new AbortController();
-    void generateCode(categorySlug, false, controller.signal);
-    return () => controller.abort();
-  }, [editing, categorySlug, generateCode]);
-
-  async function changeCategoryWithCode(categorySlug: string) {
+    request.current = controller;
     setGeneratingCode(true);
-    await generateCode(categorySlug, true);
-    setGeneratingCode(false);
+    try {
+      const { sku } = await requestProductCode(slug, productId, t('codeGenerationFailed'), controller.signal);
+      if (controller.signal.aborted) return;
+      if (!sku) throw new Error(t('codeGenerationFailed'));
+      setValue('categorySlug', slug, { shouldDirty: true, shouldValidate: true });
+      setValue('sku', sku, { shouldDirty: true, shouldValidate: true });
+      setValue('skuChangeConfirmed', confirmed);
+    } catch (error) {
+      if (!controller.signal.aborted) toast.add({
+        type: 'error',
+        title: t('codeGenerationFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      if (!controller.signal.aborted) {
+        request.current = null;
+        setGeneratingCode(false);
+      }
+    }
   }
 
-  async function regenerateCode() {
-    if (!pendingCategory) return;
+  function regenerateCode() {
+    if (!pendingCategory || generatingCode) return;
     setCodeChangeApproved(true);
     setPendingCategory(null);
-    await changeCategoryWithCode(pendingCategory);
+    void generateCode(pendingCategory, true);
   }
 
   function updateCategory(nextSlug: string) {
     if (nextSlug === categorySlug) return;
-    if (editing) {
-      if (!nextSlug) return;
-      if (codeChangeApproved) {
-        void changeCategoryWithCode(nextSlug);
-      } else {
-        setPendingCategory(nextSlug);
-      }
+    if (productId) {
+      if (!nextSlug || generatingCode) return;
+      if (codeChangeApproved) void generateCode(nextSlug, true);
+      else setPendingCategory(nextSlug);
       return;
     }
-    setForm((current) => ({ ...current, categorySlug: nextSlug, sku: '', skuChangeConfirmed: false }));
+    setValue('categorySlug', nextSlug, { shouldDirty: true, shouldValidate: true });
+    setValue('sku', '', { shouldDirty: true });
+    setValue('skuChangeConfirmed', false);
+    if (nextSlug) void generateCode(nextSlug, false);
+    else {
+      request.current?.abort();
+      request.current = null;
+      setGeneratingCode(false);
+    }
   }
 
-  return { pendingCategory, setPendingCategory, generatingCode, regenerateCode, updateCategory };
+  function retryCode() {
+    if (categorySlug && !sku && !generatingCode) void generateCode(categorySlug, false);
+  }
+
+  return { retryCode, categorySlug, sku, pendingCategory, setPendingCategory, generatingCode, regenerateCode, updateCategory };
 }

@@ -1,0 +1,36 @@
+import 'server-only';
+
+import mongoose, { Schema, type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
+import { discountCodeMaxLength, discountCodeTypes } from '@/data/discount-code';
+import { defaultDiscountExpiry, maximumDiscountExpiry, validDiscountValue, validMinimumSubtotal } from '@/utils/discount-code';
+
+const discountCodeSchema = new Schema({
+  code: {
+    type: String, required: true, unique: true, trim: true, uppercase: true, maxlength: discountCodeMaxLength,
+  },
+  type: { type: String, required: true, enum: discountCodeTypes },
+  value: { type: Number, required: true },
+  minimumSubtotalFils: { type: Number, required: true, default: 0, validate: validMinimumSubtotal },
+  isActive: { type: Boolean, required: true, default: true },
+  createdAt: { type: Date, required: true, immutable: true, default: Date.now },
+  expiresAt: {
+    type: Date,
+    required: true,
+    default(this: { createdAt: Date }) { return defaultDiscountExpiry(this.createdAt); },
+  },
+}, { timestamps: true, optimisticConcurrency: true });
+
+discountCodeSchema.pre('validate', function () {
+  if (!validDiscountValue(this.type, this.value)) this.invalidate('value', 'Invalid discount value.');
+  if (this.expiresAt && this.createdAt && (
+    this.expiresAt <= this.createdAt || this.expiresAt > maximumDiscountExpiry(this.createdAt)
+  )) this.invalidate('expiresAt', 'Expiration is outside the validity window.');
+});
+
+type DiscountCodeFields = InferSchemaType<typeof discountCodeSchema>;
+export type DiscountCodeDocument = HydratedDocument<DiscountCodeFields>;
+
+const DiscountCode = (mongoose.models.DiscountCode as Model<DiscountCodeFields> | undefined) ??
+  mongoose.model<DiscountCodeFields>('DiscountCode', discountCodeSchema);
+
+export default DiscountCode;

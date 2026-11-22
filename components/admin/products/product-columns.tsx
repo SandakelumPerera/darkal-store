@@ -7,7 +7,8 @@ import { Link, type Locale } from '@/utils/i18n/routing';
 import type { DataTableColumn } from '../data-table/use-data-table';
 
 type Options = {
-  t: ReturnType<typeof useTranslations<'admin'>>;
+  t: ReturnType<typeof useTranslations<'admin.product'>>;
+  actionsLabel: string;
   locale: Locale;
   money: Intl.NumberFormat;
   loading: boolean;
@@ -22,7 +23,7 @@ const optionColors = [
   'bg-teal-500/10 text-teal-700 dark:text-teal-300',
 ];
 
-export function productColumns({ t, locale, money, loading, onDelete, onAvailabilityChange }: Options): DataTableColumn<AdminProduct>[] {
+export function productColumns({ t, actionsLabel, locale, money, loading, onDelete, onAvailabilityChange }: Options): DataTableColumn<AdminProduct>[] {
   const name = (product: AdminProduct) => product.name?.[locale] ?? product.description[locale];
   const collator = new Intl.Collator(locale, { numeric: true });
 
@@ -91,7 +92,7 @@ export function productColumns({ t, locale, money, loading, onDelete, onAvailabi
     },
     {
       id: 'actions',
-      header: t('actions'),
+      header: actionsLabel,
       meta: { align: 'end' },
       cell: ({ row: { original: product } }) => (
         <div className="flex justify-end gap-1">

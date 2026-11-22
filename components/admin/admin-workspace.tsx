@@ -1,23 +1,31 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { LogOut, Package } from 'lucide-react';
+import { Boxes, LogOut, Package, Tag } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { Link, usePathname, useRouter } from '@/utils/i18n/routing';
 import { adminRequest, deleteAdminSession, getAdminSession } from './admin-api';
+import { AdminStatus, PendingLabel } from './admin-status';
 import { AdminLogin } from './admin-login';
+import { discountCodesPath } from './discount-codes/discount-code-api';
+import { offersPath } from './offers/offer-api';
 import { AdminProductsProvider } from './products/admin-products-provider';
 
 export function AdminWorkspace({ children }: { children: React.ReactNode }) {
-  const t = useTranslations('admin');
+  const t = useTranslations('admin.navigation');
+  const product = useTranslations('admin.product');
+  const auth = useTranslations('admin.auth');
+  const discount = useTranslations('admin.discount.codes');
+  const offers = useTranslations('admin.offers');
   const router = useRouter();
   const pathname = usePathname();
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const sessionRequest = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,14 +34,15 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
     }).catch(() => {
       if (controller.signal.aborted) return;
       setAuthenticated(false);
-      toast.add({ type: 'error', title: t('loadFailed') });
+      toast.add({ type: 'error', title: t('sessionFailed') });
     });
     return () => controller.abort();
   }, [t]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (sessionRequest.current) return;
+    sessionRequest.current = true;
     const data = new FormData(event.currentTarget);
     setBusy(true);
     try {
@@ -46,15 +55,18 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
     } catch (caught) {
       toast.add({
         type: 'error',
-        title: t('loginFailed'),
+        title: auth('loginFailed'),
         description: caught instanceof Error ? caught.message : undefined,
       });
     } finally {
+      sessionRequest.current = false;
       setBusy(false);
     }
   }
 
   async function logout() {
+    if (sessionRequest.current) return;
+    sessionRequest.current = true;
     setBusy(true);
     try {
       await deleteAdminSession();
@@ -63,12 +75,13 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
     } catch {
       toast.add({ type: 'error', title: t('signOutFailed') });
     } finally {
+      sessionRequest.current = false;
       setBusy(false);
     }
   }
 
   if (authenticated === null) {
-    return <div className="grid min-h-screen place-items-center text-muted-foreground">{t('checkingAccess')}</div>;
+    return <div className="grid min-h-screen place-items-center"><AdminStatus kind="loading">{t('checkingAccess')}</AdminStatus></div>;
   }
   if (!authenticated) return <AdminLogin onSubmit={login} busy={busy} />;
 
@@ -79,19 +92,35 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-1">
           <LanguageSwitcher />
           <ThemeSwitch />
-          <Button variant="outline" onClick={logout} disabled={busy}><LogOut /> {t('signOut')}</Button>
+          <Button variant="outline" onClick={logout} disabled={busy}>{busy ? <PendingLabel>{t('signingOut')}</PendingLabel> : <><LogOut /> {t('signOut')}</>}</Button>
         </div>
       </header>
       <div className="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <aside>
-          <nav aria-label={t('workspace')} className="lg:sticky lg:top-6">
+          <nav aria-label={t('workspace')} className="flex flex-wrap gap-2 lg:sticky lg:top-6 lg:flex-col">
             <Button
-              variant="secondary"
+              variant={pathname === '/admin' || pathname.startsWith('/admin/products') ? 'secondary' : 'ghost'}
               nativeButton={false}
               className="justify-start lg:w-full"
               render={<Link href="/admin/products" aria-current={pathname === '/admin/products' ? 'page' : undefined} />}
             >
-              <Package /> {t('products')}
+              <Package /> {product('products')}
+            </Button>
+            <Button
+              variant={pathname.startsWith(discountCodesPath) ? 'secondary' : 'ghost'}
+              nativeButton={false}
+              className="justify-start lg:w-full"
+              render={<Link href={discountCodesPath} aria-current={pathname === discountCodesPath ? 'page' : undefined} />}
+            >
+              <Tag /> {discount('title')}
+            </Button>
+            <Button
+              variant={pathname.startsWith(offersPath) ? 'secondary' : 'ghost'}
+              nativeButton={false}
+              className="justify-start lg:w-full"
+              render={<Link href={offersPath} aria-current={pathname === offersPath ? 'page' : undefined} />}
+            >
+              <Boxes /> {offers('offers')}
             </Button>
           </nav>
         </aside>

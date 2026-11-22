@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { getAdminCategory } from '@/data/admin-categories';
+import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/data/product-images';
+import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
+
+const required = z.string().min(1, 'common.required');
+const requiredName = required.refine((value) => value.trim().length > 0, 'common.required');
+const priceOptionSchema = z.object({
+  quantity: z.string().refine((value) => value.trim().length > 0, 'product.invalidOption'),
+  price: z.string().refine(
+    (value) => {
+      const price = parseOptionPriceInput(value);
+      return value.trim().length > 0 && price !== undefined && price / 1000 === Number(value);
+    },
+    'product.invalidOption',
+  ),
+  enabled: z.boolean(),
+  percentage: z.string(),
+  indefinite: z.boolean(),
+  expiry: z.string(),
+}).superRefine((option, ctx) => {
+  if (!option.enabled) return;
+  if (!validPercentage(Number(option.percentage))) {
+    ctx.addIssue({ code: 'custom', path: ['percentage'], message: 'discount.invalidPercentage' });
+  }
+  if (!option.indefinite && !Number.isFinite(Date.parse(option.expiry))) {
+    ctx.addIssue({ code: 'custom', path: ['expiry'], message: 'discount.invalidExpiry' });
+  }
+});
+
+export const productFormSchema = z.object({
+  sku: z.string().min(1, 'product.codeRequired'),
+  skuChangeConfirmed: z.boolean().optional(),
+  nameEn: requiredName,
+  nameAr: requiredName,
+  descriptionEn: required,
+  descriptionAr: required,
+  categorySlug: z.string().refine((slug) => Boolean(getAdminCategory(slug)), 'product.categoryRequired'),
+  options: z.array(priceOptionSchema).min(1, 'product.invalidOption'),
+  images: z.array(z.file().refine(
+    (file) => file.size > 0 && productImageTypes.includes(file.type),
+    'product.imageInvalidType',
+  ).max(maxProductImageBytes, 'product.imageTooLarge')),
+  existingImages: z.array(z.string()),
+  notesEn: z.string(),
+  notesAr: z.string(),
+  featured: z.boolean(),
+  availability: z.boolean(),
+}).superRefine((form, ctx) => {
+  const quantities = new Set<string>();
+  form.options.forEach(({ quantity }, index) => {
+    const key = quantity.trim();
+    if (quantities.has(key)) {
+      ctx.addIssue({ code: 'custom', path: ['options', index, 'quantity'], message: 'product.duplicateOption' });
+    }
+    quantities.add(key);
+  });
+  if (form.images.length + form.existingImages.length > maxProductImages) {
+    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageLimit' });
+  }
+});
+
+export type ProductFormState = z.infer<typeof productFormSchema>;
+export type PriceOption = ProductFormState['options'][number];

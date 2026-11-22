@@ -1,131 +1,129 @@
-import type { FormEventHandler } from 'react';
+import { useState, type FormEventHandler } from 'react';
 import { useTranslations } from 'next-intl';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { maxProductImages } from '@/data/product-images';
+import { Link } from '@/utils/i18n/routing';
+import { PendingLabel } from '../admin-status';
 import { ProductCodeFields } from './product-code-fields';
-import { Checkbox, Field, LocalizedFields } from './product-form-fields';
+import { Field, FieldMessage, LocalizedFields, ProductCheckbox } from './product-form-fields';
 import { ProductImageUpload } from './product-image-upload';
 import { ProductOptions } from './product-options';
-import type { useProductForm } from './use-product-form';
+import type { ProductFormState } from './product-form-schema';
+import type { useProductCode } from './use-product-code';
 
 type Props = {
-  state: ReturnType<typeof useProductForm>;
+  code: ReturnType<typeof useProductCode>;
   editing: boolean;
-  loading: boolean;
+  submitting: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
-  onClose: () => void;
 };
 
-export function ProductForm({ state, editing, loading, onSubmit, onClose }: Props) {
-  const t = useTranslations('admin');
-  const { form, update, code, updateImages, updateExistingImages, updateOption, addOption, removeOption } = state;
+export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
+  const t = useTranslations('admin.product');
+  const common = useTranslations('admin.common');
+  const { register } = useFormContext<ProductFormState>();
+  const [preparingImages, setPreparingImages] = useState(false);
+  const waitingForCode = code.generatingCode || code.pendingCategory !== null;
 
   return (
     <form
-      onSubmit={onSubmit}
+      noValidate
+      aria-busy={submitting}
+      onSubmit={(event) => {
+        if (waitingForCode || preparingImages) event.preventDefault();
+        else onSubmit(event);
+      }}
       className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7"
     >
       <div className="mb-7 flex items-center justify-between">
         <div>
           <p className="text-sm text-brand-readable">{t('productDetails')}</p>
-          <h2 className="text-xl font-semibold">
-            {editing ? t('editProduct') : t('addProduct')}
-          </h2>
+          <h2 className="text-xl font-semibold">{editing ? t('editProduct') : t('addProduct')}</h2>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t('close')}
-          onClick={onClose}
-          disabled={loading}
-        >
+        <Button variant="ghost" size="icon" aria-label={common('close')} nativeButton={false}
+          render={<Link href="/admin/products" replace />}>
           <X />
         </Button>
       </div>
 
-      <div className="space-y-7">
-        <LocalizedFields
-          legend={t('productName')}
-          english={form.nameEn}
-          arabic={form.nameAr}
-          englishPlaceholder={t('nameEnglishPlaceholder')}
-          arabicPlaceholder={t('nameArabicPlaceholder')}
-          onEnglish={(value) => update('nameEn', value)}
-          onArabic={(value) => update('nameAr', value)}
-        />
-        <LocalizedFields
-          legend={t('description')}
-          english={form.descriptionEn}
-          arabic={form.descriptionAr}
-          englishPlaceholder={t('descriptionEnglishPlaceholder')}
-          arabicPlaceholder={t('descriptionArabicPlaceholder')}
-          onEnglish={(value) => update('descriptionEn', value)}
-          onArabic={(value) => update('descriptionAr', value)}
-        />
-
-        <ProductCodeFields {...code} categorySlug={form.categorySlug} sku={form.sku} loading={loading} />
-
-        <ProductOptions options={form.options} updateOption={updateOption} addOption={addOption} removeOption={removeOption} />
-
-        <fieldset className="rounded-xl border p-4">
-          <legend className="px-2 font-semibold">{t('images')}</legend>
-          <p className="mb-3 text-sm text-muted-foreground">{t('imagesHelp')}</p>
-          <ProductImageUpload
-            existingImages={form.existingImages}
-            onExistingImagesChange={updateExistingImages}
-            onFilesChange={updateImages}
-            disabled={loading}
+      <fieldset disabled={submitting} className="min-w-0">
+        <div className="space-y-7">
+          <LocalizedFields
+            legend={t('productName')}
+            name="name"
+            placeholders={{ en: t('nameEnglishPlaceholder'), ar: t('nameArabicPlaceholder') }}
           />
-        </fieldset>
+          <LocalizedFields
+            legend={t('description')}
+            name="description"
+            placeholders={{ en: t('descriptionEnglishPlaceholder'), ar: t('descriptionArabicPlaceholder') }}
+          />
+          <ProductCodeFields {...code} editing={editing} />
+          <ProductOptions />
+          <ProductImages disabled={submitting} onPendingChange={setPreparingImages} />
 
-        <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
-          <legend className="px-2 font-semibold">{t('notes')}</legend>
-          <Field label={t('english')}>
-            <textarea
-              className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
-              placeholder={t('notesEnglishPlaceholder')}
-              value={form.notesEn}
-              onChange={(event) => update('notesEn', event.target.value)}
-            />
-          </Field>
-          <Field label={t('arabic')}>
-            <textarea
-              dir="rtl"
-              className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
-              placeholder={t('notesArabicPlaceholder')}
-              value={form.notesAr}
-              onChange={(event) => update('notesAr', event.target.value)}
-            />
-          </Field>
-        </fieldset>
-      </div>
+          <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
+            <legend className="px-2 font-semibold">{t('notes')}</legend>
+            <Field label={common('english')}>
+              <textarea
+                className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
+                placeholder={t('notesEnglishPlaceholder')}
+                {...register('notesEn')}
+              />
+            </Field>
+            <Field label={common('arabic')}>
+              <textarea
+                dir="rtl"
+                className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
+                placeholder={t('notesArabicPlaceholder')}
+                {...register('notesAr')}
+              />
+            </Field>
+          </fieldset>
+        </div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
-        <Checkbox
-          label={t('availableQuestion')}
-          checked={form.availability}
-          onChange={(value) => update('availability', value)}
-        />
-        <Checkbox
-          label={t('featuredQuestion')}
-          hint={t('featuredHelp')}
-          checked={form.featured}
-          onChange={(value) => update('featured', value)}
-        />
-      </div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          <ProductCheckbox name="availability" label={t('availableQuestion')} />
+          <ProductCheckbox name="featured" label={t('featuredQuestion')} hint={t('featuredHelp')} />
+        </div>
+      </fieldset>
+
       <div className="mt-7 flex gap-2">
-        <Button
-          type="submit"
-          disabled={loading || code.generatingCode || !form.sku}
-          className="bg-brand hover:bg-brand-hover"
-        >
-          {loading ? t('saving') : t('save')}
+        <Button type="submit" disabled={submitting || waitingForCode || preparingImages} className="bg-brand hover:bg-brand-hover">
+          {submitting || preparingImages ? <PendingLabel>{t(submitting ? 'saving' : 'preparingImages')}</PendingLabel> : t('save')}
         </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t('cancel')}
+        <Button variant="outline" nativeButton={false} render={<Link href="/admin/products" replace />}>
+          {common('cancel')}
         </Button>
       </div>
     </form>
+  );
+}
+
+function ProductImages({ disabled, onPendingChange }: { disabled: boolean; onPendingChange: (pending: boolean) => void }) {
+  const t = useTranslations('admin.product');
+  const { control, setValue, trigger, formState: { errors } } = useFormContext<ProductFormState>();
+  const existingImages = useWatch({ control, name: 'existingImages' });
+  const imageError = errors.images?.root?.message ?? errors.images?.message ??
+    Array.from({ length: maxProductImages }, (_, index) => errors.images?.[index]?.message).find(Boolean);
+
+  return (
+    <fieldset className="min-w-0 rounded-xl border p-4">
+      <legend className="px-2 font-semibold">{t('images')}</legend>
+      <p className="mb-3 text-sm text-muted-foreground">{t('imagesHelp')}</p>
+      <ProductImageUpload
+        existingImages={existingImages}
+        onExistingImagesChange={(images) => {
+          setValue('existingImages', images, { shouldDirty: true });
+          void trigger('images');
+        }}
+        onFilesChange={(files) => setValue('images', files, { shouldDirty: true, shouldValidate: true })}
+        onPendingChange={onPendingChange}
+        disabled={disabled}
+      />
+      <FieldMessage message={imageError} />
+    </fieldset>
   );
 }

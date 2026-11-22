@@ -2,11 +2,9 @@ import 'server-only';
 
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
 
 import { maxProductImages, maxProductImageBytes, productImageTypes } from '@/data/product-images';
-
-const allowedImageFormats = new Set(['jpeg', 'png', 'webp']);
+import { processCatalogImage } from '@/lib/image-processing';
 
 export async function saveProductImages(images: File[], sku: string, existingImages: string[] = []) {
   if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(sku) || sku.length > 100) {
@@ -19,17 +17,7 @@ export async function saveProductImages(images: File[], sku: string, existingIma
     if (!productImageTypes.includes(image.type) || image.size > maxProductImageBytes) {
       throw new Error('Invalid product image.');
     }
-    const input = Buffer.from(await image.arrayBuffer());
-    try {
-      const pipeline = sharp(input, { failOn: 'error', limitInputPixels: 40_000_000 });
-      const metadata = await pipeline.metadata();
-      if (!metadata.format || !allowedImageFormats.has(metadata.format) || !metadata.width || !metadata.height) {
-        throw new Error('Unsupported image content.');
-      }
-      return await pipeline.rotate().webp({ quality: 85 }).toBuffer();
-    } catch {
-      throw new Error(`“${image.name}” is not a valid JPEG, PNG, or WebP image.`);
-    }
+    return processCatalogImage(image, 'webp');
   }));
 
   const uploadRoot = path.resolve(process.cwd(), 'public', 'uploads', 'products');

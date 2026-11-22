@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { PendingLabel } from '../admin-status';
 import { toast } from '@/components/ui/toast';
 import {
   AlertDialog,
@@ -19,23 +20,20 @@ import { ProductTable } from './product-table';
 import { useAdminProducts } from './admin-products-provider';
 import { deleteProduct, setProductAvailability } from './product-api';
 
-const emptyProducts: AdminProduct[] = [];
-
 export function ProductList() {
-  const t = useTranslations('admin');
+  const t = useTranslations('admin.product');
+  const common = useTranslations('admin.common');
   const locale = useLocale() as Locale;
-  const { products, loadProducts, loadError, updateProducts } = useAdminProducts();
+  const { products, loadProducts, loadError, retryProducts, updateProducts } = useAdminProducts();
   const [busy, setBusy] = useState(false);
+  const mutationPending = useRef(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
-  const loading = products === null && loadError === null;
 
   useEffect(() => { loadProducts(); }, [loadProducts]);
-  useEffect(() => {
-    if (loadError) toast.add({ type: 'error', title: t('loadFailed'), description: loadError.message });
-  }, [loadError, t]);
 
   async function confirmDelete() {
-    if (!deleteTarget || busy) return;
+    if (!deleteTarget || mutationPending.current) return;
+    mutationPending.current = true;
     setBusy(true);
     try {
       await deleteProduct(deleteTarget._id);
@@ -49,16 +47,20 @@ export function ProductList() {
         description: caught instanceof Error ? caught.message : undefined,
       });
     } finally {
+      mutationPending.current = false;
       setBusy(false);
     }
   }
 
   const updateAvailability = useCallback(async (product: AdminProduct, availability: boolean) => {
+    if (mutationPending.current) return;
+    mutationPending.current = true;
     setBusy(true);
     try {
       const { product: updated } = await setProductAvailability(product._id, availability);
       if (!updated) throw new Error(t('availabilityUpdateFailed'));
       updateProducts((current) => current.map((item) => item._id === product._id ? updated : item));
+      toast.add({ type: 'success', title: t('availabilityUpdateSuccess') });
     } catch (caught) {
       toast.add({
         type: 'error',
@@ -66,6 +68,7 @@ export function ProductList() {
         description: caught instanceof Error ? caught.message : undefined,
       });
     } finally {
+      mutationPending.current = false;
       setBusy(false);
     }
   }, [updateProducts, t]);
@@ -74,12 +77,14 @@ export function ProductList() {
     <section>
       <header className="mb-5">
         <h1 className="text-3xl font-semibold">{t('products')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('productCount', { count: products?.length ?? 0 })}</p>
+        {products && <p className="mt-1 text-sm text-muted-foreground">{t('productCount', { count: products.length })}</p>}
       </header>
       <ProductTable
-        products={products ?? emptyProducts}
+        products={products}
         locale={locale}
-        loading={loading || busy}
+        failed={Boolean(loadError)}
+        onRetry={retryProducts}
+        busy={busy}
         onDelete={setDeleteTarget}
         onAvailabilityChange={updateAvailability}
       />
@@ -90,14 +95,14 @@ export function ProductList() {
             <AlertDialogDescription>{t('deleteConfirm', { sku: deleteTarget?.sku ?? '' })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{common('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               className="bg-destructive text-white hover:bg-destructive/90"
               disabled={busy}
               onClick={confirmDelete}
             >
-              {t('deleteTitle')}
+              {busy ? <PendingLabel>{t('deleting')}</PendingLabel> : t('deleteTitle')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

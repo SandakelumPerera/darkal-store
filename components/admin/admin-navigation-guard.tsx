@@ -1,8 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { PendingLabel } from './admin-status';
 import { toast } from '@/components/ui/toast';
 import { deleteAdminSession, getAdminSession } from './admin-api';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
@@ -14,7 +15,8 @@ export function AdminNavigationGuard({ children }: { children: React.ReactNode }
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const t = useTranslations('admin');
+  const t = useTranslations('admin.navigation');
+  const common = useTranslations('admin.common');
   const search = useSearchParams();
   const requestedPath = search.get('signoutTo');
   const isAdmin = /^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname);
@@ -22,6 +24,7 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   const adminPath = `/${locale}/admin`;
   const [checkedPath, setCheckedPath] = useState('');
   const [busy, setBusy] = useState(false);
+  const signingOut = useRef(false);
   const destination = requestedPath?.startsWith('/') && !requestedPath.startsWith('//')
     && !requestedPath.includes('\\') ? requestedPath : null;
 
@@ -47,13 +50,15 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   }, [pathname, isAdmin, adminPath, router, t]);
 
   async function signOutAndContinue() {
-    if (!destination) return;
+    if (!destination || signingOut.current) return;
+    signingOut.current = true;
     setBusy(true);
     try {
       await deleteAdminSession();
       window.location.assign(destination);
     } catch {
       toast.add({ type: 'error', title: t('signOutFailed') });
+      signingOut.current = false;
       setBusy(false);
     }
   }
@@ -68,8 +73,8 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
             <AlertDialogDescription>{t('leaveAdminDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction disabled={busy} onClick={signOutAndContinue}>{t('signOut')}</AlertDialogAction>
+            <AlertDialogCancel disabled={busy}>{common('cancel')}</AlertDialogCancel>
+            <AlertDialogAction disabled={busy} onClick={signOutAndContinue}>{busy ? <PendingLabel>{t('signingOut')}</PendingLabel> : t('signOut')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
