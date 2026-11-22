@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 import {
   localAdapter,
   type LocalUploadResult,
@@ -27,6 +28,7 @@ export function ProductImageUpload({
   onFilesChange,
   disabled = false,
 }: Props) {
+  const t = useTranslations('admin');
   const adapter = useMemo(() => localAdapter(), []);
   const remaining = Math.max(0, maxProductImages - existingImages.length);
   const uploader = useUploader({
@@ -74,7 +76,7 @@ export function ProductImageUpload({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label="Remove image"
+                aria-label={t('removeImage')}
                 className="absolute end-1.5 top-1.5 rounded-md bg-background/90"
                 onClick={() =>
                   onExistingImagesChange(

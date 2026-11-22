@@ -105,6 +105,7 @@
     "imageLimit": "You can upload up to three images.",
     "loginFailed": "Sign in failed.",
     "loadFailed": "Could not load products.",
+    "productNotFound": "Product not found.",
     "saveFailed": "Could not save the product.",
     "deleteFailed": "Could not delete the product."
   },

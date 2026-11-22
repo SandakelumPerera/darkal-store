@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/toast';
+import { deleteAdminSession, getAdminSession } from './admin-api';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 
 export function AdminNavigationGuard({ children }: { children: React.ReactNode }) {
@@ -26,14 +27,10 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isAdmin) return;
-    let active = true;
-    fetch('/api/admin/session', { cache: 'no-store' })
-      .then((response) => {
-        if (!response.ok) throw new Error();
-        return response.json() as Promise<{ authenticated: boolean }>;
-      })
+    const controller = new AbortController();
+    getAdminSession(controller.signal)
       .then(({ authenticated }) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         if (authenticated) {
           window.location.replace(`${adminPath}?signoutTo=${encodeURIComponent(pathname + window.location.search)}`);
         } else {
@@ -41,20 +38,19 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {
-        if (active) {
+        if (!controller.signal.aborted) {
           toast.add({ type: 'error', title: t('sessionFailed') });
           router.replace(adminPath);
         }
       });
-    return () => { active = false; };
+    return () => controller.abort();
   }, [pathname, isAdmin, adminPath, router, t]);
 
   async function signOutAndContinue() {
     if (!destination) return;
     setBusy(true);
     try {
-      const response = await fetch('/api/admin/login', { method: 'DELETE' });
-      if (!response.ok) throw new Error();
+      await deleteAdminSession();
       window.location.assign(destination);
     } catch {
       toast.add({ type: 'error', title: t('signOutFailed') });
@@ -65,7 +61,7 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   return (
     <>
       {(isAdmin || checkedPath === pathname) && children}
-      <AlertDialog open={isAdmin && Boolean(destination)} onOpenChange={(open) => { if (!open && !busy) router.replace(adminPath); }}>
+      <AlertDialog open={isAdmin && Boolean(destination)} onOpenChange={(open) => { if (!open && !busy) router.replace(pathname); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('leaveAdminTitle')}</AlertDialogTitle>

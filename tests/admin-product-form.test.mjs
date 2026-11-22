@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createEditProductForm, createPriceOption, createProductFormData, serializeOptions } from '../components/admin/product-form-data.ts';
+import { createEditProductForm, createPriceOption, createProductFormData, serializeOptions } from '../components/admin/products/product-form-data.ts';
 
 test('inactive discounts retain valid settings, invalid inactive drafts are omitted', () => {
   const active = createPriceOption(' 100g ', '1.250', { percentage: 20, isActive: true, expiresAt: null });

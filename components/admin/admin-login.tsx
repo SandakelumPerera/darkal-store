@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-export function AdminLogin({ onSubmit }: { onSubmit: FormEventHandler<HTMLFormElement> }) {
+export function AdminLogin({ onSubmit, busy }: { onSubmit: FormEventHandler<HTMLFormElement>; busy: boolean }) {
   const t = useTranslations('admin');
 
   return (
@@ -24,7 +24,7 @@ export function AdminLogin({ onSubmit }: { onSubmit: FormEventHandler<HTMLFormEl
           {t('password')}
           <Input name="password" type="password" autoComplete="current-password" required />
         </label>
-        <Button type="submit" className="w-full bg-brand hover:bg-brand-hover">{t('signIn')}</Button>
+        <Button type="submit" disabled={busy} className="w-full bg-brand hover:bg-brand-hover">{t('signIn')}</Button>
       </form>
     </section>
   );

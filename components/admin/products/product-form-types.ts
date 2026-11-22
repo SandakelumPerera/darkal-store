@@ -27,3 +27,5 @@ export type ProductFormState = {
   featured: boolean;
   availability: boolean;
 };
+
+export type UpdateOption = <K extends keyof PriceOption>(id: number, key: K, value: PriceOption[K]) => void;

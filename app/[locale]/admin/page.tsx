@@ -1,12 +1,5 @@
-import type { Metadata } from 'next';
-
-import AdminDashboard from '@/components/admin/admin-dashboard';
-
-export const metadata: Metadata = {
-  title: 'Admin | Product management',
-  robots: { index: false, follow: false },
-};
+import { AdminLanding } from '@/components/admin/admin-landing';
 
 export default function AdminPage() {
-  return <AdminDashboard />;
+  return <AdminLanding />;
 }

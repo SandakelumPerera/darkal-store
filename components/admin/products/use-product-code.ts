@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/toast';
-import { adminRequest } from './admin-api';
-import type { ProductFormState } from './admin-types';
+import { requestProductCode } from './product-api';
+import type { ProductFormState } from './product-form-types';
 
 export function useProductCode(
   categorySlug: string,
@@ -19,11 +19,9 @@ export function useProductCode(
 
   const generateCode = useCallback(async (categorySlug: string, confirmed: boolean, signal?: AbortSignal) => {
     try {
-      const query = new URLSearchParams({ categorySlug });
-      if (productId) query.set('productId', productId);
-      const body = await adminRequest(`/api/admin/products?${query}`, { cache: 'no-store', signal }, t('codeGenerationFailed'));
-      if (!body.sku) throw new Error(body.error ?? t('codeGenerationFailed'));
-      const sku = body.sku;
+      const { sku } = await requestProductCode(categorySlug, productId, t('codeGenerationFailed'), signal);
+      if (signal?.aborted) return false;
+      if (!sku) throw new Error(t('codeGenerationFailed'));
       setForm((current) => confirmed || current.categorySlug === categorySlug ? { ...current, categorySlug, sku, skuChangeConfirmed: confirmed } : current);
       return true;
     } catch (error) {

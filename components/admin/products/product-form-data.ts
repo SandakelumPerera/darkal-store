@@ -2,7 +2,7 @@ import { maxProductImages } from '@/data/product-images';
 import { adminCategories } from '@/data/admin-categories';
 import type { AdminProduct, SerializedDiscount, SerializedDiscountMap } from '@/data/admin-product';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
-import type { PriceOption, ProductFormState } from './admin-types';
+import type { PriceOption, ProductFormState } from './product-form-types';
 
 let optionId = 1;
 
@@ -110,11 +110,6 @@ export function createProductFormData(form: ProductFormState, t: TranslateError)
     additional_notes: { en: form.notesEn, ar: form.notesAr },
     existingImages: form.existingImages,
   };
-  console.info('Submitting product', {
-    ...submittedProduct,
-    images: form.images.map(({ name, type, size }) => ({ name, type, size })),
-  });
-
   const data = new FormData();
   data.set('product', JSON.stringify(submittedProduct));
   form.images.forEach((image) => data.append('images', image));
