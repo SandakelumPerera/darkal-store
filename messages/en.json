@@ -287,7 +287,15 @@
     "title": "Today's offers",
     "badge": "Today's Offer",
     "bundleBadge": "Bundle Offer",
-    "limited": "Limited time exclusive offer",
+    "limited": "Limited time offer",
+    "countdown": {
+      "title": "Offer ends in...",
+      "ended": "Offer ended",
+      "days": "DAYS",
+      "hours": "HRS",
+      "minutes": "MIN",
+      "seconds": "SEC"
+    },
     "originalPrice": "Original price",
     "offerPrice": "Offer price",
     "discount": "-{percentage}",

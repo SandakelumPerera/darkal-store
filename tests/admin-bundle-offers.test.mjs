@@ -15,9 +15,9 @@ import { makeOfferFormSchema, offerDefaults } from '../components/admin/offers/o
 
 const id = (n) => String(n).padStart(24, '0');
 const products = new Map([
-  [id(1), { availability: true, status: true, available_options: { small: 3175, large: 4500 },
+  [id(1), { name: { en: 'Cumin', ar: 'كمون' }, availability: true, status: true, available_options: { small: 3175, large: 4500 },
     optionDiscounts: { small: { percentage: 99, isActive: true } } }],
-  [id(2), { availability: true, status: true, available_options: { pack: 1200 } }],
+  [id(2), { name: { en: 'Pepper', ar: 'فلفل' }, availability: true, status: true, available_options: { pack: 1200 } }],
 ]);
 const items = [{ productId: id(1), optionKey: 'small', quantity: 2 }, { productId: id(2), optionKey: 'pack', quantity: 1 }];
 const title = { en: 'Spice box', ar: 'صندوق التوابل' };
@@ -120,7 +120,14 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
     delete record.imageBytes;
     return BundleOffer.hydrate(record, { imageBytes: 0 });
   };
-  t.mock.method(BundleOffer, 'find', () => ({ sort: async () => Array.from(records.values(), metadata) }));
+  t.mock.method(BundleOffer, 'find', (filter = {}) => ({
+    sort: async () => Array.from(records.values()).filter(record => (
+      (!filter.code || record.code === filter.code)
+      && (!filter._id || record._id.toString() === filter._id)
+      && (filter.isActive === undefined || record.isActive === filter.isActive)
+      && (!filter.$or || !record.expiresAt || record.expiresAt > filter.$or[1].expiresAt.$gt)
+    )).map(metadata),
+  }));
   t.mock.method(BundleOffer, 'findById', async (key) => records.has(key) ? metadata(records.get(key)) : null);
   t.mock.method(BundleOffer, 'findByIdAndDelete', async (key) => records.delete(key));
   t.mock.method(BundleOffer, 'findOne', ({ code }) => ({
@@ -154,7 +161,7 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
 
   assert.equal((await send('GET', undefined, undefined, undefined, false)).status, 401);
   assert.equal((await send('DELETE', id(1), undefined, undefined, false)).status, 401);
-  assert.equal((await getImage('OFF-0001-img.jpg', false)).status, 404);
+  assert.equal((await getImage('invalid.jpg', false)).status, 404);
   assert.equal(connection.mock.callCount(), 0);
   assert.equal((await send('POST', undefined, values)).body.code, 'imageRequired');
   const corrupt = new File(['not an image'], 'corrupt.png', { type: 'image/png' });
@@ -169,8 +176,21 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
   assert.equal((await send('POST', undefined, values, await png('green'))).body.offer.code, 'OFF-0002');
   assert.equal((await send('GET')).body.offers.length, 2);
   assert.equal(Object.hasOwn(records.get(entry._id), 'pricing'), false);
+  const { getOffers, getOfferById } = await import('../data/offers.ts');
+  const publicOffers = await getOffers();
+  assert.equal(publicOffers.length, 2);
+  assert.equal(publicOffers[0].originalPriceMinor, 7550);
+  assert.equal(publicOffers[0].reducedPriceMinor, 7000);
+  assert.equal(publicOffers[0].items[0].optionKey, 'small');
+  assert.equal(publicOffers[0].items[0].product.priceMinor, 3175);
+  assert.equal(publicOffers[0].expiresAt, null);
+  assert.equal(publicOffers[0].productImage, entry.imageUrl);
+  assert.equal(Object.hasOwn(publicOffers[0], 'imageBytes'), false);
+  assert.equal((await getOfferById(entry._id))._id, entry._id);
+  assert.equal(await getOfferById('invalid'), undefined);
 
   const filename = 'OFF-0001-img.jpg';
+  assert.equal((await getImage(filename, false)).status, 200);
   const image = await getImage(filename);
   assert.equal(image.headers.get('content-type'), 'image/jpeg');
   assert.equal(image.headers.get('cache-control'), 'private, no-store');
@@ -179,14 +199,22 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
   const edited = await send('PUT', entry._id, { ...values, isActive: false, expiresAt: '2099-09-20T12:00:00Z' });
   assert.equal(edited.body.offer.isActive, false);
   assert.equal(edited.body.offer.expiresAt, '2099-09-20T12:00:00.000Z');
+  assert.equal(await getOfferById(entry._id), undefined);
+  assert.equal((await getImage(filename, false)).status, 404);
   assert.deepEqual(Buffer.from(await (await getImage(filename)).arrayBuffer()), initial);
+  await send('PUT', entry._id, { ...values, expiresAt: '2020-01-01T00:00:00Z' });
+  assert.equal(await getOfferById(entry._id), undefined);
+  assert.equal((await getImage(filename, false)).status, 404);
   assert.equal((await send('PUT', entry._id, values, await png('blue'))).status, 200);
   assert.notDeepEqual(Buffer.from(await (await getImage(filename)).arrayBuffer()), initial);
 
   catalog.get(id(1)).available_options.small = 500;
   assert.equal((await send('GET', entry._id)).body.offer.pricing.finalFils, 1650);
+  assert.equal((await getOfferById(entry._id)).reducedPriceMinor, 1650);
   assert.equal((await send('PUT', entry._id, { ...values, discountFils: 2200 })).body.code, 'discountTooLarge');
   catalog.get(id(2)).availability = false;
+  assert.deepEqual(await getOffers(), []);
+  assert.equal((await getImage(filename, false)).status, 404);
   assert.equal((await send('GET', entry._id)).body.offer.pricing.issue, 'productUnavailable');
   assert.equal((await send('PUT', entry._id, values)).status, 400);
   assert.equal((await send('DELETE', entry._id)).body.deleted, true);

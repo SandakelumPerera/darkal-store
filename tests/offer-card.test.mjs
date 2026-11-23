@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire, registerHooks } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { NextIntlClientProvider } from 'next-intl';
+import './register-react-modules.mjs';
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (['next/image', 'next/link'].includes(specifier)) {
+      const url = pathToFileURL(createRequire(import.meta.url).resolve(`${specifier}.js`)).href;
+      return {
+        url: 'data:text/javascript,' + encodeURIComponent(`import component from ${JSON.stringify(url)}; export default component.default ?? component;`),
+        shortCircuit: true,
+      };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { default: OfferCard } = await import('../components/Home/offer-card.tsx');
+const { default: OfferCountdown } = await import('../components/Home/offer-countdown.tsx');
+const messages = JSON.parse(readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8'));
+const offer = {
+  _id: '000000000000000000000001', type: 'bundle',
+  title: { en: 'Spice box', ar: 'باقة توابل' },
+  description: { en: 'Fresh spices', ar: 'توابل طازجة' },
+  productImage: '/uploads/offers/OFF-0001-img.jpg',
+  discountPercentage: 7.28476821192053,
+  originalPriceMinor: 7550, reducedPriceMinor: 7000,
+  expiresAt: null, items: [],
+};
+
+function render(component) {
+  return renderToStaticMarkup(createElement(NextIntlClientProvider, {
+    locale: 'en', messages, timeZone: 'UTC',
+  }, component));
+}
+
+test('undated database offer retains card content, exact fixed-discount prices and limited label', () => {
+  const html = render(createElement(OfferCard, { offer, locale: 'en' }));
+  assert.match(html, /Spice box/);
+  assert.match(html, /Fresh spices/);
+  assert.match(html, /OFF-0001-img.jpg/);
+  assert.match(html, /Limited time offer/);
+  assert.match(html, /7\.55/);
+  assert.match(html, /7\.00/);
+  assert.match(html, /href="\/en\/offers\/000000000000000000000001"/);
+  assert.doesNotMatch(html, /role="timer"/);
+});
+
+test('dated offers replace the limited label with a transparent bordered countdown', () => {
+  const html = render(createElement(OfferCard, {
+    offer: { ...offer, expiresAt: '2099-01-01T00:00:00Z' }, locale: 'en',
+  }));
+  assert.match(html, /<fieldset/);
+  assert.match(html, /<legend[^>]*>Offer ends in\.\.\./);
+  assert.match(html, /role="timer"/);
+  assert.match(html, /DAYS/);
+  assert.match(html, /HRS/);
+  assert.match(html, /MIN/);
+  assert.match(html, /SEC/);
+  assert.doesNotMatch(html, /Limited time offer/);
+});
+
+test('standalone countdown accepts a target date without applying a background', () => {
+  const html = render(createElement(OfferCountdown, { targetDate: new Date('2099-01-01T00:00:00Z') }));
+  assert.match(html, /dir="ltr"/);
+  assert.match(html, /aria-live="off"/);
+  assert.doesNotMatch(html, /bg-|NaN/);
+});

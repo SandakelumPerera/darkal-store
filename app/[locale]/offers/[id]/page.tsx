@@ -4,8 +4,10 @@ import { getTranslations } from 'next-intl/server';
 import { ArrowLeft } from 'lucide-react';
 import OfferCard from '@/components/Home/offer-card';
 import { getOfferById } from '@/data/offers';
+import { connection } from 'next/server';
 
 export default async function OfferPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+  await connection();
   const { locale, id } = await params;
   const offer = await getOfferById(id);
   if (!offer) notFound();

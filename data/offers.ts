@@ -1,75 +1,72 @@
-import { getProducts } from './products';
-import type { Offer, OfferRecord } from './types';
-import { calculateOfferPrice } from '@/utils/offer-pricing';
-import Product3 from '@/app/assets/product-3.webp';
-import Product6 from '@/app/assets/product-6.webp';
-import Product8 from '@/app/assets/product-8.webp';
+import 'server-only';
 
-const offers: OfferRecord[] = [
-  {
-    _id: '6913655b8edc12a47f930b01',
-    type: 'single',
-    active: true,
-    title: { en: 'AlRayhan Black Pepper', ar: 'الريحان فلفل أسود' },
-    description: {
-      en: 'Rich, aromatic black pepper to bring warmth and depth to your everyday recipes. A special price on our 250 g selection.',
-      ar: 'فلفل أسود غني وعطري يضفي الدفء والنكهة على وصفاتك اليومية. سعر مميز لعبوة 250 غرام.',
-    },
-    productImage: Product3.src,
-    discountPercentage: 20,
-    items: [{ productId: '691355f47acb28d09e641a03', quantity: 1 }],
-  },
-  {
-    _id: '6913655b8edc12a47f930b02',
-    type: 'bundle',
-    active: true,
-    title: { en: 'The Everyday Spice Bundle', ar: 'باقة بهارات كل يوم' },
-    description: {
-      en: 'Stock your kitchen with our signature blend, mixed peppercorns, and two packs of cumin. One discount applies to the entire bundle.',
-      ar: 'جهّز مطبخك بخلطتنا المميزة والفلفل المشكل وعبوتين من الكمون. خصم واحد على الباقة كاملة.',
-    },
-    productImage: Product8.src,
-    discountPercentage: 25,
-    items: [
-      { productId: '691355f47acb28d09e641a01', quantity: 1 },
-      { productId: '691355f47acb28d09e641a02', quantity: 1 },
-      { productId: '691355f47acb28d09e641a04', quantity: 2 },
-    ],
-  },
-  {
-    _id: '6913655b8edc12a47f930b03',
-    type: 'single',
-    active: true,
-    title: { en: 'AlRayhan Cardamom and Cloves', ar: 'الريحان هيل وقرنفل' },
-    description: {
-      en: 'Discover fragrant cardamom and cloves for your favorite drinks, desserts, and family recipes. Carefully selected for exceptional flavor.',
-      ar: 'اكتشف الهيل والقرنفل العطري لمشروباتك وحلوياتك ووصفات العائلة. مختار بعناية لنكهة استثنائية.',
-    },
-    productImage: Product6.src,
-    discountPercentage: 30,
-    items: [{ productId: '691355f47acb28d09e641a06', quantity: 1 }],
-  },
-];
+import connectDB from '@/lib/mongodb';
+import BundleOffer from '@/models/BundleOffer';
+import ProductModel from '@/models/Product';
+import { calculateBundlePrice } from '@/utils/bundle-pricing';
+import type { Offer } from './types';
+
+async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]> {
+  await connectDB();
+  const entries = await BundleOffer.find({
+    ...filter,
+    isActive: true,
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+  }).sort({ createdAt: -1, _id: -1 });
+  const ids = [...new Set(entries.flatMap(entry => entry.items.map(item => item.productId.toString())))];
+  if (!ids.length) return [];
+  const records = await ProductModel.find({ _id: { $in: ids } })
+    .select('name availability status available_options product_image_urls');
+  const products = new Map(records.map(product => [product._id.toString(), product]));
+  const pricingProducts = new Map(records.map(product => [product._id.toString(), {
+    availability: product.availability,
+    status: product.status,
+    available_options: Object.fromEntries(product.available_options),
+  }]));
+
+  return entries.flatMap(entry => {
+    const items = entry.items.map(item => ({
+      productId: item.productId.toString(), optionKey: item.optionKey, quantity: item.quantity,
+    }));
+    const pricing = calculateBundlePrice(items, entry.discountFils, pricingProducts);
+    if (pricing.issue) return [];
+    return [{
+      _id: entry._id.toString(),
+      type: 'bundle' as const,
+      title: { en: entry.title.en, ar: entry.title.ar },
+      description: { en: entry.description.en, ar: entry.description.ar },
+      productImage: entry.imageUrl,
+      expiresAt: entry.expiresAt?.toISOString() ?? null,
+      originalPriceMinor: pricing.regularFils,
+      reducedPriceMinor: pricing.finalFils,
+      discountPercentage: entry.discountFils / pricing.regularFils * 100,
+      items: items.map(({ productId, optionKey, quantity }) => {
+        // Successful pricing guarantees the product and selected option exist.
+        const product = products.get(productId)!;
+        return {
+          optionKey, quantity,
+          product: {
+            _id: productId,
+            name: { en: product.name.en, ar: product.name.ar },
+            image: product.product_image_urls[0] ?? entry.imageUrl,
+            priceMinor: product.available_options.get(optionKey)!,
+            currency: 'JOD' as const,
+          },
+        };
+      }),
+    }];
+  });
+}
 
 export async function getOffers(): Promise<Offer[]> {
-  const products = new Map(
-    (await getProducts()).map((product) => [product._id, product]),
-  );
-  return offers
-    .filter((offer) => offer.active)
-    .map((offer) => {
-      const items = offer.items.map(({ productId, quantity }) => {
-        const product = products.get(productId);
-        if (!product)
-          throw new Error(`Offer references unknown product: ${productId}`);
-        return { product, quantity };
-      });
-      calculateOfferPrice(items, offer.discountPercentage);
-      return { ...offer, items };
-    });
+  return readOffers();
 }
 
 export async function getOfferById(id: string): Promise<Offer | undefined> {
   if (!/^[a-f\d]{24}$/i.test(id)) return undefined;
-  return (await getOffers()).find((offer) => offer._id === id);
+  return (await readOffers({ _id: id }))[0];
+}
+
+export async function getOfferByCode(code: string): Promise<Offer | undefined> {
+  return (await readOffers({ code }))[0];
 }

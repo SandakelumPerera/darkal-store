@@ -38,19 +38,15 @@ export type SearchProduct = {
   path: string;
 };
 
-export type OfferItemRecord = { productId: ObjectId; quantity: number };
-export type OfferRecord = {
+export type Offer = {
   _id: ObjectId;
+  type: 'bundle';
   title: LocalizedText;
   description: LocalizedText;
   productImage: string;
   discountPercentage: number;
-  active: boolean;
-} & (
-  | { type: 'single'; items: [OfferItemRecord] }
-  | { type: 'bundle'; items: [OfferItemRecord, OfferItemRecord, ...OfferItemRecord[]] }
-);
-
-export type Offer = Omit<OfferRecord, 'items'> & {
-  items: { product: Product; quantity: number }[];
+  expiresAt: string | null;
+  originalPriceMinor: number;
+  reducedPriceMinor: number;
+  items: { product: Product; optionKey: string; quantity: number }[];
 };

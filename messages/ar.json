@@ -287,7 +287,15 @@
     "title": "عروض اليوم",
     "badge": "عرض اليوم",
     "bundleBadge": "عرض الباقة",
-    "limited": "عرض حصري لفترة محدودة",
+    "limited": "عرض لفترة محدودة",
+    "countdown": {
+      "title": "ينتهي العرض خلال...",
+      "ended": "انتهى العرض",
+      "days": "أيام",
+      "hours": "ساعة",
+      "minutes": "دقيقة",
+      "seconds": "ثانية"
+    },
     "originalPrice": "السعر الأصلي",
     "offerPrice": "سعر العرض",
     "discount": "-{percentage}",

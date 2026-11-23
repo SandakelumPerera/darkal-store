@@ -6,52 +6,101 @@ import { cn } from 'cn';
 import { Card, CardContent } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import type { Offer } from '@/data/types';
-import { calculateOfferPrice } from '@/utils/offer-pricing';
 import { formatPrice } from '@/utils/money';
+import OfferCountdown from './offer-countdown';
 
-export default function OfferCard({ offer, locale, details = false }: { offer: Offer; locale: string; details?: boolean }) {
+export default function OfferCard({
+  offer,
+  locale,
+  details = false,
+}: {
+  offer: Offer;
+  locale: string;
+  details?: boolean;
+}) {
   const t = useTranslations('Offers');
   const language = locale === 'ar' ? 'ar' : 'en';
-  const { originalPriceMinor, reducedPriceMinor } = calculateOfferPrice(offer.items, offer.discountPercentage);
-  const percentage = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(offer.discountPercentage / 100);
+  const { originalPriceMinor, reducedPriceMinor } = offer;
+  const percentage = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 2,
+  }).format(offer.discountPercentage / 100);
 
   return (
     <Card className="h-full gap-0 rounded-3xl bg-card py-0 shadow-lg ring-0">
       <CardContent className="grid h-full gap-0 p-0 md:grid-cols-[2fr_3fr]">
         <div className="relative min-h-64 overflow-hidden bg-muted sm:min-h-80 md:min-h-[390px]">
-          <Image src={offer.productImage} alt={offer.title[language]} fill sizes="(min-width: 1366px) 515px, (min-width: 768px) 40vw, 100vw" className="object-cover" />
+          <Image
+            src={offer.productImage}
+            alt={offer.title[language]}
+            fill
+            sizes="(min-width: 1366px) 515px, (min-width: 768px) 40vw, 100vw"
+            className="object-cover"
+          />
           <span className="absolute start-3 top-3 inline-flex items-center gap-2 rounded-full bg-brand px-3 py-2 text-xs font-bold text-white shadow-md">
-            <Tag aria-hidden="true" className="size-3.5" />{t(offer.type === 'bundle' ? 'bundleBadge' : 'badge')}
+            <Tag aria-hidden="true" className="size-3.5" />
+            {t(offer.type === 'bundle' ? 'bundleBadge' : 'badge')}
           </span>
         </div>
         <div className="flex flex-col items-start gap-5 p-6 sm:p-8">
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold leading-tight text-brand-readable sm:text-2xl">{offer.title[language]}</h2>
-            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{t('limited')}</p>
+            <h2 className="text-xl font-bold leading-tight text-brand-readable sm:text-2xl">
+              {offer.title[language]}
+            </h2>
+            {!offer.expiresAt ? (
+              <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                {t('limited')}
+              </p>
+            ) : (
+              <OfferCountdown targetDate={offer.expiresAt} />
+            )}
           </div>
-          <p className="text-sm font-medium leading-6 text-card-foreground">{offer.description[language]}</p>
+          <p className="text-sm font-medium leading-6 text-card-foreground">
+            {offer.description[language]}
+          </p>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="sr-only">{t('originalPrice')}</span>
-            <del className="text-sm text-muted-foreground">{formatPrice(originalPriceMinor, locale)}</del>
+            <del className="text-sm text-muted-foreground">
+              {formatPrice(originalPriceMinor, locale)}
+            </del>
             <span className="sr-only">{t('offerPrice')}</span>
-            <strong className="text-3xl font-bold text-brand-readable">{formatPrice(reducedPriceMinor, locale)}</strong>
-            <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand dark:bg-muted dark:text-brand-readable">{t('discount', { percentage })}</span>
+            <strong className="text-3xl font-bold text-brand-readable">
+              {formatPrice(reducedPriceMinor, locale)}
+            </strong>
+            <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand dark:bg-muted dark:text-brand-readable">
+              {t('discount', { percentage })}
+            </span>
           </div>
           {details ? (
             <div className="w-full border-t border-border pt-5">
               <h3 className="mb-3 font-semibold">{t('included')}</h3>
               <ul className="space-y-3">
-                {offer.items.map(({ product, quantity }) => (
-                  <li key={product._id} className="flex flex-wrap justify-between gap-2 text-sm">
-                    <Link href={`/${locale}/products/${product._id}`} className="text-brand-readable underline-offset-4 hover:underline">{product.name[language]}</Link>
-                    <span className="text-muted-foreground">{t('quantity', { count: quantity })}</span>
+                {offer.items.map(({ product, optionKey, quantity }) => (
+                  <li
+                    key={`${product._id}-${optionKey}`}
+                    className="flex flex-wrap justify-between gap-2 text-sm"
+                  >
+                    <Link
+                      href={`/${locale}/products/${product._id}`}
+                      className="text-brand-readable underline-offset-4 hover:underline"
+                    >
+                      {product.name[language]} ({optionKey})
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {t('quantity', { count: quantity })}
+                    </span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 text-sm text-muted-foreground">{t('demoNotice')}</p>
             </div>
           ) : (
-            <Link href={`/${locale}/offers/${offer._id}`} className={cn(buttonVariants(), 'h-auto min-h-11 whitespace-normal rounded-full bg-brand px-5 py-3 text-white shadow-md transition-colors duration-300 hover:bg-brand-hover hover:text-white')}>
+            <Link
+              href={`/${locale}/offers/${offer._id}`}
+              className={cn(
+                buttonVariants(),
+                'h-auto min-h-11 whitespace-normal rounded-full bg-brand px-5 py-3 text-white shadow-md transition-colors duration-300 hover:bg-brand-hover hover:text-white',
+              )}
+            >
               {t('cta')}
             </Link>
           )}
