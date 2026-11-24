@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import type { Offer } from '@/data/types';
 import { formatPrice } from '@/utils/money';
 import OfferCountdown from './offer-countdown';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 
 export default function OfferCard({
   offer,
@@ -71,6 +72,9 @@ export default function OfferCard({
               {t('discount', { percentage })}
             </span>
           </div>
+          <AddToCartButton selection={{ type: 'bundle', offerId: offer._id, quantity: 1 }}
+            details={{ name: offer.title, image: offer.productImage,
+              contents: offer.items.map(({ product, optionKey, quantity }) => ({ name: product.name, optionKey, quantity })) }} />
           {details ? (
             <div className="w-full border-t border-border pt-5">
               <h3 className="mb-3 font-semibold">{t('included')}</h3>

@@ -2,13 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { ChevronRight, Minus, Plus } from 'lucide-react';
 import { ProductGallery } from './product-gallery';
 import { Button } from '@/components/ui/button';
 import { formatPrice } from '@/utils/money';
 import type { StorefrontProduct } from '@/data/types';
 
 import { OptionPrice } from './option-price';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
+import { maxCartQuantity } from '@/lib/cart-validation';
 
 export function ProductDetails({ product, locale }: { product: StorefrontProduct; locale: string }) {
   const language = locale === 'ar' ? 'ar' : 'en';
@@ -61,11 +63,11 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
           <div className="flex items-center overflow-hidden rounded-full border bg-muted/30">
             <Button variant="ghost" size="icon" aria-label={ar ? 'تقليل الكمية' : 'Decrease quantity'} disabled={quantity === 1} onClick={() => setQuantity((value) => value - 1)}><Minus /></Button>
             <span className="min-w-12 text-center tabular-nums">{quantity}</span>
-            <Button variant="ghost" size="icon" aria-label={ar ? 'زيادة الكمية' : 'Increase quantity'} onClick={() => setQuantity((value) => value + 1)}><Plus /></Button>
+            <Button variant="ghost" size="icon" disabled={quantity >= maxCartQuantity} aria-label={ar ? 'زيادة الكمية' : 'Increase quantity'} onClick={() => setQuantity((value) => value + 1)}><Plus /></Button>
           </div>
-          <Button className="min-h-12 flex-1 rounded-full bg-brand px-8 text-white hover:bg-brand-hover" disabled title={ar ? 'الطلب عبر الإنترنت غير متاح بعد' : 'Online ordering is not available yet'}>
-            <ShoppingCart />{ar ? 'أضف إلى السلة' : 'Add to Cart'}
-          </Button>
+          <AddToCartButton disabled={!product.availability || !option}
+            selection={{ type: 'product', productId: product._id, optionKey: option?.[0] ?? '', quantity }}
+            details={{ name: product.name, image: product.image, category: product.category }} />
         </div>
       </div>
     </article>

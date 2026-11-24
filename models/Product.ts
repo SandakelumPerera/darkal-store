@@ -1,7 +1,15 @@
 import 'server-only';
 
-import { isStoredProductImagePath, maxProductImages } from '@/data/product-images';
-import mongoose, { Schema, type HydratedDocument, type InferSchemaType, type Model } from 'mongoose';
+import {
+  isStoredProductImagePath,
+  maxProductImages,
+} from '@/data/product-images';
+import mongoose, {
+  Schema,
+  type HydratedDocument,
+  type InferSchemaType,
+  type Model,
+} from 'mongoose';
 
 const localizedTextSchema = new Schema(
   {
@@ -27,11 +35,20 @@ const optionalLocalizedTextSchema = new Schema(
   { _id: false },
 );
 
-const optionDiscountSchema = new Schema({
-  percentage: { type: Number, required: true, min: 1, max: 99, validate: Number.isInteger },
-  isActive: { type: Boolean, required: true },
-  expiresAt: { type: Date, default: null },
-}, { _id: false });
+const optionDiscountSchema = new Schema(
+  {
+    percentage: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 99,
+      validate: Number.isInteger,
+    },
+    isActive: { type: Boolean, required: true },
+    expiresAt: { type: Date, default: null },
+  },
+  { _id: false },
+);
 
 const productSchema = new Schema(
   {
@@ -90,7 +107,11 @@ const productSchema = new Schema(
       },
     },
 
-    optionDiscounts: { type: Map, of: optionDiscountSchema, default: undefined },
+    optionDiscounts: {
+      type: Map,
+      of: optionDiscountSchema,
+      default: undefined,
+    },
 
     product_image_urls: {
       type: [String],
@@ -131,7 +152,11 @@ const productSchema = new Schema(
 
 productSchema.pre('validate', function () {
   for (const key of this.optionDiscounts?.keys() ?? []) {
-    if (!this.available_options?.has(key)) this.invalidate('optionDiscounts', 'Discount references an unknown option.');
+    if (!this.available_options?.has(key))
+      this.invalidate(
+        'optionDiscounts',
+        'Discount references an unknown option.',
+      );
   }
 });
 
@@ -141,7 +166,9 @@ export type ProductDocument = HydratedDocument<ProductFields>;
 // Next.js keeps the Mongoose model registry across development hot reloads.
 // If this module is reloaded after adding a schema path, the old compiled model
 // would otherwise keep strict-mode dropping that path from writes.
-const cachedProductModel = mongoose.models.Product as Model<ProductFields> | undefined;
+const cachedProductModel = mongoose.models.Product as
+  | Model<ProductFields>
+  | undefined;
 if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts')) {
   mongoose.deleteModel('Product');
 }

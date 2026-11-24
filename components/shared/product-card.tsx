@@ -1,6 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Heart, ShoppingCart, Package } from 'lucide-react';
+import { Heart, Package } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 
 import type { StorefrontProduct } from '@/data/types';
@@ -15,6 +18,7 @@ export default function ProductCard({
   locale: string;
 }) {
   const language = locale === 'ar' ? 'ar' : 'en';
+  const t = useTranslations('Cart');
   const prices = product.options.length
     ? product.options.map(([, price]) => price)
     : [product.priceMinor];
@@ -26,11 +30,9 @@ export default function ProductCard({
   const maximumPrice = Math.max(...prices);
 
   return (
-    <Link
-      href={`/${locale}/products/${product._id}`}
-      className="group block h-full rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
-    >
+    <div className="group h-full">
       <Card className="h-full gap-0 rounded-3xl border border-border/60 bg-card py-0 shadow-sm ring-0 transition-shadow duration-300 hover:shadow-md">
+        <Link href={`/${locale}/products/${product._id}`} className="block rounded-t-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <CardContent className="gap-0 p-2.5">
           <div className="relative aspect-square overflow-hidden bg-muted">
             {product.image ? (
@@ -59,7 +61,8 @@ export default function ProductCard({
             {product.name[language]}
           </h3>
         </CardContent>
-        <CardFooter className="mt-auto justify-between gap-2 border-t border-border/60 px-4 py-2.5">
+        </Link>
+        <CardFooter className="mt-auto flex-wrap justify-between gap-2 border-t border-border/60 px-4 py-2.5">
           <p className="flex flex-wrap items-baseline gap-1 text-sm font-bold text-brand-readable sm:text-base">
             {displayPrice ? (
               <OptionPrice card price={displayPrice} locale={locale} />
@@ -74,14 +77,14 @@ export default function ProductCard({
               </span>
             )}
           </p>
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand dark:bg-muted dark:text-brand-readable"
-          >
-            <ShoppingCart className="size-4" strokeWidth={1.5} />
-          </span>
+          {product.options.length === 1 && firstOption
+            ? <AddToCartButton disabled={!product.availability}
+                selection={{ type: 'product', productId: product._id, optionKey: firstOption[0], quantity: 1 }}
+                details={{ name: product.name, image: product.image, category: product.category }} />
+            : <Link href={`/${locale}/products/${product._id}`}
+                className={buttonVariants({ variant: 'outline', className: 'min-h-11 rounded-full' })}>{t('chooseOptions')}</Link>}
         </CardFooter>
       </Card>
-    </Link>
+    </div>
   );
 }

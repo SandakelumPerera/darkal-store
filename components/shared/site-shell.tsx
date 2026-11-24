@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Footer } from '@/components/shared/footer';
 import { Header } from '@/components/shared/header';
 import { AdminNavigationGuard } from '@/components/admin/admin-navigation-guard';
+import { CartProvider } from '@/components/cart/cart-provider';
+import { CartWidget } from '@/components/cart/cart-widget';
 
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -13,10 +15,11 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   if (isAdmin) return <AdminNavigationGuard><main className="min-h-screen">{children}</main></AdminNavigationGuard>;
 
   return (
-    <AdminNavigationGuard><div className="flex min-h-screen flex-col">
+    <AdminNavigationGuard><CartProvider><div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
-    </div></AdminNavigationGuard>
+      <CartWidget />
+    </div></CartProvider></AdminNavigationGuard>
   );
 }
