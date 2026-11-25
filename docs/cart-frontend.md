@@ -122,7 +122,10 @@ stay pinned outside that list. The Sheet shows only the server merchandise subto
 not delivery fees, code discounts, or grand totals; order-level discounts remain on the
 cart page. Unchanged-cart background checks leave the displayed subtotal in place
 and disable Checkout. New selections or invalid quotes show an unknown-value
-placeholder instead of an unrelated old amount. An empty hydrated cart shows zero.
+placeholder instead of an unrelated old amount. An empty hydrated cart hides the
+subtotal, checkout action, and purchase information notices. The Sheet footer keeps
+only Continue Shopping. The cart page uses its existing header shopping link, with
+no duplicate action in the shared empty state.
 Product cards display localized categories; bundles use a shared component category
 when all products have the same category, otherwise a localized bundle grouping.
 The smaller counter and image leave more horizontal room for the product name.

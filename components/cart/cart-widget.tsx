@@ -27,6 +27,7 @@ export function CartWidget() {
   const open = useCart((state) => state.open);
   const hydrated = useCart((state) => state.hydrated);
   const units = useCart((state) => cartUnitCount(state.items));
+  const hasItems = hydrated && units > 0;
   const { loading } = useCartQuote();
   const close = () => cartStore.getState().setOpen(false);
   return (
@@ -61,7 +62,9 @@ export function CartWidget() {
       >
         <SheetHeader className="relative shrink-0 border-b p-4 pe-16">
           <SheetTitle className="text-xl font-bold">{t('title')}</SheetTitle>
-          <SheetDescription className="sr-only">{t('description')}</SheetDescription>
+          <SheetDescription className="sr-only">
+            {t('description')}
+          </SheetDescription>
           <SheetClose
             render={
               <Button
@@ -75,21 +78,31 @@ export function CartWidget() {
             <X aria-hidden="true" />
           </SheetClose>
         </SheetHeader>
-        <CartContent onContinue={close} />
+        <CartContent />
         <SheetFooter className="shrink-0 gap-3 border-t bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <CartSheetSubtotal />
-          <CartNotices compact />
-          {loading ? <Button disabled aria-busy
-            className="min-h-12 rounded-full bg-brand text-white hover:bg-brand-hover">{t('viewCart')}</Button> : <Link
-            href="/cart"
-            onClick={close}
-            className={buttonVariants({
-              className:
-                'min-h-12 rounded-full bg-brand text-white hover:bg-brand-hover',
-            })}
-          >
-            {t('viewCart')}
-          </Link>}
+          {hasItems && <CartSheetSubtotal />}
+          {hasItems && <CartNotices compact />}
+          {hasItems &&
+            (loading ? (
+              <Button
+                disabled
+                aria-busy
+                className="min-h-12 rounded-full bg-brand text-white hover:bg-brand-hover"
+              >
+                {t('viewCart')}
+              </Button>
+            ) : (
+              <Link
+                href="/cart"
+                onClick={close}
+                className={buttonVariants({
+                  className:
+                    'min-h-12 rounded-full bg-brand text-white hover:bg-brand-hover',
+                })}
+              >
+                {t('viewCart')}
+              </Link>
+            ))}
           <Button
             type="button"
             variant="outline"

@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { cartLineKey } from '../lib/cart-store.ts';
 import { formatPrice } from '../utils/money.ts';
@@ -20,6 +21,7 @@ function load(name, exported, { state, quote }) {
   const t = (key) => key;
   t.has = () => true;
   const mocks = {
+    'lucide-react': { Package: 'svg' },
     'next-intl': { useTranslations: () => t, useLocale: () => 'en' },
     './use-cart': { useCart: (selector) => selector(state) },
     './cart-provider': { useCartQuote: () => quote },
@@ -102,17 +104,54 @@ test('subtotal row stays present during loading and errors without showing stale
   }
 });
 
-test('empty cart subtotal is zero while hydration still uses an unknown placeholder', () => {
+test('empty cart subtotal is hidden while hydration still uses an unknown placeholder', () => {
   const data = fixture();
   data.state.items = [];
   data.quote.quotation = null;
   let Subtotal = load('cart-sheet-subtotal', 'CartSheetSubtotal', data);
-  assert.ok(renderToStaticMarkup(Subtotal()).includes(formatPrice(0, 'en')));
+  assert.equal(renderToStaticMarkup(Subtotal()), '');
   data.state.hydrated = false;
   Subtotal = load('cart-sheet-subtotal', 'CartSheetSubtotal', data);
   assert.match(renderToStaticMarkup(Subtotal()), /—/);
 });
 
+test('empty cart content has no duplicate shopping action, totals, notices, or coupon controls', () => {
+  const data = fixture();
+  data.state.items = [];
+  // Even a previous quote must not expose amounts after the last item is removed.
+  const Content = load('cart-content', 'CartContent', data);
+  for (const full of [true, false]) {
+    const tree = Content({ full });
+    assert.equal(find(tree, 'h2').props.children, 'empty');
+    for (const type of ['Link', 'Button', 'CartSummary', 'CartNotices', 'CartDiscount', 'CartItem']) {
+      assert.equal(find(tree, type), undefined);
+    }
+  }
+});
+
+test('cart page provides exactly one shopping link outside the shared empty content', async () => {
+  const source = readFileSync(new URL('../app/[locale]/cart/page.tsx', import.meta.url), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS,
+  } });
+  const data = fixture();
+  data.state.items = [];
+  const Content = load('cart-content', 'CartContent', data);
+  const exports = {};
+  runInNewContext(outputText, {
+    exports,
+    require: (name) => ({
+      'next-intl/server': { setRequestLocale() {}, getTranslations: async () => (key) => key },
+      '@/components/cart/cart-content': { CartContent: (props) => Content(props) },
+      '@/components/ui/button': { buttonVariants: () => '' },
+      '@/utils/i18n/routing': { Link: ({ children }) => createElement('a', { href: '/products' }, children) },
+    }[name] ?? require(name)),
+  });
+  const tree = await exports.default({ params: Promise.resolve({ locale: 'en' }) });
+  const html = renderToStaticMarkup(tree);
+  assert.equal((html.match(/href="\/products"/g) ?? []).length, 1);
+  assert.equal((html.match(/>continue</g) ?? []).length, 1);
+});
 test('background validation retains the summary, coupon field and subtotal without a loading message', () => {
   const data = fixture();
   data.quote.loading = true;

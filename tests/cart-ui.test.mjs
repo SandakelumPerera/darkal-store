@@ -111,13 +111,13 @@ test('SSR add buttons remain disabled until browser hydration', () => {
   assert.match(render(createElement(AddToCartButton, { selection: item }), 'en'), /disabled/);
 });
 
-function widget(locale, hydrated = true, loading = false, valid = true) {
+function widget(locale, hydrated = true, loading = false, valid = true, items = [item, { type: 'bundle', offerId: 'b', quantity: 3 }]) {
   const source = readFileSync(new URL('../components/cart/cart-widget.tsx', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: {
     jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS,
   } });
   const events = [];
-  const state = { hydrated, open: false, items: [item, { type: 'bundle', offerId: 'b', quantity: 3 }] };
+  const state = { hydrated, open: false, items };
   const mocks = {
     '@/components/ui/button': { Button: 'Button', buttonVariants: () => 'button' },
     'next-intl': { useLocale: () => locale, useTranslations: () => (key, values) => key === 'open' ? `cart ${values.count}` : key },
@@ -167,6 +167,23 @@ test('floating badge and Sheet trigger remain hydration-safe', () => {
   assert.equal(trigger.props.render.props['aria-label'], 'cart 0');
 });
 
+for (const locale of ['en', 'ar']) {
+  for (const loading of [false, true]) {
+    test(`empty Sheet only offers Continue Shopping in ${locale}, loading=${loading}`, () => {
+      const { tree, events } = widget(locale, true, loading, true, []);
+      const footer = find(tree, 'SheetFooter');
+      assert.equal(find(footer, 'CartSheetSubtotal'), undefined);
+      assert.equal(find(footer, 'CartNotices'), undefined);
+      assert.equal(find(footer, 'Link'), undefined);
+      const actions = footer.props.children.filter((child) => child?.type === 'Button');
+      assert.equal(actions.length, 1);
+      assert.equal(actions[0].props.children, 'continue');
+      assert.notEqual(actions[0].props.disabled, true);
+      actions[0].props.onClick();
+      assert.deepEqual(events, [false]);
+    });
+  }
+}
 test('background validation disables only the Sheet Checkout action, not cart access or Continue Shopping', () => {
   const { tree, events } = widget('en', true, true);
   assert.equal(find(tree, 'Link'), undefined);

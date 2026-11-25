@@ -13,7 +13,8 @@ export function CartSheetSubtotal() {
   const items = useCart((state) => state.items);
   const hydrated = useCart((state) => state.hydrated);
   const { quotation, loading } = useCartQuote();
-  const subtotal = quotation?.merchandiseSubtotalFils ?? (hydrated && !items.length ? 0 : null);
+  if (hydrated && !items.length) return null;
+  const subtotal = quotation?.merchandiseSubtotalFils ?? null;
   return (
     <dl data-slot="cart-sheet-subtotal" className="text-base font-bold tabular-nums text-brand-readable" aria-live="polite">
       <div className="flex items-center justify-between gap-4">

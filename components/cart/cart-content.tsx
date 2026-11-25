@@ -2,8 +2,7 @@
 
 import { Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Link } from '@/utils/i18n/routing';
+import { Button } from '@/components/ui/button';
 import { cartLineKey } from '@/lib/cart-store';
 import { useCart } from './use-cart';
 import { useCartQuote } from './cart-provider';
@@ -13,13 +12,7 @@ import { CartDiscount } from './cart-discount';
 import { CartNotices } from './cart-notices';
 import { cartDiscountError } from '@/lib/cart-discount-feedback';
 
-export function CartContent({
-  full = false,
-  onContinue,
-}: {
-  full?: boolean;
-  onContinue?: () => void;
-}) {
+export function CartContent({ full = false }: { full?: boolean }) {
   const t = useTranslations('Cart');
   const items = useCart((state) => state.items);
   const hydrated = useCart((state) => state.hydrated);
@@ -36,34 +29,32 @@ export function CartContent({
       </p>
     );
   return (
-    <div className={full ? 'space-y-5' : 'flex min-h-0 flex-1 flex-col overflow-hidden'}>
+    <div
+      className={
+        full ? 'space-y-5' : 'flex min-h-0 flex-1 flex-col overflow-hidden'
+      }
+    >
       {notice && (
         <p role="alert" className="rounded-xl border p-4 text-sm">
           {t(notice === 'storage' ? 'storageNotice' : 'limitNotice')}
         </p>
       )}
       {!items.length ? (
-        <div className="space-y-5 py-10 text-center">
+        <div className="space-y-5 py-10 text-center flex flex-col h-full  justify-center align-middle">
           <Package
             aria-hidden="true"
             className="mx-auto size-12 text-muted-foreground"
           />
           <h2 className="text-xl font-semibold">{t('empty')}</h2>
           <p className="text-muted-foreground">{t('emptyDescription')}</p>
-          <Link
-            href="/products"
-            onClick={onContinue}
-            className={buttonVariants({
-              variant: 'outline',
-              className: 'min-h-11 rounded-full',
-            })}
-          >
-            {t('continue')}
-          </Link>
         </div>
       ) : (
         <>
-          {couponError && !full && <p role="alert" className="px-4 py-2 text-sm text-destructive">{message(couponError)}</p>}
+          {couponError && !full && (
+            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+              {message(couponError)}
+            </p>
+          )}
           {failure && !couponError && (
             <div
               role="alert"
@@ -96,8 +87,15 @@ export function CartContent({
             }
             aria-busy={loading}
           >
-            <ul aria-label={t('items')} data-slot="cart-items"
-              className={full ? 'min-w-0 space-y-4' : 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4'}>
+            <ul
+              aria-label={t('items')}
+              data-slot="cart-items"
+              className={
+                full
+                  ? 'min-w-0 space-y-4'
+                  : 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4'
+              }
+            >
               {items.map((item, index) => {
                 const key = cartLineKey(item);
                 return (
@@ -117,28 +115,30 @@ export function CartContent({
                 );
               })}
             </ul>
-            {full && <div className="space-y-5">
-              {full && <CartDiscount />}
-              {quotation && <CartSummary quotation={quotation} full={full} />}
-              <CartNotices />
-              {full && (
-                <div className="space-y-2">
-                  <Button
-                    disabled
-                    className="min-h-12 w-full rounded-full bg-brand text-white"
-                    aria-describedby="checkout-deferred"
-                  >
-                    {t('checkout')}
-                  </Button>
-                  <p
-                    id="checkout-deferred"
-                    className="text-sm text-muted-foreground"
-                  >
-                    {t('checkoutDeferred')}
-                  </p>
-                </div>
-              )}
-            </div>}
+            {full && (
+              <div className="space-y-5">
+                {full && <CartDiscount />}
+                {quotation && <CartSummary quotation={quotation} full={full} />}
+                <CartNotices />
+                {full && (
+                  <div className="space-y-2">
+                    <Button
+                      disabled
+                      className="min-h-12 w-full rounded-full bg-brand text-white"
+                      aria-describedby="checkout-deferred"
+                    >
+                      {t('checkout')}
+                    </Button>
+                    <p
+                      id="checkout-deferred"
+                      className="text-sm text-muted-foreground"
+                    >
+                      {t('checkoutDeferred')}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}
