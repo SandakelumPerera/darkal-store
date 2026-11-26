@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Boxes, LogOut, Package, Tag } from 'lucide-react';
+import { Boxes, LogOut, Package, Tag, Truck } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { AdminStatus, PendingLabel } from './admin-status';
 import { AdminLogin } from './admin-login';
 import { discountCodesPath } from './discount-codes/discount-code-api';
 import { offersPath } from './offers/offer-api';
+import { deliveryPath } from './delivery/delivery-api';
 import { AdminProductsProvider } from './products/admin-products-provider';
 
 export function AdminWorkspace({ children }: { children: React.ReactNode }) {
@@ -21,6 +22,7 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
   const auth = useTranslations('admin.auth');
   const discount = useTranslations('admin.discount.codes');
   const offers = useTranslations('admin.offers');
+  const delivery = useTranslations('admin.delivery');
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -111,6 +113,14 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
               render={<Link href={offersPath} aria-current={pathname === offersPath ? 'page' : undefined} />}
             >
               <Boxes /> {offers('offers')}
+            </Button>
+            <Button
+              variant={pathname.startsWith(deliveryPath) ? 'secondary' : 'ghost'}
+              nativeButton={false}
+              className="justify-start lg:w-full"
+              render={<Link href={deliveryPath} aria-current={pathname === deliveryPath ? 'page' : undefined} />}
+            >
+              <Truck /> {delivery('title')}
             </Button>
           </nav>
         </aside>

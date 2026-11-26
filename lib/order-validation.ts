@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/mobile';
+import { cartQuotationSchema, CartQuotationError } from '@/lib/cart-validation';
+import { deliverySelectionSchema } from '@/lib/delivery-validation';
+import { disposableEmailDomains, maxOrderNotesLength } from '@/data/order';
+
+const printable = (maximum: number, minimum = 1) => z.string().trim().min(minimum).max(maximum)
+  .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), 'invalidText');
+
+export const jordanMobileSchema = z.string().trim().max(32).transform((value, ctx) => {
+  const phone = parsePhoneNumberFromString(value, { defaultCountry: 'JO', extract: false });
+  if (!phone || phone.country !== 'JO' || !phone.isValid() || phone.getType() !== 'MOBILE') {
+    ctx.addIssue({ code: 'custom', message: 'mobileInvalid' });
+    return z.NEVER;
+  }
+  return phone.number;
+});
+
+export const orderCustomerSchema = z.strictObject({
+  firstName: printable(80),
+  lastName: printable(80),
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)).refine((email) => {
+    const domain = email.split('@')[1] ?? '';
+    return ![...disposableEmailDomains].some((blocked) => domain === blocked || domain.endsWith(`.${blocked}`));
+  }, 'disposableEmail'),
+  mobile: jordanMobileSchema,
+});
+
+export const orderAddressSchema = z.strictObject({
+  streetAddress: printable(300, 3),
+  building: printable(50),
+  apartment: printable(50, 0).optional(),
+  landmark: printable(500, 0).optional(),
+});
+export const orderNotesSchema = z.string().trim().max(maxOrderNotesLength)
+  .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalidText');
+
+export const guestOrderRequestSchema = cartQuotationSchema.safeExtend({
+  customer: orderCustomerSchema,
+  fulfillment: deliverySelectionSchema,
+  acknowledgment: z.string().min(1).max(1024),
+  deliveryAddress: orderAddressSchema.optional(),
+  notes: orderNotesSchema.default(''),
+}).superRefine((value, ctx) => {
+  if (value.fulfillment.method === 'DELIVERY' && !value.deliveryAddress) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'addressRequired' });
+  }
+  if (value.fulfillment.method === 'PICKUP' && value.deliveryAddress) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'addressNotAllowed' });
+  }
+});
+
+export const orderIdempotencyKeySchema = z.uuid();
+export type GuestOrderRequest = z.output<typeof guestOrderRequestSchema>;
+
+export function parseGuestOrder(input: unknown): GuestOrderRequest {
+  const parsed = guestOrderRequestSchema.safeParse(input);
+  if (parsed.success) return parsed.data;
+  throw new CartQuotationError('invalidRequest', 'Invalid order request.', [], 400,
+    parsed.error.issues.map((issue) => ({
+      code: 'invalidRequest', message: issue.message,
+      path: issue.path.map((part) => typeof part === 'number' ? part : String(part)),
+    })));
+}

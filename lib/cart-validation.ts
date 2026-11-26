@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { discountCodeText } from '@/lib/discount-code-validation';
+import { deliverySelectionSchema } from '@/lib/delivery-validation';
 
 export const maxCartBodyBytes = 32 * 1024;
 export const maxCartLines = 50;
@@ -19,9 +20,14 @@ export const cartQuotationSchema = z.strictObject({
     z.strictObject({ type: z.literal('bundle'), offerId: id, quantity }),
   ])).min(1).max(maxCartLines),
   discountCode: discountCodeText.optional(),
-}).superRefine(({ items }, ctx) => {
+  fulfillment: deliverySelectionSchema.optional(),
+  acknowledgment: z.string().min(1).max(1024).optional(),
+}).superRefine(({ items, fulfillment, acknowledgment }, ctx) => {
   if (items.reduce((total, item) => total + item.quantity, 0) > maxCartUnits) {
     ctx.addIssue({ code: 'custom', path: ['items'], message: 'Cart quantity exceeds the limit.' });
+  }
+  if (acknowledgment !== undefined && !fulfillment) {
+    ctx.addIssue({ code: 'custom', path: ['fulfillment'], message: 'Acknowledgment requires a fulfillment selection.' });
   }
 });
 

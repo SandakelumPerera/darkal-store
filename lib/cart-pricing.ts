@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { CartPricingData, CartQuotation, CartQuotationRequest } from '@/data/cart-quotation';
+import type { FulfilledCartQuotation } from '@/data/cart-fulfillment';
 import { CartQuotationError, parseCartQuotation } from '@/lib/cart-validation';
 import { evaluateCartDiscount } from '@/lib/cart-discount';
 import { priceCartLine, safeCartAmount } from '@/lib/cart-pricing-lines';
@@ -34,9 +35,18 @@ export function calculateCartQuotation(
 }
 
 // Checkout must call this again, never trust a prior quotation or a browser total.
-export async function quoteCart(input: unknown): Promise<CartQuotation> {
+export async function quoteCart(input: unknown): Promise<CartQuotation | FulfilledCartQuotation> {
   const request = parseCartQuotation(input);
+  // Keep signing configuration and delivery reads out of the legacy cart-only path.
+  const acknowledgment = request.fulfillment ? await import('@/lib/cart-quote-acknowledgment') : null;
+  const claims = request.acknowledgment && acknowledgment
+    ? acknowledgment.readQuoteAcknowledgment(request.acknowledgment) : null;
   const { loadCartPricingData } = await import('@/lib/cart-pricing-data');
   const data = await loadCartPricingData(request);
-  return calculateCartQuotation(request, data);
+  const quotation = calculateCartQuotation(request, data);
+  if (!request.fulfillment || !acknowledgment) return quotation;
+  const { addCartFulfillment } = await import('@/lib/cart-fulfillment');
+  const fulfilled = await addCartFulfillment(quotation, request.fulfillment);
+  if (claims) acknowledgment.assertQuoteAcknowledged(claims, fulfilled);
+  return { ...fulfilled, acknowledgment: acknowledgment.issueQuoteAcknowledgment(fulfilled) };
 }

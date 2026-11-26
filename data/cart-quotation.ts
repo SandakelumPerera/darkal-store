@@ -2,6 +2,7 @@ import type { BundleItem, BundlePricingProduct } from '@/data/bundle-offer';
 import type { DiscountCodeType } from '@/data/discount-code';
 import type { IOptionDiscount } from '@/utils/option-pricing';
 import type { LocalizedText } from '@/data/types';
+import type { DeliverySelection } from '@/data/delivery';
 
 export type CartPresentation = { name?: LocalizedText; image?: string; category?: LocalizedText };
 
@@ -10,6 +11,8 @@ export type BundleSelection = { type: 'bundle'; offerId: string; quantity: numbe
 export type CartQuotationRequest = {
   items: (ProductSelection | BundleSelection)[];
   discountCode?: string;
+  fulfillment?: DeliverySelection;
+  acknowledgment?: string;
 };
 
 // Explicit snapshots keep database documents out of calculation and response contracts.

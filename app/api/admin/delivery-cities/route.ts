@@ -1,0 +1,19 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createDeliveryCity, listDeliveryCities } from '@/lib/admin-delivery-data';
+import { deliveryAdminResponse, readDeliveryJson } from '@/lib/admin-delivery-http';
+import connectDB from '@/lib/mongodb';
+
+export function GET(request: NextRequest) {
+  return deliveryAdminResponse(request, async () => {
+    await connectDB();
+    return NextResponse.json({ cities: await listDeliveryCities() });
+  });
+}
+
+export function POST(request: NextRequest) {
+  return deliveryAdminResponse(request, async () => {
+    const input = await readDeliveryJson(request);
+    await connectDB();
+    return NextResponse.json({ city: await createDeliveryCity(input) }, { status: 201 });
+  });
+}

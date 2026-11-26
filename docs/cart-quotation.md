@@ -1,7 +1,9 @@
 # Server-side cart quotations
 
 `POST /api/cart/quote` is public, Node-only, and returns `Cache-Control: private, no-store`.
-All amounts are integer JOD fils. This phase includes no shipping, taxes, orders, or payment.
+All amounts are integer JOD fils. Cart-only quotes exclude delivery. Optional fulfillment
+quotes support delivery and pickup; see `docs/cart-delivery-quotation.md`.
+No taxes, orders, or payment are implemented here.
 
 ## Request
 
@@ -79,8 +81,9 @@ Every multiplication and sum must remain within JavaScript's safe integer range.
 
 No model/schema changes or new dependencies are required.
 
-Future checkout/order creation must call `await quoteCart(rawSelections)` again
-immediately before constructing its server-side order amounts. Never accept
+Future checkout/order creation must require fulfillment and a valid signed
+acknowledgment, then call `await quoteCart({ ...rawSelections, fulfillment, acknowledgment })`
+again immediately before constructing its server-side order amounts. Never accept
 browser totals or a previous quotation as proof of price. Quotes do not reserve
 stock or lock catalog prices; reads across collections are not a transactional
 snapshot. Checkout must separately address any required inventory reservation

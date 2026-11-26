@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from '@/components/ui/toast';
 import { getFormErrorMessages } from '@/utils/form-errors';
 
-export function useFormErrorNotification(namespace: 'product' | 'offers' | 'discount.codes') {
+export function useFormErrorNotification(namespace: 'product' | 'offers' | 'discount.codes' | 'delivery') {
   const t = useTranslations('admin');
 
   return (errors: unknown) => {
