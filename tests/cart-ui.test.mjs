@@ -211,5 +211,6 @@ test('English and Arabic cart messages cover the same labels and validation code
   assert.equal(read('en').viewCart, 'Checkout');
   const source = readFileSync(new URL('../components/cart/cart-content.tsx', import.meta.url), 'utf8');
   assert.match(source, /<Button\s+disabled/);
-  assert.doesNotMatch(source, /href=.*checkout/);
+  assert.match(source, /render={<Link href="\/checkout"/);
+  assert.match(source, /disabled={!quotation \|\| loading \|\| Boolean\(failure\)}/);
 });

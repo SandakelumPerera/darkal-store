@@ -75,7 +75,7 @@ test('coupon errors do not create a page-wide banner while item errors still do'
   data.quote.failure = { code: 'codeExpired', issues: [{ code: 'codeExpired', path: ['discountCode'] }] };
   let Content = load('cart-content', 'CartContent', data);
   let tree = Content({ full: true });
-  assert.equal(find(tree, 'Button').props['aria-describedby'], 'checkout-deferred');
+  assert.equal(find(tree, 'Button').props['aria-describedby'], 'checkout-delivery');
   assert.ok(find(tree, 'CartDiscount'));
   data.quote.failure = { code: 'offerExpired', issues: [{ code: 'offerExpired', path: ['items', 0] }] };
   Content = load('cart-content', 'CartContent', data);
@@ -160,7 +160,7 @@ test('background validation retains the summary, coupon field and subtotal witho
   const tree = Content({ full: true });
   assert.ok(find(tree, 'CartSummary'));
   assert.ok(find(tree, 'CartDiscount'));
-  assert.equal(find(tree, 'p').props.id, 'checkout-deferred');
+  assert.equal(find(tree, 'p').props.id, 'checkout-delivery');
   const Subtotal = load('cart-sheet-subtotal', 'CartSheetSubtotal', data);
   const html = renderToStaticMarkup(Subtotal());
   assert.ok(html.includes(formatPrice(4000, 'en')));

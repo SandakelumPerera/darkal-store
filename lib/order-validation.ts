@@ -35,20 +35,25 @@ export const orderAddressSchema = z.strictObject({
 export const orderNotesSchema = z.string().trim().max(maxOrderNotesLength)
   .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalidText');
 
-export const guestOrderRequestSchema = cartQuotationSchema.safeExtend({
+const orderDetailsFields = {
   customer: orderCustomerSchema,
   fulfillment: deliverySelectionSchema,
-  acknowledgment: z.string().min(1).max(1024),
   deliveryAddress: orderAddressSchema.optional(),
   notes: orderNotesSchema.default(''),
-}).superRefine((value, ctx) => {
+};
+const orderDetailsBase = z.strictObject(orderDetailsFields);
+function validateOrderDetails(value: z.output<typeof orderDetailsBase>, ctx: z.RefinementCtx) {
   if (value.fulfillment.method === 'DELIVERY' && !value.deliveryAddress) {
     ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'addressRequired' });
   }
   if (value.fulfillment.method === 'PICKUP' && value.deliveryAddress) {
     ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'addressNotAllowed' });
   }
-});
+}
+export const orderDetailsSchema = orderDetailsBase.superRefine(validateOrderDetails);
+export const guestOrderRequestSchema = cartQuotationSchema.safeExtend({
+  ...orderDetailsFields, acknowledgment: z.string().min(1).max(1024),
+}).superRefine(validateOrderDetails);
 
 export const orderIdempotencyKeySchema = z.uuid();
 export type GuestOrderRequest = z.output<typeof guestOrderRequestSchema>;

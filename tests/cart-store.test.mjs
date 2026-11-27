@@ -89,7 +89,7 @@ test('persistence stores selections, customer notes and one code, not metadata, 
   store.getState().addProduct(id(1), 'small', 3, { name: { en: 'Pepper', ar: 'فلفل' }, image: '/pepper.jpg' });
   store.getState().applyCode('save');
   const saved = JSON.parse(storage.data.get(cartStorageKey)).state;
-  assert.deepEqual(Object.keys(saved).sort(), ['discountCode', 'items', 'notes']);
+  assert.deepEqual(Object.keys(saved).sort(), ['discountCode', 'items', 'lineHistory', 'notes']);
   assert.deepEqual(Object.keys(saved.items[0]).sort(), ['optionKey', 'productId', 'quantity', 'type']);
   const restored = await ready(storage);
   assert.equal(restored.getState().items[0].quantity, 3);

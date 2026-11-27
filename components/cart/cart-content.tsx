@@ -3,6 +3,7 @@
 import { Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Link } from '@/utils/i18n/routing';
 import { cartLineKey } from '@/lib/cart-store';
 import { useCart } from './use-cart';
 import { useCartQuote } from './cart-provider';
@@ -123,17 +124,19 @@ export function CartContent({ full = false }: { full?: boolean }) {
                 {full && (
                   <div className="space-y-2">
                     <Button
-                      disabled
+                      disabled={!quotation || loading || Boolean(failure)}
+                      nativeButton={false}
+                      render={<Link href="/checkout" />}
                       className="min-h-12 w-full rounded-full bg-brand text-white"
-                      aria-describedby="checkout-deferred"
+                      aria-describedby="checkout-delivery"
                     >
                       {t('checkout')}
                     </Button>
                     <p
-                      id="checkout-deferred"
+                      id="checkout-delivery"
                       className="text-sm text-muted-foreground"
                     >
-                      {t('checkoutDeferred')}
+                      {t('checkoutDelivery')}
                     </p>
                   </div>
                 )}

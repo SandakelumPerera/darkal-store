@@ -64,3 +64,9 @@ export async function getGuestOrder(reference: string, guestSessionHash: string)
   if (!entry) throw new OrderApiError('orderNotFound', 'Order not found.', 404);
   return serializeGuestOrder(entry);
 }
+
+export async function getGuestSubmission(idempotencyKeyHash: string, guestSessionHash: string) {
+  const entry = await Order.findOne({ idempotencyKeyHash, guestSessionHash }).readConcern('majority');
+  if (!entry) throw new OrderApiError('orderNotFound', 'Order not found.', 404);
+  return serializeGuestOrder(entry);
+}

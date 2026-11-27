@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Boxes, LogOut, Package, Tag, Truck } from 'lucide-react';
+import { Boxes, ClipboardList, LogOut, Package, Tag, Truck } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { AdminLogin } from './admin-login';
 import { discountCodesPath } from './discount-codes/discount-code-api';
 import { offersPath } from './offers/offer-api';
 import { deliveryPath } from './delivery/delivery-api';
+import { ordersPath } from './orders/order-api';
 import { AdminProductsProvider } from './products/admin-products-provider';
 
 export function AdminWorkspace({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
   const discount = useTranslations('admin.discount.codes');
   const offers = useTranslations('admin.offers');
   const delivery = useTranslations('admin.delivery');
+  const orders = useTranslations('admin.orders');
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -90,6 +92,11 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
       <div className="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <aside>
           <nav aria-label={t('workspace')} className="flex flex-wrap gap-2 lg:sticky lg:top-6 lg:flex-col">
+            <Button variant={pathname.startsWith(ordersPath) ? 'secondary' : 'ghost'}
+              nativeButton={false} className="justify-start lg:w-full"
+              render={<Link href={ordersPath} aria-current={pathname === ordersPath ? 'page' : undefined} />}>
+              <ClipboardList /> {orders('title')}
+            </Button>
             <Button
               variant={pathname === '/admin' || pathname.startsWith('/admin/products') ? 'secondary' : 'ghost'}
               nativeButton={false}

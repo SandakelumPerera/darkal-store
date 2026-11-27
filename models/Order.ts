@@ -31,6 +31,7 @@ const orderSchema = new Schema({
 orderSchema.index({ guestSessionHash: 1, idempotencyKeyHash: 1 }, { unique: true });
 orderSchema.index({ orderStatus: 1, createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1, _id: -1 });
 
 orderSchema.pre('validate', function () {
   if (!this.isNew && this.isModified('snapshot')) this.invalidate('snapshot', 'Order snapshots are immutable.');

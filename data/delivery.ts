@@ -10,6 +10,7 @@ export type DeliveryCityValues = {
 
 export type AdminDeliveryCity = DeliveryCityValues & { _id: string };
 export type PublicDeliveryCity = Pick<DeliveryCityValues, 'identifier' | 'name' | 'feeFils'>;
+export type PublicDeliveryConfig = PublicDeliverySettings & { cities: PublicDeliveryCity[] };
 
 export type DeliverySettingsValues = {
   freeDeliveryEnabled: boolean;

@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { adminOrderFixture } from './helpers/admin-order-fixture.mjs';
+import { adminOrderActions, orderActionTarget } from '../data/admin-order.ts';
+import { orderStatuses } from '../data/order.ts';
+
+test('admin endpoints authorize before database lookup and protect mutations from cross-origin requests', async (t) => {
+  const f = await adminOrderFixture(t);
+  const order = await f.create();
+  for (const [method, reference, body] of [
+    ['GET'], ['GET', order.reference], ['PATCH', order.reference, { action: 'ACCEPT', revision: 0 }],
+  ]) {
+    const result = await f.admin(method, reference, body, { authenticated: false });
+    assert.equal(result.status, 401);
+    assert.equal(result.body.order, undefined);
+    assert.match(result.headers.get('cache-control'), /private, no-store/);
+  }
+  for (const headers of [{ origin: 'https://attacker.example' }, { 'sec-fetch-site': 'cross-site' }]) {
+    assert.equal((await f.admin('PATCH', order.reference, { action: 'ACCEPT', revision: 0 }, { headers })).status, 403);
+  }
+  assert.equal(f.updates.length, 0);
+});
+
+test('list is newest-first with minimal customer data; details preserve delivery/pickup snapshots and history', async (t) => {
+  const f = await adminOrderFixture(t);
+  const delivery = await f.create();
+  const pickup = await f.create('PICKUP');
+  f.orders.get(delivery.reference).createdAt = new Date('2026-11-25T10:00:00Z');
+  f.orders.get(pickup.reference).createdAt = new Date('2026-11-26T10:00:00Z');
+  f.product.available_options.small = 999999;
+  f.cities.get('amman').feeFils = 9999;
+  const list = await f.admin('GET');
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.orders.map((order) => order.reference), [pickup.reference, delivery.reference]);
+  assert.deepEqual(Object.keys(list.body.orders[0].customer).sort(), ['firstName', 'lastName']);
+  for (const saved of [delivery, pickup]) {
+    const details = await f.admin('GET', saved.reference);
+    assert.equal(details.status, 200);
+    assert.deepEqual(details.body.order.snapshot, saved.snapshot);
+    assert.equal(details.body.order.revision, 0);
+    assert.equal(details.body.order.statusHistory[0].actor, 'SYSTEM');
+    for (const privateKey of ['guestSessionHash', 'requestHash', 'idempotencyKeyHash']) {
+      assert.equal(details.body.order[privateKey], undefined);
+      assert.equal(list.body.orders[0][privateKey], undefined);
+    }
+  }
+  assert.equal((await f.admin('GET', 'bad-reference')).status, 404);
+  assert.equal((await f.admin('GET', 'CS-20260101-000000000000')).status, 404);
+});
+
+test('all allowed status transitions append history atomically without changing snapshot, payment or fulfillment', async (t) => {
+  const f = await adminOrderFixture(t);
+  for (const [status, action, target] of [
+    ['PENDING', 'ACCEPT', 'CONFIRMED'], ['PENDING', 'CANCEL', 'CANCELLED'],
+    ['CONFIRMED', 'CANCEL', 'CANCELLED'], ['CONFIRMED', 'COMPLETE', 'COMPLETED'],
+  ]) {
+    const saved = await f.create();
+    const record = f.orders.get(saved.reference);
+    record.orderStatus = status;
+    record.paymentStatus = action === 'CANCEL' ? 'PAID' : 'UNPAID';
+    const expectedPayment = record.paymentStatus;
+    const result = await f.admin('PATCH', saved.reference, { action, revision: 0 });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const updated = result.body.order;
+    assert.equal(updated.orderStatus, target);
+    assert.equal(updated.paymentStatus, expectedPayment);
+    assert.equal(updated.fulfillmentStatus, 'UNFULFILLED');
+    assert.equal(updated.revision, 1);
+    assert.deepEqual(updated.snapshot, saved.snapshot);
+    assert.equal(updated.statusHistory.length, 2);
+    assert.equal(updated.statusHistory[1].actor, 'ADMIN');
+    assert.equal(updated.statusHistory[1].orderStatus, target);
+    assert.equal(updated.statusHistory[1].paymentStatus, expectedPayment);
+    assert.equal((await f.admin('PATCH', saved.reference, { action, revision: 0 })).status, 409);
+    assert.equal(f.orders.get(saved.reference).statusHistory.length, 2);
+  }
+});
+
+test('invalid transitions and completed/cancelled orders reject every forbidden action', async (t) => {
+  const f = await adminOrderFixture(t);
+  const saved = await f.create();
+  for (const status of orderStatuses) for (const action of adminOrderActions) {
+    if (orderActionTarget(status, action)) continue;
+    f.orders.get(saved.reference).orderStatus = status;
+    const response = await f.admin('PATCH', saved.reference, { action, revision: 0 });
+    assert.equal(response.status, 409);
+    assert.equal(response.body.code, 'invalidTransition');
+  }
+  assert.equal(f.updates.length, 0);
+});
+
+test('concurrent accept/cancel and repeated completions allow exactly one write per revision', async (t) => {
+  const f = await adminOrderFixture(t);
+  for (const actions of [['ACCEPT', 'CANCEL'], ['COMPLETE', 'COMPLETE']]) {
+    const saved = await f.create();
+    const record = f.orders.get(saved.reference);
+    if (actions[0] === 'COMPLETE') record.orderStatus = 'CONFIRMED';
+    const results = await Promise.all(actions.map((action) => f.admin('PATCH', saved.reference, { action, revision: 0 })));
+    assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+    assert.equal(record.statusHistory.length, 2);
+    assert.equal(record.__v, 1);
+    assert.equal(record.paymentStatus, 'UNPAID');
+  }
+});
+
+test('strict validation rejects forged snapshot/payment fields, malformed and oversized mutation requests', async (t) => {
+  const f = await adminOrderFixture(t);
+  const saved = await f.create();
+  for (const body of [
+    { action: 'COMPLETE' }, { action: 'ACCEPT', revision: -1 }, { action: 'ACCEPT', revision: 0.1 },
+    { action: 'PAY', revision: 0 }, { action: 'ACCEPT', revision: 0, paymentStatus: 'PAID' },
+    { action: 'ACCEPT', revision: 0, snapshot: {} }, { action: 'ACCEPT', revision: '0' },
+  ]) assert.equal((await f.admin('PATCH', saved.reference, body)).status, 400);
+  assert.equal((await f.admin('PATCH', saved.reference, {}, { raw: '{' })).status, 400);
+  assert.equal((await f.admin('PATCH', saved.reference, {}, { raw: 'x'.repeat(1025) })).status, 413);
+  assert.equal((await f.admin('PATCH', saved.reference, {}, { headers: { 'content-type': 'text/plain' } })).status, 415);
+  assert.equal((await f.admin('PATCH', saved.reference, { action: 'ACCEPT', revision: 5 })).body.code, 'conflict');
+  assert.equal(f.updates.length, 0);
+});

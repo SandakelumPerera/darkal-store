@@ -1,0 +1,22 @@
+import type { AdminOrder, AdminOrderAction, AdminOrderRow } from '@/data/admin-order';
+import { AdminRequestError, adminRequest } from '../admin-api';
+
+export const ordersPath = '/admin/orders';
+const api = '/api/admin/orders';
+export async function listOrders(signal: AbortSignal) {
+  return (await adminRequest<{ orders: AdminOrderRow[] }>(api, { signal, cache: 'no-store' })).orders;
+}
+export async function getOrder(reference: string, signal: AbortSignal) {
+  return (await adminRequest<{ order: AdminOrder }>(`${api}/${encodeURIComponent(reference)}`, {
+    signal, cache: 'no-store',
+  })).order;
+}
+export async function updateOrder(reference: string, action: AdminOrderAction, revision: number) {
+  return (await adminRequest<{ order: AdminOrder }>(`${api}/${encodeURIComponent(reference)}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, revision }), cache: 'no-store',
+  })).order;
+}
+export function orderErrorCode(error: unknown, fallback = 'loadFailed') {
+  return error instanceof AdminRequestError && error.code ? error.code : fallback;
+}

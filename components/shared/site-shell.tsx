@@ -11,6 +11,7 @@ import { CartWidget } from '@/components/cart/cart-widget';
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = /^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname);
+  const isCheckout = /^\/(?:en|ar)\/(?:checkout|orders)(?:\/|$)/.test(pathname);
 
   if (isAdmin) return <AdminNavigationGuard><main className="min-h-screen">{children}</main></AdminNavigationGuard>;
 
@@ -19,7 +20,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
-      <CartWidget />
+      {!isCheckout && <CartWidget />}
     </div></CartProvider></AdminNavigationGuard>
   );
 }
