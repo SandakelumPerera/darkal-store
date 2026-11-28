@@ -39,7 +39,24 @@ test('identical products merge while different options and bundle selections rem
   assert.equal(store.getState().items.length, 3);
   assert.deepEqual(store.getState().items.map((item) => item.quantity), [5, 1, 3]);
   assert.equal(cartUnitCount(store.getState().items), 9);
-  assert.equal(store.getState().open, true);
+  assert.equal(store.getState().open, false);
+});
+
+test('adding products and bundles preserves explicit cart visibility even when limits are reached', async () => {
+  const store = await ready();
+  const cart = store.getState();
+  for (const open of [false, true]) {
+    cart.clear();
+    cart.setOpen(open);
+    cart.addProduct(id(1), 'small');
+    cart.addProduct(id(1), 'small');
+    assert.equal(store.getState().items[0].quantity, 2);
+    cart.addBundle(id(2));
+    assert.equal(cart.addProduct(id(1), 'small', 0), false);
+    cart.setQuantity(cartLineKey(store.getState().items[0]), 100);
+    assert.equal(cart.addProduct(id(1), 'small'), false);
+    assert.equal(store.getState().open, open);
+  }
 });
 
 test('quantity actions, removing indivisible bundles, discount replacement/removal and clearing work', async () => {

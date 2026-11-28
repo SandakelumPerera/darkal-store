@@ -100,11 +100,18 @@
       "invalidRequest": "Please check your details and cart."
     }
   },
+  "Contact": {
+    "title": "Contact us",
+    "comingSoon": "Coming soon."
+  },
   "Cart": {
     "title": "Your shopping cart",
     "description": "Review your items before continuing.",
     "add": "Add to cart",
     "chooseOptions": "Choose options",
+    "availableOptions": "Available options",
+    "clickToAdd": "Click to add",
+    "addOptionToCart": "Add {option} to cart",
     "open": "Open cart, {count} units",
     "close": "Close cart",
     "items": "Cart items",

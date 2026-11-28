@@ -100,11 +100,18 @@
       "invalidRequest": "يرجى مراجعة بياناتك وسلتك."
     }
   },
+  "Contact": {
+    "title": "اتصل بنا",
+    "comingSoon": "قريباً."
+  },
   "Cart": {
     "title": "سلة التسوق",
     "description": "راجع منتجاتك قبل المتابعة.",
     "add": "أضف إلى السلة",
     "chooseOptions": "اختر الخيارات",
+    "availableOptions": "الخيارات المتاحة",
+    "clickToAdd": "اضغط للإضافة",
+    "addOptionToCart": "أضف {option} إلى السلة",
     "open": "فتح السلة، {count} وحدة",
     "close": "إغلاق السلة",
     "items": "محتويات السلة",

@@ -1,9 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Package } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { AddToCartButton } from '@/components/cart/add-to-cart-button';
-import { buttonVariants } from '@/components/ui/button';
+import { ProductCardCart } from '@/components/products/product-card-cart';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 
 import type { StorefrontProduct } from '@/data/types';
@@ -18,7 +16,6 @@ export default function ProductCard({
   locale: string;
 }) {
   const language = locale === 'ar' ? 'ar' : 'en';
-  const t = useTranslations('Cart');
   const prices = product.options.length
     ? product.options.map(([, price]) => price)
     : [product.priceMinor];
@@ -77,12 +74,7 @@ export default function ProductCard({
               </span>
             )}
           </p>
-          {product.options.length === 1 && firstOption
-            ? <AddToCartButton disabled={!product.availability}
-                selection={{ type: 'product', productId: product._id, optionKey: firstOption[0], quantity: 1 }}
-                details={{ name: product.name, image: product.image, category: product.category }} />
-            : <Link href={`/${locale}/products/${product._id}`}
-                className={buttonVariants({ variant: 'outline', className: 'min-h-11 rounded-full' })}>{t('chooseOptions')}</Link>}
+          <ProductCardCart product={product} locale={locale} />
         </CardFooter>
       </Card>
     </div>

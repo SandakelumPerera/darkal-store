@@ -83,3 +83,27 @@ export function OptionPrice({
     <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-readable">{t('badge', { percentage: price.discountPercentage })}</span>
   </span>;
 }
+
+export function OptionMenuPrice({ optionKey, price, locale }: {
+  optionKey: string;
+  price: Price;
+  locale: string;
+}) {
+  const expired = useDiscountExpired(price);
+  const discounted = price.hasDiscount && !expired;
+
+  return <>
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+      <span className="break-words text-[13px] font-medium leading-5">{optionKey}</span>
+      {discounted && (
+        <span dir="ltr" className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+          -{price.discountPercentage}%
+        </span>
+      )}
+    </span>
+    <span className="ms-auto flex shrink-0 flex-col items-end text-[13px] leading-4 tabular-nums">
+      <strong className="font-semibold">{formatPrice(discounted ? price.finalPrice : price.originalPrice, locale)}</strong>
+      {discounted && <del className="text-[11px] font-normal text-muted-foreground">{formatPrice(price.originalPrice, locale)}</del>}
+    </span>
+  </>;
+}

@@ -66,15 +66,14 @@ export function createCartStore(storage?: StateStorage) {
     }
     function add(item: CartSelection, details?: CartDetails) {
       if (!get().hydrated) return false;
-      if (!validSelections([item]).success) { set({ notice: 'limit', open: true }); return false; }
+      if (!validSelections([item]).success) { set({ notice: 'limit' }); return false; }
       const key = cartLineKey(item);
       const previous = get().items.find((entry) => cartLineKey(entry) === key);
       const selection = { ...item, quantity: item.quantity + (previous?.quantity ?? 0) };
       const items = previous ? get().items.map((entry) => cartLineKey(entry) === key ? selection : entry)
         : [...get().items, selection];
-      if (!commit(items)) { set({ open: true }); return false; }
+      if (!commit(items)) return false;
       if (details) set({ details: { ...get().details, [key]: details } });
-      set({ open: true });
       return true;
     }
     function change(key: string, delta: number) {
