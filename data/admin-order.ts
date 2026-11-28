@@ -28,10 +28,12 @@ export type AdminOrder = AdminOrderRow & {
     actor: 'SYSTEM' | 'ADMIN';
   }[];
 };
-export const adminOrderActions = ['ACCEPT', 'CANCEL', 'COMPLETE'] as const;
+export const adminOrderActions = ['ACCEPT', 'OUT_FOR_DELIVERY', 'CANCEL', 'COMPLETE'] as const;
 export type AdminOrderAction = typeof adminOrderActions[number];
 
-export function orderActionTarget(status: OrderStatus, action: AdminOrderAction): OrderStatus | null {
+export function orderActionTarget(status: OrderStatus, action: AdminOrderAction, fulfillment: FulfillmentStatus = 'UNFULFILLED'): OrderStatus | null {
+  if (action === 'OUT_FOR_DELIVERY' && status === 'CONFIRMED'
+    && fulfillment !== 'OUT_FOR_DELIVERY' && fulfillment !== 'FULFILLED') return 'CONFIRMED';
   if (action === 'ACCEPT' && status === 'PENDING') return 'CONFIRMED';
   if (action === 'CANCEL' && (status === 'PENDING' || status === 'CONFIRMED')) return 'CANCELLED';
   if (action === 'COMPLETE' && status === 'CONFIRMED') return 'COMPLETED';

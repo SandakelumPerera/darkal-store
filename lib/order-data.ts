@@ -4,6 +4,7 @@ import Order, { type OrderDocument } from '@/models/Order';
 import type { OrderSnapshot } from '@/lib/order-snapshot-validation';
 import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { OrderApiError } from '@/lib/order-errors';
+import type { OrderEmailLocale } from '@/lib/email/order-locale';
 
 export type OrderIdentity = { guestSessionHash: string; idempotencyKeyHash: string; requestHash: string };
 
@@ -31,14 +32,14 @@ export async function findIdempotentOrder(identity: OrderIdentity) {
   return entry ? replayOrder(entry, identity) : null;
 }
 
-export async function insertGuestOrder(identity: OrderIdentity, snapshot: OrderSnapshot) {
+export async function insertGuestOrder(identity: OrderIdentity, snapshot: OrderSnapshot, customerLocale: OrderEmailLocale = 'en') {
   await Order.init(); // Await the unique indexes before accepting public writes.
   for (let attempt = 0; attempt < 5; attempt++) {
     const now = new Date();
     const reference = `CS-${now.toISOString().slice(0, 10).replaceAll('-', '')}-${randomBytes(6).toString('hex').toUpperCase()}`;
     try {
       const entry = await new Order({
-        ...identity, reference, snapshot,
+        ...identity, reference, snapshot, customerLocale,
         statusHistory: [{
           orderStatus: 'PENDING', paymentStatus: 'UNPAID', fulfillmentStatus: 'UNFULFILLED', at: now, actor: 'SYSTEM',
         }],

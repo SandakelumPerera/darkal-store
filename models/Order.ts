@@ -16,6 +16,7 @@ const orderSchema = new Schema({
   guestSessionHash: { type: String, required: true, immutable: true, select: false },
   idempotencyKeyHash: { type: String, required: true, immutable: true, select: false },
   requestHash: { type: String, required: true, immutable: true, select: false },
+  customerLocale: { type: String, enum: ['en', 'ar'], default: 'en', immutable: true },
   snapshot: {
     type: Schema.Types.Mixed, required: true, immutable: true,
     validate: (value: unknown) => orderSnapshotSchema.safeParse(value).success,
@@ -37,7 +38,7 @@ orderSchema.pre('validate', function () {
   if (!this.isNew && this.isModified('snapshot')) this.invalidate('snapshot', 'Order snapshots are immutable.');
   if (!this.statusHistory.length) this.invalidate('statusHistory', 'Initial status history is required.');
 });
-const immutablePaths = ['snapshot', 'reference', 'guestSessionHash', 'idempotencyKeyHash', 'requestHash', 'currency', 'paymentMethod'];
+const immutablePaths = ['snapshot', 'reference', 'guestSessionHash', 'idempotencyKeyHash', 'requestHash', 'currency', 'paymentMethod', 'customerLocale'];
 orderSchema.pre(['replaceOne', 'findOneAndReplace'], function () {
   throw new Error('Order replacement is prohibited.');
 });

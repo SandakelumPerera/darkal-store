@@ -3,6 +3,8 @@ import Order, { type OrderDocument } from '@/models/Order';
 import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { AdminOrderError, adminOrderMutationSchema } from '@/lib/admin-order-validation';
 import { orderActionTarget, type AdminOrder, type AdminOrderRow } from '@/data/admin-order';
+import { BrevoEmailError, sendBrevoEmail } from '@/lib/email/brevo';
+import { orderStatusEmail } from '@/lib/email/order-templates';
 
 function serializeRow(entry: OrderDocument): AdminOrderRow {
   const snapshot = entry.snapshot as AdminOrder['snapshot'];
@@ -48,19 +50,31 @@ export async function transitionAdminOrder(reference: string, input: unknown) {
   const { action, revision } = parsed.data;
   const current = await findOrder(reference);
   if ((current.__v ?? 0) !== revision) throw new AdminOrderError('conflict', 409);
-  const target = orderActionTarget(current.orderStatus, action);
+  const target = orderActionTarget(current.orderStatus, action, current.fulfillmentStatus);
   if (!target) throw new AdminOrderError('invalidTransition', 409);
+  const fulfillmentStatus = action === 'OUT_FOR_DELIVERY' ? 'OUT_FOR_DELIVERY' : current.fulfillmentStatus;
   const updated = await Order.findOneAndUpdate({
     _id: current._id, __v: revision, orderStatus: current.orderStatus,
     paymentStatus: current.paymentStatus, fulfillmentStatus: current.fulfillmentStatus,
   }, {
-    $set: { orderStatus: target },
+    $set: { orderStatus: target, ...(action === 'OUT_FOR_DELIVERY' ? { fulfillmentStatus } : {}) },
     $inc: { __v: 1 },
     $push: { statusHistory: {
       orderStatus: target, paymentStatus: current.paymentStatus,
-      fulfillmentStatus: current.fulfillmentStatus, at: new Date(), actor: 'ADMIN',
+      fulfillmentStatus, at: new Date(), actor: 'ADMIN',
     } },
   }, { returnDocument: 'after', runValidators: true, writeConcern: { w: 'majority' } });
   if (!updated) throw new AdminOrderError('conflict', 409);
-  return serializeOrder(updated);
+  const order = serializeOrder(updated);
+  try {
+    await sendBrevoEmail({
+      to: order.snapshot.customer.email,
+      ...orderStatusEmail(order, action === 'ACCEPT' ? 'CONFIRMED' : action === 'COMPLETE' ? 'COMPLETED'
+        : action === 'CANCEL' ? 'CANCELLED' : 'OUT_FOR_DELIVERY',
+        updated.customerLocale === 'ar' ? 'ar' : 'en'),
+    });
+  } catch (error) {
+    console.error('Order status email failed.', error instanceof BrevoEmailError ? error.code : 'emailBuildFailed');
+  }
+  return order;
 }

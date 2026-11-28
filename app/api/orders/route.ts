@@ -6,6 +6,7 @@ import { createGuestOrder } from '@/lib/order-service';
 import { orderIdempotencyKeySchema } from '@/lib/order-validation';
 import { OrderApiError } from '@/lib/order-errors';
 import { assertGuestWriteOrigin, orderResponse, orderResponseHeaders } from '@/lib/order-http';
+import { orderEmailLocale } from '@/lib/email/order-locale';
 
 export function POST(request: NextRequest) {
   return orderResponse(async () => {
@@ -17,7 +18,7 @@ export function POST(request: NextRequest) {
     await limitGuestSubmission(request, session.id);
     const key = orderIdempotencyKeySchema.safeParse(request.headers.get('idempotency-key'));
     if (!key.success) throw new OrderApiError('idempotencyKeyInvalid', 'A UUID Idempotency-Key header is required.', 400);
-    const result = await createGuestOrder(await readCartQuotationJson(request), session.id, key.data.toLowerCase());
+    const result = await createGuestOrder(await readCartQuotationJson(request), session.id, key.data.toLowerCase(), orderEmailLocale(request.headers));
     return NextResponse.json(result, { status: result.replayed ? 200 : 201, headers: orderResponseHeaders });
   });
 }

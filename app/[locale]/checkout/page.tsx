@@ -27,6 +27,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
 }
 async function CheckoutConfiguration() {
   await connection();
-  try { return <CheckoutContent config={await getPublicDeliveryConfig()} />; }
+  let config;
+  try { config = await getPublicDeliveryConfig(); }
   catch { return <CheckoutUnavailable />; }
+  return <CheckoutContent config={config} />;
 }

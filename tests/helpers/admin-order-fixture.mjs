@@ -25,7 +25,8 @@ export async function adminOrderFixture(t) {
     assert.equal(options.returnDocument, 'after');
     assert.equal(options.writeConcern.w, 'majority');
     assert.equal(options.upsert, undefined);
-    assert.deepEqual(Object.keys(update.$set).sort(), ['orderStatus', 'updatedAt']);
+    assert.deepEqual(Object.keys(update.$set).sort(),
+      ('fulfillmentStatus' in update.$set ? ['fulfillmentStatus', 'orderStatus', 'updatedAt'] : ['orderStatus', 'updatedAt']));
     assert.deepEqual(update.$inc, { __v: 1 });
     const record = [...state.orders.values()].find((value) => value._id === filter._id.toString());
     if (!record || !['__v', 'orderStatus', 'paymentStatus', 'fulfillmentStatus']

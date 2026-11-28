@@ -8,11 +8,21 @@ import { cartDeliveryFixture, deliveryRequest } from './cart-delivery-fixture.mj
 
 export async function guestOrderFixture(t) {
   const state = cartDeliveryFixture(t);
-  const previous = Object.fromEntries(['GUEST_CHECKOUT_SECRET', 'APP_ORIGIN', 'ORDER_TRUSTED_IP_HEADER']
+  const previous = Object.fromEntries(['GUEST_CHECKOUT_SECRET', 'APP_ORIGIN', 'ORDER_TRUSTED_IP_HEADER',
+    'BREVO_API_KEY', 'BREVO_SENDER_EMAIL', 'BREVO_SENDER_NAME']
     .map((key) => [key, process.env[key]]));
   process.env.GUEST_CHECKOUT_SECRET = 'test-only-dedicated-guest-checkout-secret-32-bytes';
   process.env.APP_ORIGIN = 'http://localhost';
   delete process.env.ORDER_TRUSTED_IP_HEADER;
+  process.env.BREVO_API_KEY = 'test-only-brevo-key';
+  process.env.BREVO_SENDER_EMAIL = 'store@example.com';
+  process.env.BREVO_SENDER_NAME = 'Store';
+  state.emails = [];
+  state.emailFetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+    state.emails.push(JSON.parse(options.body));
+    return new Response(null, { status: 201 });
+  });
   t.after(() => {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key];

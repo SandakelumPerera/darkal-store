@@ -20,6 +20,30 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Contact email
+
+The Contact page sends email through Brevo only. Set these server environment variables in `.env.local` or your hosting environment:
+
+- `BREVO_API_KEY`: Brevo API key.
+- `BREVO_SENDER_EMAIL`: sender email verified in Brevo.
+- `BREVO_SENDER_NAME`: sender display name.
+- `CONTACT_RECIPIENT_EMAIL`: inbox receiving contact messages.
+- `APP_ORIGIN`: public site origin, including the scheme (for example, `https://example.com`).
+
+Contact rate limiting uses the existing MongoDB connection (`MONGODB_URI`) and `GUEST_CHECKOUT_SECRET` (at least 32 bytes). It allows 20 attempts per network and 5 valid submissions per sender email per hour. `ORDER_TRUSTED_IP_HEADER` can identify the visitor network only when your ingress overwrites that header with a single valid IP. Without it, the network budget is shared by all visitors. Brevo requests time out after five seconds; failed contact sends retain the form draft.
+
+## Order email
+
+Order placement and admin status updates use the same Brevo sender configuration. `APP_ORIGIN` is required for absolute confirmation links. Checkout sends an allowlisted `x-locale` header (`en` or `ar`), with `Accept-Language` fallback; the order stores this preference separately from its immutable snapshot. Legacy orders default to English. Confirmation links require the original guest browser session and contain no access tokens.
+
+Only newly inserted orders send a placement email; idempotent replays and unsuccessful/conflicting admin updates do not send. ACCEPT, OUT_FOR_DELIVERY, COMPLETE, and CANCEL send the corresponding localized status message after the atomic revision update. OUT_FOR_DELIVERY changes fulfillment status without changing order/payment status. Email errors are logged without customer details or provider response bodies and never roll back or fail a saved order. Sending is awaited with the existing five-second timeout; delivery is best effort, with no automatic resend or durable email queue.
+
+## Help Centre details
+
+The Help Centre reads sample phone, WhatsApp, email, bilingual address, and opening hours from the server-side `getContactDetails()` loader in `data/contact.ts`. The same data is exposed by `GET /api/contact-information`. Replace this loader with persisted settings when adding the admin interface. These values are dummy data and must be replaced before publishing.
+
+Set `NEXT_PUBLIC_STORE_MAP_EMBED_URL` to a Google Maps embed URL and `NEXT_PUBLIC_STORE_MAP_DIRECTIONS_URL` to the matching directions link. The backend defaults preserve the current preview map location. Configure the actual store location before publishing. Restart/rebuild after changing public environment variables.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

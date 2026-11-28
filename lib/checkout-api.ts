@@ -37,9 +37,9 @@ export async function fetchCheckoutQuote(request: CartQuotationRequest, signal: 
 export async function initializeCheckoutSession() {
   await checkoutRequest('/api/checkout/session', { method: 'POST' });
 }
-export async function placeGuestOrder(input: GuestOrderRequest, key: string): Promise<GuestOrder> {
+export async function placeGuestOrder(input: GuestOrderRequest, key: string, locale: 'en' | 'ar' = 'en'): Promise<GuestOrder> {
   const body = await checkoutRequest('/api/orders', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(input),
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key, 'x-locale': locale }, body: JSON.stringify(input),
   });
   return guestOrderSchema.parse(body.order);
 }

@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState, type FormEventHandler } from 'rea
 import { useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useStore } from 'zustand';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { PublicDeliveryConfig } from '@/data/delivery';
 import { cartStore } from '@/lib/cart-store';
 import { cartRequestKey } from '@/lib/cart-quote-controller';
 import { checkoutDefaults, checkoutFormSchema, type CheckoutFormValues } from '@/lib/checkout-validation';
-import { CheckoutRequestError } from '@/lib/checkout-api';
+import { CheckoutRequestError, placeGuestOrder } from '@/lib/checkout-api';
 import { createCheckoutSubmission } from '@/lib/checkout-submission';
 import { toast } from '@/components/ui/toast';
 import { useCart } from '@/components/cart/use-cart';
@@ -19,6 +19,7 @@ import type { FulfilledCartQuotation } from '@/data/cart-fulfillment';
 import type { CartQuotationRequest } from '@/data/cart-quotation';
 
 export function useCheckout(config: PublicDeliveryConfig) {
+  const locale = useLocale();
   const t = useTranslations('Checkout');
   const cartMessages = useTranslations('Cart');
   const router = useRouter();
@@ -34,7 +35,10 @@ export function useCheckout(config: PublicDeliveryConfig) {
       fulfillment: method === 'PICKUP' ? { method } : { method, cityIdentifier } } : null,
   [items, discountCode, method, cityIdentifier, config]);
   const quote = useCheckoutQuote(request, hydrated);
-  const [submission] = useState(() => createCheckoutSubmission({ storage: () => sessionStorage }));
+  const [submission] = useState(() => createCheckoutSubmission({
+    storage: () => sessionStorage,
+    place: (input, key) => placeGuestOrder(input, key, locale === 'ar' ? 'ar' : 'en'),
+  }));
   const progress = useStore(submission.state);
   const submitLock = useRef(false);
   const submittedRequest = useRef<CartQuotationRequest | null>(null);

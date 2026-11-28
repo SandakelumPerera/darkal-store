@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { createElement as h, useMemo } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider, useLocale, useTranslations } from 'next-intl';
-import { orderActionTarget } from '../data/admin-order.ts';
+import { adminOrderActions, orderActionTarget } from '../data/admin-order.ts';
 import { formatPrice } from '../utils/money.ts';
 import './register-react-modules.mjs';
 
@@ -128,7 +128,7 @@ test('order actions lock repeated clicks, disable pending buttons, confirm cance
   const t = (key) => key; t.has = () => true;
   const Actions = load('order-actions', 'OrderActions', {
     react: { useRef: () => ({ current: false }), useState: (initial) => [initial === false ? busy : 'CANCEL', () => {}] },
-    'next-intl': { useTranslations: () => t }, '@/data/admin-order': { adminOrderActions: ['ACCEPT', 'CANCEL', 'COMPLETE'], orderActionTarget },
+    'next-intl': { useTranslations: () => t }, '@/data/admin-order': { adminOrderActions, orderActionTarget },
     '@/components/ui/button': { Button: 'Button' }, '@/components/ui/toast': { toast: { add: (value) => notifications.push(value) } },
     '@/components/ui/alert-dialog': new Proxy({}, { get: (_, key) => key }), '../admin-status': { PendingLabel: 'PendingLabel' },
     './order-api': { updateOrder: async () => { calls++; if (fail) throw new Error('conflict'); return new Promise((done) => { resolve = done; }); },

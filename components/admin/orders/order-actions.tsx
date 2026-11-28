@@ -20,7 +20,7 @@ export function OrderActions({ order, onUpdate, onConflict }: {
   const [target, setTarget] = useState<AdminOrderAction | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const available = adminOrderActions.filter((action) => orderActionTarget(order.orderStatus, action));
+  const available = adminOrderActions.filter((action) => orderActionTarget(order.orderStatus, action, order.fulfillmentStatus));
   async function perform(action: AdminOrderAction) {
     if (lock.current) return;
     lock.current = true; setBusy(true);

@@ -9,6 +9,9 @@ import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { OrderApiError } from '@/lib/order-errors';
 import connectDB from '@/lib/mongodb';
 import { readQuoteAcknowledgment } from '@/lib/cart-quote-acknowledgment';
+import { sendBrevoEmail, BrevoEmailError } from '@/lib/email/brevo';
+import { orderPlacedEmail } from '@/lib/email/order-templates';
+import type { OrderEmailLocale } from '@/lib/email/order-locale';
 
 function quotationInput(input: GuestOrderRequest) {
   return {
@@ -23,7 +26,7 @@ function intentFingerprint(input: GuestOrderRequest) {
   return guestHash('intent', JSON.stringify({ items, discountCode, fulfillment, customer, deliveryAddress, notes }));
 }
 
-export async function createGuestOrder(raw: unknown, guestId: string, idempotencyKey: string) {
+export async function createGuestOrder(raw: unknown, guestId: string, idempotencyKey: string, locale: OrderEmailLocale = 'en') {
   const input = parseGuestOrder(raw);
   const identity = {
     guestSessionHash: guestHash('session', guestId),
@@ -43,7 +46,15 @@ export async function createGuestOrder(raw: unknown, guestId: string, idempotenc
       customer: input.customer, notes: input.notes, deliveryAddress: input.deliveryAddress, quotation: pricing,
     });
     readQuoteAcknowledgment(input.acknowledgment); // Do not persist a token that expired during admission checks.
-    return await insertGuestOrder(identity, snapshot);
+    const result = await insertGuestOrder(identity, snapshot, locale);
+    if (!result.replayed) {
+      try {
+        await sendBrevoEmail({ to: result.order.snapshot.customer.email, ...orderPlacedEmail(result.order, locale) });
+      } catch (error) {
+        console.error('Order placement email failed.', error instanceof BrevoEmailError ? error.code : 'emailBuildFailed');
+      }
+    }
+    return result;
   } catch (error) {
     if (!(error instanceof CartQuotationError)
       || !['quoteChanged', 'quoteAcknowledgmentExpired'].includes(error.issues[0]?.code)) throw error;
