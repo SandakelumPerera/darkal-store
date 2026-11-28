@@ -67,18 +67,24 @@ const bundleOfferSchema = new Schema(
         value.length > 0 && value.length <= maxOfferImageBytes,
     },
     expiresAt: { type: Date, default: null },
+    startsAt: { type: Date, default: null },
     isActive: { type: Boolean, required: true, default: true },
   },
   { timestamps: true, optimisticConcurrency: true },
 );
 
 bundleOfferSchema.pre('validate', function () {
+  if (this.startsAt && this.expiresAt && this.expiresAt <= this.startsAt) {
+    this.invalidate('expiresAt', 'Expiration must be after the start.');
+  }
   if (this.imageUrl !== offerImageUrl(this.code))
     this.invalidate('imageUrl', 'Image URL must match the offer code.');
 });
 
 type BundleOfferFields = InferSchemaType<typeof bundleOfferSchema>;
 export type BundleOfferDocument = HydratedDocument<BundleOfferFields>;
+
+if (mongoose.models.BundleOffer && !mongoose.models.BundleOffer.schema.path('startsAt')) mongoose.deleteModel('BundleOffer');
 
 const BundleOffer =
   (mongoose.models.BundleOffer as Model<BundleOfferFields> | undefined) ??

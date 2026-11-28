@@ -1,8 +1,11 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
+import { parseLocalizedNumber } from '@/utils/digits';
+import { immediateStartValue } from '@/utils/date-time';
+import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { calculateOptionPrice, parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 import { formatPrice } from '@/utils/money';
 import { Field, FieldMessage } from './product-form-fields';
@@ -31,7 +34,8 @@ export function ProductOptions() {
 function ProductOption({ index, remove }: { index: number; remove?: () => void }) {
   const t = useTranslations('admin.product');
   const discount = useTranslations('admin.discount');
-  const { control, register, formState: { errors } } = useFormContext<ProductFormState>();
+  const period = useTranslations('ValidityPeriod');
+  const { control, register, setValue, formState: { errors, isSubmitting } } = useFormContext<ProductFormState>();
   const path = `options.${index}` as const;
   const option = useWatch({ control, name: path });
   const error = errors.options?.[index];
@@ -58,23 +62,34 @@ function ProductOption({ index, remove }: { index: number; remove?: () => void }
         {option?.enabled && (
           <div className="grid gap-3 rounded-lg bg-muted/40 p-3 sm:grid-cols-2">
             <Field label={discount('discountPercentage')} error={error?.percentage?.message ??
-              (!validPercentage(Number(option.percentage)) ? 'discount.invalidPercentage' : undefined)}>
+              (!validPercentage(parseLocalizedNumber(option.percentage)) ? 'discount.invalidPercentage' : undefined)}>
               <Input type="number" min={1} max={99} step={1} required aria-invalid={Boolean(error?.percentage)}
                 {...register(`${path}.percentage`)} />
             </Field>
-            <div className="space-y-2">
+            <fieldset className="col-span-full grid min-w-0 gap-3 rounded-xl border p-3 sm:grid-cols-2">
+              <legend className="px-1 text-sm font-semibold">{period('title')}</legend>
+              <Field label={period('availableFrom')} error={error?.startsAt?.message}>
+                <Controller control={control} name={`${path}.startsAt`} render={({ field }) => (
+                  <DateTimePicker {...field} value={field.value ?? ''} label={period('availableFrom')}
+                    placeholder={period('immediately')} disablePast disabled={isSubmitting}
+                    onChange={(value) => setValue(`${path}.startsAt`, immediateStartValue(value), { shouldDirty: true, shouldValidate: true })}
+                    aria-invalid={Boolean(error?.startsAt)} />
+                )} />
+              </Field>
+              <Field label={period('expiresAt')} error={error?.expiry?.message}>
+                <Controller control={control} name={`${path}.expiry`} render={({ field }) => (
+                  <DateTimePicker {...field} value={option.indefinite ? '' : field.value} required={!option.indefinite}
+                    label={period('expiresAt')} placeholder={option.indefinite ? discount('noExpiration') : undefined}
+                    disablePast min={option.startsAt || undefined} disabled={isSubmitting || option.indefinite}
+                    onChange={(value) => setValue(`${path}.expiry`, value, { shouldDirty: true, shouldValidate: true })}
+                    aria-invalid={Boolean(error?.expiry)} />
+                )} />
+              </Field>
               <label className="inline-flex items-center gap-2">
                 <input type="checkbox" {...register(`${path}.indefinite`)} />
                 {discount('noExpiration')}
               </label>
-              {!option.indefinite && (
-                <Field label={discount('expiresAt')} error={error?.expiry?.message ??
-                  (!Number.isFinite(Date.parse(option.expiry)) ? 'discount.invalidExpiry' : undefined)}>
-                  <Input type="datetime-local" required step="any" aria-invalid={Boolean(error?.expiry)}
-                    {...register(`${path}.expiry`)} />
-                </Field>
-              )}
-            </div>
+            </fieldset>
             <PricePreview option={option} />
           </div>
         )}
@@ -90,7 +105,8 @@ function PricePreview({ option }: { option: PriceOption }) {
   if (!option.price || original === undefined) return null;
   const price = calculateOptionPrice(original, {
     isActive: option.enabled,
-    percentage: Number(option.percentage),
+    startsAt: option.startsAt ? new Date(option.startsAt) : null,
+    percentage: parseLocalizedNumber(option.percentage),
     expiresAt: option.indefinite ? null : new Date(option.expiry),
   });
 

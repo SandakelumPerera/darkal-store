@@ -1,4 +1,5 @@
 import 'server-only';
+import { scheduleError } from '@/utils/schedule';
 
 import { getAdminCategory } from '@/data/admin-categories';
 import { isStoredProductImagePath, maxProductImages, maxProductImageBytes, productImageTypes } from '@/data/product-images';
@@ -40,13 +41,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseDiscounts(raw: unknown, options: Record<string, number>) {
   if (!isRecord(raw)) throw new Error('Invalid option discounts.');
   const discounts = new Map<string, IOptionDiscount>();
+  const now = new Date();
   for (const [key, entry] of Object.entries(raw)) {
     if (!Object.hasOwn(options, key)) throw new Error('Discount references an unknown option.');
     if (!isRecord(entry) || !validPercentage(entry.percentage) || typeof entry.isActive !== 'boolean') {
       throw new Error('Each discount requires an enable flag and a whole percentage from 1 to 99.');
     }
     const expiresAt = parseDiscountExpiry(entry.expiresAt);
-    discounts.set(key, { percentage: entry.percentage, isActive: entry.isActive, expiresAt });
+    const startsAt = parseDiscountExpiry(entry.startsAt);
+    const issue = scheduleError(startsAt, expiresAt, now.getTime());
+    if (issue) throw new Error(`Invalid discount schedule: ${issue}.`);
+    discounts.set(key, { percentage: entry.percentage, isActive: entry.isActive, expiresAt,
+      ...(entry.startsAt !== undefined ? { startsAt: startsAt ?? now } : {}) });
   }
   return discounts;
 }

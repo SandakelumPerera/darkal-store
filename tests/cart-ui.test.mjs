@@ -51,7 +51,8 @@ for (const locale of ['en', 'ar']) {
     assert.ok(!html.includes(formatPrice(1001, locale)));
     assert.ok(!html.includes(formatPrice(500, locale)));
     assert.match(html, /<strong[^>]*>/);
-    assert.match(html, /type="number"/);
+    assert.match(html, /type="text"/);
+    assert.match(html, /inputMode="numeric"/);
     assert.match(html, /h-8 w-8/);
   });
   test(`unquoted invalid items retain controls and show no cached money in ${locale}`, () => {

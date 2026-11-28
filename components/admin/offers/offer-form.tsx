@@ -1,8 +1,11 @@
 import type { FormEventHandler } from 'react';
+import { immediateStartValue } from '@/utils/date-time';
+import { normalizeInputDigits } from '@/utils/input-digits';
 import { useTranslations } from 'next-intl';
-import { useFormContext } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import type { AdminProduct } from '@/data/admin-product';
 import type { AdminBundleOffer, BundlePricingProduct } from '@/data/bundle-offer';
 import { Link } from '@/utils/i18n/routing';
@@ -25,7 +28,9 @@ export function OfferForm({ offer, products, pricingProducts, submitting, onSubm
 }) {
   const t = useTranslations('admin.offers');
   const common = useTranslations('admin.common');
-  const { register, formState: { errors } } = useFormContext<OfferFormValues>();
+  const period = useTranslations('ValidityPeriod');
+  const { register, control, setValue, formState: { errors } } = useFormContext<OfferFormValues>();
+  const startsAt = useWatch({ control, name: 'startsAt' });
   const serverError = errors.root?.server?.message;
 
   return (
@@ -43,6 +48,7 @@ export function OfferForm({ offer, products, pricingProducts, submitting, onSubm
           {(['en', 'ar'] as const).map((language) => (
             <OfferField key={language} label={t(language === 'en' ? 'descriptionEn' : 'descriptionAr')} error={errors.description?.[language]?.message}>
               <textarea required dir={language === 'ar' ? 'rtl' : 'ltr'} maxLength={4000} className={notesClass}
+                onInputCapture={normalizeInputDigits}
                 aria-invalid={Boolean(errors.description?.[language])} {...register(`description.${language}`)} />
             </OfferField>
           ))}
@@ -54,9 +60,25 @@ export function OfferForm({ offer, products, pricingProducts, submitting, onSubm
             <Input required type="number" inputMode="decimal" min="0" step="0.001" aria-invalid={Boolean(errors.discount)}
               {...register('discount')} />
           </OfferField>
-          <OfferField label={t('expiryOptional')} error={errors.expiresAt?.message}>
-            <Input type="datetime-local" step="any" aria-invalid={Boolean(errors.expiresAt)} {...register('expiresAt')} />
-          </OfferField>
+          <fieldset className="grid min-w-0 gap-4 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-semibold">{period('title')}</legend>
+            <OfferField label={period('availableFrom')} error={errors.startsAt?.message}>
+              <Controller control={control} name="startsAt" render={({ field }) => (
+                <DateTimePicker {...field} value={field.value ?? ''} label={period('availableFrom')}
+                  placeholder={period('immediately')} disablePast disabled={submitting}
+                  onChange={(value) => setValue('startsAt', immediateStartValue(value), { shouldDirty: true, shouldValidate: true })}
+                  aria-invalid={Boolean(errors.startsAt)} />
+              )} />
+            </OfferField>
+            <OfferField label={period('expiresAt')} error={errors.expiresAt?.message}>
+              <Controller control={control} name="expiresAt" render={({ field }) => (
+                <DateTimePicker {...field} label={period('expiresAt')} placeholder={t('noExpiry')}
+                  disablePast min={startsAt || undefined} disabled={submitting}
+                  onChange={(value) => setValue('expiresAt', value, { shouldDirty: true, shouldValidate: true })}
+                  aria-invalid={Boolean(errors.expiresAt)} />
+              )} />
+            </OfferField>
+          </fieldset>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" className="size-4 accent-primary" {...register('isActive')} />
             {t('active')}

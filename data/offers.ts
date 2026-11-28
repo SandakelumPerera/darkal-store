@@ -12,6 +12,7 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
     ...filter,
     isActive: true,
     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+    $and: [{ $or: [{ startsAt: null }, { startsAt: { $lte: new Date() } }] }],
   }).sort({ createdAt: -1, _id: -1 });
   const ids = [...new Set(entries.flatMap(entry => entry.items.map(item => item.productId.toString())))];
   if (!ids.length) return [];
@@ -25,6 +26,7 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
   }]));
 
   return entries.flatMap(entry => {
+    if (entry.startsAt && entry.startsAt.getTime() > Date.now()) return [];
     const items = entry.items.map(item => ({
       productId: item.productId.toString(), optionKey: item.optionKey, quantity: item.quantity,
     }));

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scheduleError } from '@/utils/schedule';
 import type { AdminBundleOffer, BundleOfferValues, BundlePricingProduct } from '@/data/bundle-offer';
 import { bundleOfferSchema, offerImageSchema } from '@/lib/bundle-offer-validation';
 import { calculateBundlePrice, validBundleQuantity } from '@/utils/bundle-pricing';
@@ -15,6 +16,7 @@ const fields = z.object({
   })),
   discount: z.string(),
   expiresAt: z.string(),
+  startsAt: z.string().optional(),
   isActive: z.boolean(),
   image: offerImageSchema.optional(),
 });
@@ -26,6 +28,9 @@ export function makeOfferFormSchema(products: ReadonlyMap<string, BundlePricingP
   return fields.transform((fields, ctx): SubmittedOffer => {
     const discountFils = parseJodFils(fields.discount);
     const expiry = fields.expiresAt ? parseLocalDateInput(fields.expiresAt, offer?.expiresAt ? new Date(offer.expiresAt) : undefined) : null;
+    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt) : null;
+    const scheduleIssue = startsAt === undefined ? 'startInvalid' : scheduleError(startsAt, expiry);
+    if (scheduleIssue) ctx.addIssue({ code: 'custom', path: [scheduleIssue === 'startPast' || scheduleIssue === 'startInvalid' ? 'startsAt' : 'expiresAt'], message: scheduleIssue });
     if (!offer && !fields.image) ctx.addIssue({ code: 'custom', path: ['image'], message: 'imageRequired' });
     if (discountFils === undefined) ctx.addIssue({ code: 'custom', path: ['discount'], message: 'discountInvalid' });
     if (expiry === undefined) ctx.addIssue({ code: 'custom', path: ['expiresAt'], message: 'expiryInvalid' });
@@ -34,6 +39,7 @@ export function makeOfferFormSchema(products: ReadonlyMap<string, BundlePricingP
     const checked = bundleOfferSchema.safeParse({
       title: fields.title, description: fields.description, items: fields.items,
       discountFils, expiresAt: expiry?.toISOString() ?? null, isActive: fields.isActive,
+      ...(fields.startsAt !== undefined ? { startsAt: startsAt?.toISOString() ?? null } : {}),
     });
     if (!checked.success) {
       for (const issue of checked.error.issues) ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
@@ -56,6 +62,7 @@ export function offerDefaults(offer?: AdminBundleOffer): OfferFormValues {
     items: offer?.items ?? [{ productId: '', optionKey: '', quantity: 1 }],
     discount: offer ? formatJodInput(offer.discountFils) : '0',
     expiresAt: offer?.expiresAt ? toLocalDateInput(new Date(offer.expiresAt)) : '',
+    startsAt: offer?.startsAt && Date.parse(offer.startsAt) > Date.now() ? toLocalDateInput(new Date(offer.startsAt)) : '',
     isActive: offer?.isActive ?? true,
   };
 }

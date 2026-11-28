@@ -95,7 +95,7 @@ export function CartDiscount() {
             remaining: formatPrice(pendingCode.remainingSubtotalFils, locale),
             discount: pendingCode.type === 'fixed'
               ? formatPrice(pendingCode.value, locale)
-              : new Intl.NumberFormat(locale, { style: 'percent' }).format(pendingCode.value / 100),
+              : new Intl.NumberFormat(locale, { numberingSystem: 'latn', style: 'percent' }).format(pendingCode.value / 100),
             code: pendingCode.code,
           })}
         </p>

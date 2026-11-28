@@ -13,6 +13,7 @@ function serializeDiscountCode(entry: DiscountCodeDocument): AdminDiscountCode {
     minimumSubtotalFils: entry.minimumSubtotalFils,
     isActive: entry.isActive,
     expiresAt: entry.expiresAt.toISOString(),
+    ...(entry.startsAt ? { startsAt: entry.startsAt.toISOString() } : {}),
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
   };

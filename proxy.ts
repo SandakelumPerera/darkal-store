@@ -8,12 +8,18 @@ const internationalize = createMiddleware(routing);
 
 export default function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  if (!/^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname) && isAdminRequest(request)) {
+  if (
+    !/^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname) &&
+    isAdminRequest(request)
+  ) {
     const locale = pathname.startsWith('/ar') ? 'ar' : 'en';
     const destination = request.nextUrl.clone();
     destination.pathname = `/${locale}/admin`;
     destination.search = '';
-    destination.searchParams.set('signoutTo', `${pathname}${request.nextUrl.search}`);
+    destination.searchParams.set(
+      'signoutTo',
+      `${pathname}${request.nextUrl.search}`,
+    );
     return NextResponse.redirect(destination);
   }
   return internationalize(request);

@@ -3,7 +3,7 @@ import 'server-only';
 import mongoose from 'mongoose';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminRequest } from '@/lib/admin-auth';
-import { BundleOfferError, bundleOfferSchema, offerImageSchema } from '@/lib/bundle-offer-validation';
+import { BundleOfferError, bundleOfferSchema, offerImageSchema, validateOfferSchedule } from '@/lib/bundle-offer-validation';
 
 function failure(code: string, status: number) {
   return NextResponse.json({ code, error: code }, { status });
@@ -41,6 +41,10 @@ export async function readOfferForm(request: NextRequest) {
   }
 
   const images = data.getAll('image');
+  const now = new Date();
+  const scheduleIssue = validateOfferSchedule(values.data, now.getTime());
+  if (scheduleIssue) throw new BundleOfferError(scheduleIssue);
+  if (values.data.startsAt === null) values.data.startsAt = now.toISOString();
   if (!images.length) return { values: values.data };
   if (images.length !== 1) throw new BundleOfferError('imageInvalid');
   const image = offerImageSchema.safeParse(images[0]);

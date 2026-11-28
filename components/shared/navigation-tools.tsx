@@ -3,7 +3,16 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, ChevronRight, Grid2X2, Menu, Package, Search, Tags, User } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronRight,
+  Grid2X2,
+  Menu,
+  Package,
+  Search,
+  Tags,
+  User,
+} from 'lucide-react';
 import { Link, useRouter } from '@/utils/i18n/routing';
 import { categories } from '@/data/categories';
 import { Button } from '@/components/ui/button';
@@ -88,7 +97,15 @@ export function NavigationTools() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { query, updateQuery, term, matches, exactCategory, products, searching } = useProductSearch();
+  const {
+    query,
+    updateQuery,
+    term,
+    matches,
+    exactCategory,
+    products,
+    searching,
+  } = useProductSearch();
 
   return (
     <div className="border-t border-border/60">
@@ -143,7 +160,12 @@ export function NavigationTools() {
             event.preventDefault();
             if (term.length < 2) return;
             setSearchOpen(false);
-            router.push({ pathname: '/products', query: exactCategory ? { category: exactCategory } : { search: term } });
+            router.push({
+              pathname: '/products',
+              query: exactCategory
+                ? { category: exactCategory }
+                : { search: term },
+            });
           }}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget))
@@ -187,27 +209,116 @@ export function NavigationTools() {
               ) : (
                 <>
                   <div className="max-h-[min(65vh,32rem)] overflow-y-auto p-4">
-                    {matches.length > 0 && <section aria-labelledby="search-categories-heading">
-                      <h2 id="search-categories-heading" className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('searchCategories')}</h2>
-                      <ul className="space-y-1">{matches.map(([slug, category]) => <li key={slug}>
-                        <Link href={{ pathname: '/products', query: { category: slug } }} onClick={() => setSearchOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm font-semibold text-brand-readable hover:bg-muted">
-                          <Tags className="size-4 shrink-0 text-muted-foreground" />{category.name[locale]}
-                        </Link>
-                      </li>)}</ul>
-                    </section>}
-                    {(products.length > 0 || searching) && <section aria-labelledby="search-products-heading" className={matches.length ? 'mt-4' : ''}>
-                      <h2 id="search-products-heading" className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">{t('searchProducts')}</h2>
-                      {searching && products.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{t('searching')}</p> : <ul className="space-y-1">{products.map((product) => <li key={product.id}>
-                        <Link href={product.path} onClick={() => setSearchOpen(false)} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-muted">
-                          <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">{product.image ? <Image unoptimized src={product.image} alt="" fill sizes="48px" className="object-cover" /> : <Package className="size-5" />}</span>
-                          <span className="min-w-0"><span className="block truncate text-sm font-semibold text-brand-readable">{product.name[locale]}</span><span className="mt-0.5 block text-xs text-muted-foreground">{product.pricing ? <OptionPrice price={product.pricing} locale={locale} /> : formatPrice(product.priceMinor, locale)}</span></span>
-                        </Link>
-                      </li>)}</ul>}
-                    </section>}
-                    {!searching && matches.length === 0 && products.length === 0 && <p role="status" className="py-5 text-center text-sm text-muted-foreground">{t('noResults')}</p>}
+                    {matches.length > 0 && (
+                      <section aria-labelledby="search-categories-heading">
+                        <h2
+                          id="search-categories-heading"
+                          className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                        >
+                          {t('searchCategories')}
+                        </h2>
+                        <ul className="space-y-1">
+                          {matches.map(([slug, category]) => (
+                            <li key={slug}>
+                              <Link
+                                href={{
+                                  pathname: '/products',
+                                  query: { category: slug },
+                                }}
+                                onClick={() => setSearchOpen(false)}
+                                className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm font-semibold text-brand-readable hover:bg-muted"
+                              >
+                                <Tags className="size-4 shrink-0 text-muted-foreground" />
+                                {category.name[locale]}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                    {(products.length > 0 || searching) && (
+                      <section
+                        aria-labelledby="search-products-heading"
+                        className={matches.length ? 'mt-4' : ''}
+                      >
+                        <h2
+                          id="search-products-heading"
+                          className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"
+                        >
+                          {t('searchProducts')}
+                        </h2>
+                        {searching && products.length === 0 ? (
+                          <p className="py-3 text-sm text-muted-foreground">
+                            {t('searching')}
+                          </p>
+                        ) : (
+                          <ul className="space-y-1">
+                            {products.map((product) => (
+                              <li key={product.id}>
+                                <Link
+                                  href={product.path}
+                                  onClick={() => setSearchOpen(false)}
+                                  className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-muted"
+                                >
+                                  <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+                                    {product.image ? (
+                                      <Image
+                                        unoptimized
+                                        src={product.image}
+                                        alt=""
+                                        fill
+                                        sizes="48px"
+                                        className="object-cover"
+                                      />
+                                    ) : (
+                                      <Package className="size-5" />
+                                    )}
+                                  </span>
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-sm font-semibold text-brand-readable">
+                                      {product.name[locale]}
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-muted-foreground">
+                                      {product.pricing ? (
+                                        <OptionPrice
+                                          price={product.pricing}
+                                          locale={locale}
+                                        />
+                                      ) : (
+                                        formatPrice(product.priceMinor, locale)
+                                      )}
+                                    </span>
+                                  </span>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+                    )}
+                    {!searching &&
+                      matches.length === 0 &&
+                      products.length === 0 && (
+                        <p
+                          role="status"
+                          className="py-5 text-center text-sm text-muted-foreground"
+                        >
+                          {t('noResults')}
+                        </p>
+                      )}
                   </div>
-                  <Link href={{ pathname: '/products', query: exactCategory ? { category: exactCategory } : { search: term } }} onClick={() => setSearchOpen(false)} className="flex items-center justify-center gap-2 border-t bg-muted/40 px-4 py-4 text-sm font-semibold text-brand-readable hover:bg-muted">
-                    {t('viewAllResults', { query: term })}<ArrowRight className="size-4 rtl:rotate-180" />
+                  <Link
+                    href={{
+                      pathname: '/products',
+                      query: exactCategory
+                        ? { category: exactCategory }
+                        : { search: term },
+                    }}
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center justify-center gap-2 border-t bg-muted/40 px-4 py-4 text-sm font-semibold text-brand-readable hover:bg-muted"
+                  >
+                    {t('viewAllResults', { query: term })}
+                    <ArrowRight className="size-4 rtl:rotate-180" />
                   </Link>
                 </>
               )}

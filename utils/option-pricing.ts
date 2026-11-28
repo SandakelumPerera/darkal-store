@@ -1,6 +1,9 @@
+import { parseLocalizedNumber } from '@/utils/digits';
+
 export interface IOptionDiscount {
   percentage: number;
   isActive: boolean;
+  startsAt?: Date | null;
   expiresAt?: Date | null;
 }
 
@@ -19,7 +22,7 @@ function isValidPriceMinor(price: number) {
 }
 
 export function parseOptionPriceInput(value: string) {
-  const price = Math.round(Number(value) * 1000);
+  const price = Math.round(parseLocalizedNumber(value) * 1000);
   return isValidPriceMinor(price) ? price : undefined;
 }
 
@@ -41,6 +44,7 @@ export function calculateOptionPrice(originalPrice: number, discount?: IOptionDi
   if (!isValidPriceMinor(originalPrice)) throw new RangeError('Invalid price in fils.');
   const expiresAt = discount?.expiresAt?.getTime() ?? null;
   const hasDiscount = discount?.isActive === true && validPercentage(discount.percentage)
+    && (!discount.startsAt || (Number.isFinite(discount.startsAt.getTime()) && discount.startsAt.getTime() <= now))
     && (expiresAt === null || expiresAt > now);
   const discountPercentage = hasDiscount ? discount.percentage : 0;
   // Divide the price first so the percentage product stays within safe integer bounds.

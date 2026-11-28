@@ -100,6 +100,18 @@
       "invalidRequest": "Please check your details and cart."
     }
   },
+  "DateTimePicker": {
+    "chooseDate": "Choose date",
+    "time": "Time (24-hour)",
+    "timeHelp": "Enter HH:mm, optionally followed by seconds and milliseconds (HH:mm:ss.SSS).",
+    "clear": "Clear date and time"
+  },
+  "ValidityPeriod": {
+    "title": "Validity period",
+    "availableFrom": "Available from",
+    "expiresAt": "Expires at",
+    "immediately": "Now"
+  },
   "Contact": {
     "title": "Contact us",
     "comingSoon": "Coming soon."
@@ -389,6 +401,11 @@
       "discountInvalid": "Enter zero or a positive discount with up to three decimals.",
       "discountTooLarge": "The discount must leave a final price greater than zero.",
       "expiryInvalid": "Enter a valid expiration date and time.",
+      "startInvalid": "Enter a valid start date and time.",
+      "startPast": "Choose a future start, or clear the field to start now.",
+      "expiryPast": "Choose an expiration date and time in the future.",
+      "rangeInvalid": "Expiration must be after the start.",
+      "scheduled": "Scheduled",
       "imageRequired": "Choose an image for the bundle offer.",
       "imageInvalid": "Choose a valid JPEG, PNG, or WebP image.",
       "imageTooLarge": "The image must be 4 MiB or smaller.",
@@ -405,6 +422,10 @@
       "expiresAt": "Expires at (local time)",
       "invalidPercentage": "Enter a whole number from 1 to 99.",
       "invalidExpiry": "Enter a valid expiration date and time.",
+      "invalidStart": "Enter a valid start date and time.",
+      "startPast": "Choose a future start, or clear the field to start now.",
+      "expiryPast": "Choose an expiration date and time in the future.",
+      "rangeInvalid": "Expiration must be after the start.",
       "sellingPrice": "Selling price",
       "codes": {
         "title": "Discount codes",
@@ -453,7 +474,11 @@
         "amountInvalid": "Enter a positive amount with up to three decimal places.",
         "subtotalInvalid": "Enter zero or a positive subtotal with up to three decimal places.",
         "expiryInvalid": "Enter a valid expiration date and time.",
+        "startInvalid": "Enter a valid start date and time.",
         "expiryPast": "Choose an expiration date and time in the future.",
+        "startPast": "Choose a future start, or clear the field to start now.",
+        "rangeInvalid": "Expiration must be after the start.",
+        "scheduled": "Scheduled",
         "expiryLimit": "Expiration cannot be later than one calendar month after creation.",
         "duplicateCode": "This discount code already exists.",
         "invalidId": "Invalid discount code ID.",

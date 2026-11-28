@@ -1,4 +1,7 @@
 import { maxProductImages } from '@/data/product-images';
+import { scheduleError } from '@/utils/schedule';
+import { parseLocalDateInput, toLocalDateInput } from '@/utils/local-date-input';
+import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
 import { adminCategories } from '@/data/admin-categories';
 import type { AdminProduct, SerializedDiscount, SerializedDiscountMap } from '@/data/admin-product';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
@@ -7,14 +10,14 @@ import type { PriceOption, ProductFormState } from './product-form-schema';
 export function createPriceOption(quantity = '', price = '', discount?: SerializedDiscount): PriceOption {
   const parsedDate = discount?.expiresAt ? new Date(discount.expiresAt) : null;
   const date = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
-  const localDate = date && new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return {
     quantity,
     price,
     enabled: discount?.isActive === true,
     percentage: discount ? String(discount.percentage) : '',
     indefinite: !date,
-    expiry: localDate?.toISOString().slice(0, 16) ?? '',
+    expiry: date ? toLocalDateInput(date) : '',
+    startsAt: discount?.startsAt && Date.parse(discount.startsAt) > Date.now() ? toLocalDateInput(new Date(discount.startsAt)) : '',
   };
 }
 
@@ -68,21 +71,25 @@ export function serializeOptions(options: PriceOption[], t: TranslateError) {
   const optionDiscounts: SerializedDiscountMap = {};
   for (const option of options) {
     const priceMinor = parseOptionPriceInput(option.price);
-    const key = option.quantity.trim();
+    const key = normalizeDigits(option.quantity.trim());
     if (!key || priceMinor === undefined) throw new Error(t('invalidOption'));
     if (Object.hasOwn(availableOptions, key)) throw new Error(t('duplicateOption'));
     availableOptions[key] = priceMinor;
-    const percentage = Number(option.percentage);
-    const expiry = option.indefinite ? null : new Date(option.expiry);
+    const percentage = parseLocalizedNumber(option.percentage);
+    const expiry = option.indefinite ? null : parseLocalDateInput(option.expiry);
     if (!validPercentage(percentage)) {
       if (option.enabled) throw new Error(t('invalidPercentage'));
       continue;
     }
-    if (expiry && !Number.isFinite(expiry.getTime())) {
+    if (expiry === undefined) {
       if (option.enabled) throw new Error(t('invalidExpiry'));
       continue;
     }
     optionDiscounts[key] = { percentage, isActive: option.enabled, expiresAt: expiry?.toISOString() ?? null };
+    const startsAt = option.startsAt ? parseLocalDateInput(option.startsAt) : null;
+    if (startsAt === undefined) throw new Error(t('invalidExpiry'));
+    if (scheduleError(startsAt, expiry)) throw new Error(t('invalidExpiry'));
+    if (option.startsAt !== undefined) optionDiscounts[key].startsAt = startsAt?.toISOString() ?? null;
   }
   return { availableOptions, optionDiscounts };
 }

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { scheduleError } from '@/utils/schedule';
+import { parseLocalDateInput } from '@/utils/local-date-input';
+import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
 import { getAdminCategory } from '@/data/admin-categories';
 import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/data/product-images';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
@@ -6,26 +9,34 @@ import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 const required = z.string().min(1, 'common.required');
 const requiredName = required.refine((value) => value.trim().length > 0, 'common.required');
 const priceOptionSchema = z.object({
-  quantity: z.string().refine((value) => value.trim().length > 0, 'product.invalidOption'),
-  price: z.string().refine(
+  quantity: z.string().transform(normalizeDigits).refine((value) => value.trim().length > 0, 'product.invalidOption'),
+  price: z.string().transform(normalizeDigits).refine(
     (value) => {
       const price = parseOptionPriceInput(value);
-      return value.trim().length > 0 && price !== undefined && price / 1000 === Number(value);
+      return value.trim().length > 0 && price !== undefined && price / 1000 === parseLocalizedNumber(value);
     },
     'product.invalidOption',
   ),
   enabled: z.boolean(),
-  percentage: z.string(),
+  percentage: z.string().transform(normalizeDigits),
   indefinite: z.boolean(),
-  expiry: z.string(),
+  expiry: z.string().transform(normalizeDigits),
+  startsAt: z.string().transform(normalizeDigits).optional(),
 }).superRefine((option, ctx) => {
   if (!option.enabled) return;
   if (!validPercentage(Number(option.percentage))) {
     ctx.addIssue({ code: 'custom', path: ['percentage'], message: 'discount.invalidPercentage' });
   }
-  if (!option.indefinite && !Number.isFinite(Date.parse(option.expiry))) {
+  const start = option.startsAt ? parseLocalDateInput(option.startsAt) : null;
+  const end = option.indefinite ? null : parseLocalDateInput(option.expiry);
+  if (start === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['startsAt'], message: 'discount.invalidStart' });
+  }
+  if (end === undefined) {
     ctx.addIssue({ code: 'custom', path: ['expiry'], message: 'discount.invalidExpiry' });
   }
+  const issue = scheduleError(start, end);
+  if (issue) ctx.addIssue({ code: 'custom', path: [issue === 'startPast' ? 'startsAt' : 'expiry'], message: `discount.${issue}` });
 });
 
 export const productFormSchema = z.object({

@@ -1,8 +1,10 @@
 import type { FormEventHandler } from 'react';
+import { immediateStartValue } from '@/utils/date-time';
 import { useLocale, useTranslations } from 'next-intl';
-import { useWatch, type UseFormReturn } from 'react-hook-form';
+import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Link } from '@/utils/i18n/routing';
 import { discountCodeMaxLength, type AdminDiscountCode, type DiscountCodeValues } from '@/data/discount-code';
 import { maximumDiscountExpiry } from '@/utils/discount-code';
@@ -29,13 +31,15 @@ function FormField({ label, error, children }: { label: string; error?: string; 
 
 export function DiscountCodeForm({ entry, form, onSubmit, submitting }: Props) {
   const t = useTranslations('admin.discount.codes');
-  const discount = useTranslations('admin.discount');
+  const period = useTranslations('ValidityPeriod');
   const common = useTranslations('admin.common');
   const locale = useLocale();
   const { register, setValue, control, formState: { errors } } = form;
   const type = useWatch({ control, name: 'type' });
+  const startsAt = useWatch({ control, name: 'startsAt' });
   const maximum = entry ? maximumDiscountExpiry(new Date(entry.createdAt)) : undefined;
   const formattedMaximum = maximum && new Intl.DateTimeFormat(locale, {
+    numberingSystem: 'latn',
     dateStyle: 'medium', timeStyle: 'short',
   }).format(maximum);
   const message = (key?: string) => key && (t.has(key) ? t(key) : common('invalidField'));
@@ -70,13 +74,29 @@ export function DiscountCodeForm({ entry, form, onSubmit, submitting }: Props) {
           <span className="block text-xs font-normal text-muted-foreground">{t('minimumHelp')}</span>
         </FormField>
 
-        <FormField label={discount('expiresAt')} error={message(errors.expiresAt?.message)}>
-          <Input required type="datetime-local" step="any" max={maximum && toLocalDiscountExpiry(maximum)}
-            aria-invalid={Boolean(errors.expiresAt)} {...register('expiresAt')} />
-          <span className="block text-xs font-normal text-muted-foreground">
-            {formattedMaximum ? t('editExpiryHelp', { date: formattedMaximum }) : t('createExpiryHelp')}
-          </span>
-        </FormField>
+        <fieldset className="grid min-w-0 gap-4 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-semibold">{period('title')}</legend>
+          <FormField label={period('availableFrom')} error={message(errors.startsAt?.message)}>
+            <Controller control={control} name="startsAt" render={({ field }) => (
+              <DateTimePicker {...field} value={field.value ?? ''} label={period('availableFrom')}
+                placeholder={period('immediately')} disablePast disabled={submitting}
+                max={maximum && toLocalDiscountExpiry(maximum)}
+                onChange={(value) => setValue('startsAt', immediateStartValue(value), { shouldDirty: true, shouldValidate: true })}
+                aria-invalid={Boolean(errors.startsAt)} />
+            )} />
+          </FormField>
+          <FormField label={period('expiresAt')} error={message(errors.expiresAt?.message)}>
+            <Controller control={control} name="expiresAt" render={({ field }) => (
+              <DateTimePicker {...field} required label={period('expiresAt')} disablePast disabled={submitting}
+                min={startsAt || undefined} max={maximum && toLocalDiscountExpiry(maximum)}
+                onChange={(value) => setValue('expiresAt', value, { shouldDirty: true, shouldValidate: true })}
+                aria-invalid={Boolean(errors.expiresAt)} />
+            )} />
+            <span className="block text-xs font-normal text-muted-foreground">
+              {formattedMaximum ? t('editExpiryHelp', { date: formattedMaximum }) : t('createExpiryHelp')}
+            </span>
+          </FormField>
+        </fieldset>
 
         <label className="flex items-start gap-3 self-start rounded-lg border p-3 text-sm font-medium">
           <input className="mt-0.5 size-4 accent-primary" type="checkbox" {...register('isActive')} />

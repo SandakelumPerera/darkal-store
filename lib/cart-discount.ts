@@ -33,6 +33,9 @@ export function evaluateCartDiscount(
   if (!code) reject('codeNotFound', 'Discount code not found.');
   if (code.isActive !== true)
     reject('codeDisabled', 'Discount code is disabled.');
+  if (code.startsAt && (!Number.isFinite(code.startsAt.getTime()) || code.startsAt.getTime() > now)) {
+    reject('codeDisabled', 'Discount code has not started.');
+  }
   if (
     !Number.isFinite(code.expiresAt?.getTime()) ||
     code.expiresAt.getTime() <= now

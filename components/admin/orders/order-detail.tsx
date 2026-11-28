@@ -30,6 +30,7 @@ export function OrderDetail({ reference }: { reference: string }) {
         <div><h1 className="text-2xl font-semibold">{t('details')}</h1>
           <p className="mt-2 break-all font-mono text-sm"><bdi>{reference}</bdi></p>
           {order && <p className="mt-2 text-sm text-muted-foreground">{new Intl.DateTimeFormat(locale, {
+            numberingSystem: 'latn',
             dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Amman',
           }).format(new Date(order.createdAt))}</p>}
         </div>

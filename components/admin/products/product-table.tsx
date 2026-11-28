@@ -36,6 +36,7 @@ export function ProductTable({ products, locale, failed, onRetry, busy, onDelete
   const actionsLabel = common('actions');
   const { view, setView } = useAdminProducts();
   const money = useMemo(() => new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-JO', {
+    numberingSystem: 'latn',
     style: 'currency', currency: 'JOD', minimumFractionDigits: 0, maximumFractionDigits: 3,
   }), [locale]);
   const columns = useMemo(

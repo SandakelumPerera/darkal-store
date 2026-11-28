@@ -33,6 +33,7 @@ const discountCodeSchema = new Schema(
       validate: validMinimumSubtotal,
     },
     isActive: { type: Boolean, required: true, default: true },
+    startsAt: { type: Date, default: null },
     createdAt: {
       type: Date,
       required: true,
@@ -51,6 +52,9 @@ const discountCodeSchema = new Schema(
 );
 
 discountCodeSchema.pre('validate', function () {
+  if (this.startsAt && this.expiresAt && this.expiresAt <= this.startsAt) {
+    this.invalidate('expiresAt', 'Expiration must be after the start.');
+  }
   if (!validDiscountValue(this.type, this.value))
     this.invalidate('value', 'Invalid discount value.');
   if (
@@ -64,6 +68,8 @@ discountCodeSchema.pre('validate', function () {
 
 type DiscountCodeFields = InferSchemaType<typeof discountCodeSchema>;
 export type DiscountCodeDocument = HydratedDocument<DiscountCodeFields>;
+
+if (mongoose.models.DiscountCode && !mongoose.models.DiscountCode.schema.path('startsAt')) mongoose.deleteModel('DiscountCode');
 
 const DiscountCode =
   (mongoose.models.DiscountCode as Model<DiscountCodeFields> | undefined) ??

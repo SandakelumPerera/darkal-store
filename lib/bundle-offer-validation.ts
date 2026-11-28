@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scheduleError } from '@/utils/schedule';
 import { maxBundleLines, maxOfferImageBytes } from '@/data/bundle-offer';
 import { productImageTypes } from '@/data/product-images';
 import { validBundleDiscount, validBundleQuantity } from '@/utils/bundle-pricing';
@@ -20,9 +21,15 @@ export const bundleOfferSchema = z.strictObject({
   discountFils: z.number().refine(validBundleDiscount, 'discountInvalid'),
   expiresAt: z.iso.datetime({ offset: true, error: 'expiryInvalid' }).nullable().default(null),
   isActive: z.boolean(),
+  startsAt: z.iso.datetime({ offset: true, error: 'startInvalid' }).nullable().optional(),
 }).refine(({ items }) => items.some((item) => item.quantity >= 2) || items.length >= 2, {
   path: ['items'], error: 'unitsRequired',
 });
+
+export function validateOfferSchedule(values: { startsAt?: string | null; expiresAt: string | null }, now = Date.now()) {
+  return scheduleError(values.startsAt ? new Date(values.startsAt) : null,
+    values.expiresAt ? new Date(values.expiresAt) : null, now);
+}
 
 export const offerImageSchema = z.file()
   .min(1, 'imageInvalid')

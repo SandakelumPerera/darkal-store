@@ -27,12 +27,12 @@ test('discount validity uses seven days by default and one calendar month from c
   assert.throws(() => parseDiscountCode(submission({ expiresAt: null }), createdAt, createdAt), /expiryInvalid/);
 });
 
-test('discount edits preserve the original expiry window and can deactivate an expired record', () => {
+test('discount edits preserve the original expiry window and reject past expiry even when unchanged', () => {
   const createdAt = new Date('2026-01-31T12:30:00Z');
   const previous = new Date('2026-02-07T12:30:00Z');
   const now = new Date('2026-02-20T12:30:00Z');
   const input = submission({ isActive: false, expiresAt: previous.toISOString() });
-  assert.equal(parseDiscountCode(input, createdAt, now, previous).isActive, false);
+  assert.throws(() => parseDiscountCode(input, createdAt, now, previous), /expiryPast/);
   assert.throws(() => parseDiscountCode({ ...input, expiresAt: '2026-03-01T12:30:00Z' }, createdAt, now, previous), /expiryLimit/);
   assert.throws(() => parseDiscountCode({ ...input, expiresAt: '2026-02-08T12:30:00Z' }, createdAt, now, previous), /expiryPast/);
   assert.throws(() => parseDiscountCode({ ...input, expiresAt: undefined }, createdAt, now, previous), /expiryInvalid/);
@@ -48,6 +48,7 @@ test('discount form converts JOD to integer fils and preserves exact stored expi
   const output = schema.parse(input);
   assert.deepEqual(output, submission({
     code: 'SAVE7', type: 'fixed', value: 2375, minimumSubtotalFils: 10001, expiresAt: '2026-02-07T12:30:00.123Z',
+    startsAt: null,
   }));
   assert.equal(schema.parse({ ...input, value: '.005' }).value, 5);
   assert.equal(schema.safeParse({ ...input, value: '2.3751' }).success, false);

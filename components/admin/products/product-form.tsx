@@ -1,4 +1,5 @@
 import { useState, type FormEventHandler } from 'react';
+import { normalizeInputDigits } from '@/utils/input-digits';
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { X } from 'lucide-react';
@@ -68,6 +69,7 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
             <legend className="px-2 font-semibold">{t('notes')}</legend>
             <Field label={common('english')}>
               <textarea
+                onInputCapture={normalizeInputDigits}
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesEnglishPlaceholder')}
                 {...register('notesEn')}
@@ -75,6 +77,7 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
             </Field>
             <Field label={common('arabic')}>
               <textarea
+                onInputCapture={normalizeInputDigits}
                 dir="rtl"
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesArabicPlaceholder')}

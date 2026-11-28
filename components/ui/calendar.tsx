@@ -1,6 +1,8 @@
 "use client"
 
 import * as React from "react"
+import { useLocale } from "next-intl"
+import { ar } from "date-fns/locale"
 import { cn } from "cn"
 import {
   DayPicker,
@@ -18,7 +20,7 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = "label",
   buttonVariant = "ghost",
-  locale,
+  locale: localeProp,
   formatters,
   components,
   ...props
@@ -26,6 +28,8 @@ function Calendar({
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const appLocale = useLocale()
+  const locale = localeProp ?? (appLocale === "ar" ? ar : undefined)
 
   return (
     <DayPicker
@@ -40,7 +44,7 @@ function Calendar({
       locale={locale}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString(locale?.code, { month: "short" }),
+          date.toLocaleString(locale?.code, { month: "short", numberingSystem: "latn" }),
         ...formatters,
       }}
       classNames={{
@@ -176,6 +180,7 @@ function Calendar({
         ...components,
       }}
       {...props}
+      numerals="latn"
     />
   )
 }
@@ -198,7 +203,7 @@ function CalendarDayButton({
     <Button
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString(locale?.code)}
+      data-day={day.date.toLocaleDateString(locale?.code, { numberingSystem: "latn" })}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

@@ -20,8 +20,8 @@ type Options = {
 };
 
 export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now, busy, onDelete }: Options): DataTableColumn<AdminDiscountCode>[] {
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
-  const percentage = new Intl.NumberFormat(locale, { style: 'percent' });
+  const date = new Intl.DateTimeFormat(locale, { numberingSystem: 'latn', dateStyle: 'medium', timeStyle: 'short' });
+  const percentage = new Intl.NumberFormat(locale, { numberingSystem: 'latn', style: 'percent' });
 
   return [
     {
@@ -59,7 +59,7 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
         <span className={`rounded-full px-2 py-1 text-xs font-medium ${entry.isActive
           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
           : 'bg-muted text-muted-foreground'}`}>
-          {t(entry.isActive ? 'active' : 'inactive')}
+          {t(!entry.isActive ? 'inactive' : entry.startsAt && Date.parse(entry.startsAt) > now ? 'scheduled' : 'active')}
         </span>
       ),
     },

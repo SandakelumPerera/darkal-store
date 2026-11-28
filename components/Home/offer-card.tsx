@@ -23,6 +23,7 @@ export default function OfferCard({
   const language = locale === 'ar' ? 'ar' : 'en';
   const { originalPriceMinor, reducedPriceMinor } = offer;
   const percentage = new Intl.NumberFormat(locale, {
+    numberingSystem: 'latn',
     style: 'percent',
     maximumFractionDigits: 2,
   }).format(offer.discountPercentage / 100);

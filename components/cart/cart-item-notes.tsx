@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { normalizeInputDigits } from '@/utils/input-digits';
 import { MessageSquareText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { maxCartNoteLength } from '@/lib/cart-notes';
@@ -31,6 +32,7 @@ export function CartItemNotes({
           {t('notesFor', { name })}
         </label>
         <textarea
+          onInputCapture={normalizeInputDigits}
           id={id}
           rows={3}
           maxLength={maxCartNoteLength}

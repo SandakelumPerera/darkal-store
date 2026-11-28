@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { normalizeDigits } from '@/utils/digits';
 import { categories } from '@/data/categories';
 import type { SearchProduct } from '@/data/types';
 
@@ -48,6 +49,7 @@ export function useProductSearch() {
   }, [term, matchedCategory]);
 
   function updateQuery(value: string) {
+    value = normalizeDigits(value);
     setQuery(value);
     setProducts([]);
     setSearching(value.trim().length >= 2);

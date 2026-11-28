@@ -21,6 +21,7 @@ export type CartProduct = BundlePricingProduct & {
   presentation?: CartPresentation;
 };
 export type CartOffer = {
+  startsAt?: Date | null;
   items: BundleItem[];
   discountFils: number;
   isActive: boolean;
@@ -28,6 +29,7 @@ export type CartOffer = {
   presentation?: CartPresentation;
 };
 export type CartDiscountCode = {
+  startsAt?: Date | null;
   code: string;
   type: DiscountCodeType;
   value: number;

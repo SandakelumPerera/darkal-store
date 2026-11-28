@@ -49,6 +49,9 @@ export function priceCartLine(
   const offer = data.offers.get(selection.offerId);
   if (!offer) reject('offerMissing', 'Bundle offer no longer exists.');
   if (offer.isActive !== true) reject('offerUnavailable', 'Bundle offer is unavailable.');
+  if (offer.startsAt && (!Number.isFinite(offer.startsAt.getTime()) || offer.startsAt.getTime() > now)) {
+    reject('offerUnavailable', 'Bundle offer has not started.');
+  }
   const expiry = offer.expiresAt?.getTime() ?? null;
   if (expiry !== null && (!Number.isFinite(expiry) || expiry <= now)) reject('offerExpired', 'Bundle offer has expired.');
   if (!offer.items.length || offer.items.length > maxBundleLines) reject('offerInvalid', 'Bundle definition is invalid.');

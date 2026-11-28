@@ -10,6 +10,7 @@ export type DiscountCodeValues = {
   value: number;
   minimumSubtotalFils: number;
   isActive: boolean;
+  startsAt?: string | null;
   expiresAt: string;
 };
 

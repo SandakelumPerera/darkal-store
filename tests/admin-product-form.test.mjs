@@ -72,16 +72,16 @@ test('inactive discounts retain valid settings, invalid inactive drafts are omit
   const inactive = createPriceOption('500g', '6', { percentage: 15, isActive: false, expiresAt: null });
   const invalid = { ...inactive, quantity: '1kg', percentage: '1.5' };
   assert.deepEqual(serializeOptions([active, inactive, invalid], key => key).optionDiscounts, {
-    '100g': { percentage: 20, isActive: true, expiresAt: null },
-    '500g': { percentage: 15, isActive: false, expiresAt: null },
+    '100g': { percentage: 20, isActive: true, expiresAt: null, startsAt: null },
+    '500g': { percentage: 15, isActive: false, expiresAt: null, startsAt: null },
   });
 });
 
-test('local date inputs round-trip UTC expiry to the displayed minute', () => {
-  const expiry = '2026-01-15T12:34:55.999Z';
+test('local date inputs preserve the full stored expiry timestamp', () => {
+  const expiry = '2099-01-15T12:34:55.999Z';
   const option = createPriceOption('50g', '1', { percentage: 5, isActive: true, expiresAt: expiry });
   assert.equal(option.indefinite, false);
-  assert.equal(serializeOptions([option], key => key).optionDiscounts['50g'].expiresAt, '2026-01-15T12:34:00.000Z');
+  assert.equal(serializeOptions([option], key => key).optionDiscounts['50g'].expiresAt, expiry);
 });
 
 test('enabled invalid discounts and duplicate trimmed options produce localized validation keys', () => {

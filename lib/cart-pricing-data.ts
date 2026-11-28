@@ -11,16 +11,16 @@ export async function loadCartPricingData(request: CartQuotationRequest): Promis
   const offerIds = [...new Set(request.items.flatMap((item) => item.type === 'bundle' ? [item.offerId] : []))];
   const [entries, code] = await Promise.all([
     offerIds.length ? BundleOffer.find({ _id: { $in: offerIds } })
-      .select('items discountFils isActive expiresAt title imageUrl') : [],
+      .select('items discountFils isActive startsAt expiresAt title imageUrl') : [],
     request.discountCode ? DiscountCode.findOne({ code: request.discountCode })
-      .select('code type value minimumSubtotalFils isActive expiresAt') : null,
+      .select('code type value minimumSubtotalFils isActive startsAt expiresAt') : null,
   ]);
   const offers = new Map<string, CartOffer>(entries.map((entry) => [
     entry._id.toString(), {
       items: entry.items.map((item) => ({
         productId: item.productId.toString(), optionKey: item.optionKey, quantity: item.quantity,
       })),
-      discountFils: entry.discountFils, isActive: entry.isActive, expiresAt: entry.expiresAt ?? null,
+      discountFils: entry.discountFils, isActive: entry.isActive, startsAt: entry.startsAt ?? null, expiresAt: entry.expiresAt ?? null,
       presentation: {
         name: entry.title ? { en: entry.title.en, ar: entry.title.ar } : undefined, image: entry.imageUrl,
       },
@@ -54,7 +54,7 @@ export async function loadCartPricingData(request: CartQuotationRequest): Promis
     products, offers,
     discountCode: code ? {
       code: code.code, type: code.type, value: code.value, minimumSubtotalFils: code.minimumSubtotalFils,
-      isActive: code.isActive, expiresAt: code.expiresAt,
+      isActive: code.isActive, startsAt: code.startsAt ?? null, expiresAt: code.expiresAt,
     } : null,
   };
 }

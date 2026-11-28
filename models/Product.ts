@@ -46,9 +46,16 @@ const optionDiscountSchema = new Schema(
     },
     isActive: { type: Boolean, required: true },
     expiresAt: { type: Date, default: null },
+    startsAt: { type: Date },
   },
   { _id: false },
 );
+
+optionDiscountSchema.pre('validate', function () {
+  if (this.startsAt && this.expiresAt && this.expiresAt <= this.startsAt) {
+    this.invalidate('expiresAt', 'Expiration must be after the start.');
+  }
+});
 
 const productSchema = new Schema(
   {
@@ -169,7 +176,7 @@ export type ProductDocument = HydratedDocument<ProductFields>;
 const cachedProductModel = mongoose.models.Product as
   | Model<ProductFields>
   | undefined;
-if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts')) {
+if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts.$*.startsAt')) {
   mongoose.deleteModel('Product');
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { Minus, Plus } from 'lucide-react';
+import { normalizeDigits } from '@/utils/digits';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,7 +45,7 @@ export function CartQuantity({
           if (event.key === 'Enter') event.currentTarget.blur();
         }}
         onBlur={(event) => {
-          const raw = event.currentTarget.value;
+          const raw = normalizeDigits(event.currentTarget.value);
           if (
             !/^\d+$/.test(raw) ||
             !cartStore.getState().setQuantity(lineKey, Number(raw))

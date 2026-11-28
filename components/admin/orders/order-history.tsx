@@ -12,6 +12,7 @@ export function OrderHistory({ history }: { history: AdminOrder['statusHistory']
         {history.map((event, index) => <li key={index} className="space-y-3 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <time dateTime={event.at}>{new Intl.DateTimeFormat(locale, {
+              numberingSystem: 'latn',
               dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Amman',
             }).format(new Date(event.at))}</time>
             <span className="text-muted-foreground">{t(`actors.${event.actor}`)}</span>

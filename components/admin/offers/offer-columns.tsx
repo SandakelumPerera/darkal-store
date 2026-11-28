@@ -17,7 +17,7 @@ export function offerColumns({ t, actions, locale, now, busy, onDelete }: {
   busy: boolean;
   onDelete: (offer: AdminBundleOffer) => void;
 }): DataTableColumn<AdminBundleOffer>[] {
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const date = new Intl.DateTimeFormat(locale, { numberingSystem: 'latn', dateStyle: 'medium', timeStyle: 'short' });
   const money = (value?: number) => value === undefined ? '—' : formatPrice(value, locale);
   return [
     { accessorKey: 'code', header: t('code'), meta: { skeleton: <Skeleton className="h-4 w-28" /> },

@@ -6,7 +6,7 @@ import { mapStorefrontRecord } from '../lib/storefront-product-record.ts';
 const name = { en: 'Cumin', ar: 'كمون' };
 const base = { categorySlug: 'spices', name, available_options: { ' 25g ': '101' },
   existingImages: ['https://example.com/cumin.webp'] };
-const discount = { percentage: 50, isActive: true, expiresAt: '2026-01-15T00:00:00Z' };
+const discount = { percentage: 50, isActive: true, expiresAt: '2099-01-15T00:00:00Z' };
 
 function parse(product) {
   const form = new FormData();

@@ -1,4 +1,5 @@
 import type { StorefrontProduct } from '@/data/types';
+import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
 
 export const catalogSorts = [
   { value: 'default', label: 'defaultOrder' },
@@ -45,7 +46,7 @@ export type CatalogQuery = {
 
 function priceToMinor(value?: string) {
   if (!value) return undefined;
-  const price = Number(value);
+  const price = parseLocalizedNumber(value);
   return Number.isFinite(price) && price >= 0 ? Math.round(price * 1000) : undefined;
 }
 
@@ -56,6 +57,6 @@ export function parseCatalogQuery(query: CatalogQuery) {
     minimumPrice: priceToMinor(query.minPrice),
     maximumPrice: priceToMinor(query.maxPrice),
     sort: findCatalogSort(query.sort)?.value ?? 'default',
-    page: Math.max(1, Number.parseInt(query.page ?? '1', 10) || 1),
+    page: Math.max(1, Number.parseInt(normalizeDigits(query.page ?? '1'), 10) || 1),
   };
 }

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { scheduleError } from '@/utils/schedule';
+import { parseLocalizedNumber } from '@/utils/digits';
 import { discountCodeTypes, type AdminDiscountCode, type DiscountCodeValues } from '@/data/discount-code';
 import { discountCodeText } from '@/lib/discount-code-validation';
 import { defaultDiscountExpiry, discountExpiryError, validDiscountValue } from '@/utils/discount-code';
@@ -15,6 +17,7 @@ const formFields = z.object({
   minimumSubtotal: z.string(),
   isActive: z.boolean(),
   expiresAt: z.string(),
+  startsAt: z.string().optional(),
 });
 
 export type DiscountCodeFormValues = z.input<typeof formFields>;
@@ -23,13 +26,14 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
   return formFields.transform((fields, ctx): DiscountCodeValues => {
     const code = discountCodeText.safeParse(fields.code);
     const amountError = fields.type === 'fixed' ? 'amountInvalid' : 'percentageInvalid';
-    const value = fields.type === 'fixed' ? parseJodFils(fields.value) : Number(fields.value);
+    const value = fields.type === 'fixed' ? parseJodFils(fields.value) : parseLocalizedNumber(fields.value);
     const minimumSubtotalFils = parseJodFils(fields.minimumSubtotal);
     const previous = entry && new Date(entry.expiresAt);
     const expiresAt = parseLocalDateInput(fields.expiresAt, previous);
     const now = clock();
+    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt) : null;
     const expiryError = expiresAt
-      ? discountExpiryError(expiresAt, entry ? new Date(entry.createdAt) : now, now, previous)
+      ? discountExpiryError(expiresAt, entry ? new Date(entry.createdAt) : now, now)
       : 'expiryInvalid';
 
     if (!code.success) ctx.addIssue({ code: 'custom', path: ['code'], message: 'codeInvalid' });
@@ -40,11 +44,14 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
       ctx.addIssue({ code: 'custom', path: ['minimumSubtotal'], message: 'subtotalInvalid' });
     }
     if (expiryError) ctx.addIssue({ code: 'custom', path: ['expiresAt'], message: expiryError });
+    const scheduleIssue = startsAt === undefined ? 'startInvalid' : scheduleError(startsAt, expiresAt, now.getTime());
+    if (scheduleIssue) ctx.addIssue({ code: 'custom', path: [scheduleIssue === 'startPast' || scheduleIssue === 'startInvalid' ? 'startsAt' : 'expiresAt'], message: scheduleIssue });
     if (!code.success || ctx.issues.length || value === undefined || minimumSubtotalFils === undefined || !expiresAt) {
       return z.NEVER;
     }
 
-    return { code: code.data, type: fields.type, value, minimumSubtotalFils, isActive: fields.isActive, expiresAt: expiresAt.toISOString() };
+    return { code: code.data, type: fields.type, value, minimumSubtotalFils, isActive: fields.isActive, expiresAt: expiresAt.toISOString(),
+      ...(fields.startsAt !== undefined ? { startsAt: startsAt?.toISOString() ?? null } : {}) };
   });
 }
 
@@ -56,5 +63,6 @@ export function discountCodeDefaults(entry?: AdminDiscountCode): DiscountCodeFor
     minimumSubtotal: entry ? formatJodInput(entry.minimumSubtotalFils) : '0',
     isActive: entry?.isActive ?? true,
     expiresAt: toLocalDateInput(entry ? new Date(entry.expiresAt) : defaultDiscountExpiry(new Date())),
+    startsAt: entry?.startsAt && Date.parse(entry.startsAt) > Date.now() ? toLocalDateInput(new Date(entry.startsAt)) : '',
   };
 }

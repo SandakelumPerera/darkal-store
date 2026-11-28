@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { normalizeInputDigits } from '@/utils/input-digits';
 import { Banknote, NotebookPen } from 'lucide-react';
 import type { FormEventHandler } from 'react';
 import type { PublicDeliveryConfig } from '@/data/delivery';
@@ -22,6 +23,7 @@ export function CheckoutForm({ form, config, submit, disabled }: {
           <h2 className="flex items-center gap-3 text-xl font-semibold"><NotebookPen aria-hidden className="size-5 text-brand-readable" />{t('notesHeading')}</h2>
           <CheckoutField id="checkout-notes" label={t('notes')} error={error}>
             <textarea id="checkout-notes" rows={3} maxLength={maxOrderNotesLength}
+              onInputCapture={normalizeInputDigits}
               className="w-full resize-y rounded-xl border border-input bg-transparent p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={t('notesPlaceholder')} aria-invalid={Boolean(error)}
               aria-describedby={error ? 'checkout-notes-error' : undefined} {...form.register('notes')} />

@@ -75,7 +75,7 @@ test('Zod validates variants, expiry, image requirement and exact fils conversio
   assert.equal(bundleOfferSchema.safeParse({ ...values, items: [{ ...items[0], quantity: 0 }] }).success, false);
   assert.equal(makeOfferFormSchema(products).safeParse({ ...offerDefaults(), title, description: title, items }).success, false);
   const fields = { ...offerDefaults(), title, description: title, items, discount: '.550', image: await png('red') };
-  assert.deepEqual(makeOfferFormSchema(products).parse(fields).values, values);
+  assert.deepEqual(makeOfferFormSchema(products).parse(fields).values, { ...values, startsAt: null });
   assert.equal(makeOfferFormSchema(products).safeParse({ ...fields, discount: '0.5501' }).success, false);
   const huge = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' });
   assert.equal(offerImageSchema.safeParse(huge).success, false);
@@ -202,7 +202,7 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
   assert.equal(await getOfferById(entry._id), undefined);
   assert.equal((await getImage(filename, false)).status, 404);
   assert.deepEqual(Buffer.from(await (await getImage(filename)).arrayBuffer()), initial);
-  await send('PUT', entry._id, { ...values, expiresAt: '2020-01-01T00:00:00Z' });
+  assert.equal((await send('PUT', entry._id, { ...values, expiresAt: '2020-01-01T00:00:00Z' })).body.code, 'expiryPast');
   assert.equal(await getOfferById(entry._id), undefined);
   assert.equal((await getImage(filename, false)).status, 404);
   assert.equal((await send('PUT', entry._id, values, await png('blue'))).status, 200);

@@ -1,13 +1,14 @@
 import { z } from 'zod';
+import { normalizeDigits } from '@/utils/digits';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/mobile';
 import { cartQuotationSchema, CartQuotationError } from '@/lib/cart-validation';
 import { deliverySelectionSchema } from '@/lib/delivery-validation';
 import { disposableEmailDomains, maxOrderNotesLength } from '@/data/order';
 
-const printable = (maximum: number, minimum = 1) => z.string().trim().min(minimum).max(maximum)
+const printable = (maximum: number, minimum = 1) => z.string().transform(normalizeDigits).pipe(z.string().trim().min(minimum).max(maximum))
   .refine((value) => !/[\u0000-\u001f\u007f]/.test(value), 'invalidText');
 
-export const jordanMobileSchema = z.string().trim().max(32).transform((value, ctx) => {
+export const jordanMobileSchema = z.string().trim().max(32).transform(normalizeDigits).transform((value, ctx) => {
   const phone = parsePhoneNumberFromString(value, { defaultCountry: 'JO', extract: false });
   if (!phone || phone.country !== 'JO' || !phone.isValid() || phone.getType() !== 'MOBILE') {
     ctx.addIssue({ code: 'custom', message: 'mobileInvalid' });

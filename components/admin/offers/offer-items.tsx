@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseLocalizedNumber } from '@/utils/digits';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
@@ -80,7 +81,7 @@ function OfferItem({ index, products, remove }: { index: number; products: reado
       </OfferField>
       <OfferField label={t('quantity')} error={error?.quantity?.message}>
         <Input type="number" required min="1" step="1" inputMode="numeric" aria-invalid={Boolean(error?.quantity)}
-          {...register(`${path}.quantity`, { valueAsNumber: true })} />
+          {...register(`${path}.quantity`, { setValueAs: parseLocalizedNumber })} />
       </OfferField>
       <Button type="button" size="icon" variant="ghost" disabled={!remove} aria-label={t('removeItem')} onClick={remove}>
         <Trash2 />

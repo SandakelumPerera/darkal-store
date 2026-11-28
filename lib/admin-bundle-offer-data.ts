@@ -35,6 +35,7 @@ function serialize(entry: BundleOfferDocument, items: BundleItem[], pricing: Bun
     items,
     discountFils: entry.discountFils,
     expiresAt: entry.expiresAt?.toISOString() ?? null,
+    startsAt: entry.startsAt?.toISOString() ?? null,
     isActive: entry.isActive,
     imageUrl: entry.imageUrl,
     updatedAt: entry.updatedAt.toISOString(),

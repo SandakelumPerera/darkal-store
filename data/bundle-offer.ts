@@ -3,7 +3,7 @@ import type { LocalizedText } from '@/data/types';
 export const maxBundleLines = 100;
 export const maxOfferImageBytes = 4 * 1024 * 1024;
 export const offerCodePattern = /^OFF-\d{4,16}$/;
-export const offerStatuses = ['active', 'inactive', 'expired', 'unavailable'] as const;
+export const offerStatuses = ['active', 'scheduled', 'inactive', 'expired', 'unavailable'] as const;
 
 export function offerImageUrl(code: string) {
   return `/uploads/offers/${code}-img.jpg`;
@@ -16,6 +16,7 @@ export type BundleOfferValues = {
   description: LocalizedText;
   items: BundleItem[];
   discountFils: number;
+  startsAt?: string | null;
   expiresAt: string | null;
   isActive: boolean;
 };
@@ -41,8 +42,9 @@ export type AdminBundleOffer = BundleOfferValues & {
   pricing: BundlePricing;
 };
 
-export function bundleOfferStatus(offer: Pick<AdminBundleOffer, 'isActive' | 'expiresAt' | 'pricing'>, now: number) {
+export function bundleOfferStatus(offer: Pick<AdminBundleOffer, 'isActive' | 'startsAt' | 'expiresAt' | 'pricing'>, now: number) {
   if (!offer.isActive) return 'inactive';
+  if (offer.startsAt && Date.parse(offer.startsAt) > now) return 'scheduled';
   if (offer.expiresAt && Date.parse(offer.expiresAt) <= now) return 'expired';
   return offer.pricing.issue ? 'unavailable' : 'active';
 }

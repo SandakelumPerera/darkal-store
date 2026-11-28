@@ -1,6 +1,6 @@
 import type { LocalizedText } from '@/data/types';
 
-export type SerializedDiscount = { percentage: number; isActive: boolean; expiresAt: string | null };
+export type SerializedDiscount = { percentage: number; isActive: boolean; startsAt?: string | null; expiresAt: string | null };
 export type SerializedDiscountMap = Record<string, SerializedDiscount>;
 
 export type AdminProduct = {

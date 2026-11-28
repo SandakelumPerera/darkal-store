@@ -38,11 +38,11 @@ test('public quotation API validates before DB, batches live reads, projects fie
     }));
   }
   const products = find(Product, records, 'availability status available_options optionDiscounts name product_image_urls category');
-  find(BundleOffer, offers, 'items discountFils isActive expiresAt title imageUrl');
+  find(BundleOffer, offers, 'items discountFils isActive startsAt expiresAt title imageUrl');
   t.mock.method(DiscountCode, 'findOne', (filter) => ({
     select: async (projection) => {
       assert.equal(filter.code, 'SAVE');
-      assert.equal(projection, 'code type value minimumSubtotalFils isActive expiresAt');
+      assert.equal(projection, 'code type value minimumSubtotalFils isActive startsAt expiresAt');
       return code ? DiscountCode.hydrate(code) : null;
     },
   }));

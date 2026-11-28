@@ -27,6 +27,7 @@ export function OrderTable({ data, error, retry }: { data?: AdminOrderRow[]; err
     ) },
     { id: 'customer', accessorFn: (order) => `${order.customer.firstName} ${order.customer.lastName}`, header: t('customer') },
     { accessorKey: 'createdAt', header: t('date'), cell: ({ row }) => new Intl.DateTimeFormat(locale, {
+      numberingSystem: 'latn',
       dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Amman',
     }).format(new Date(row.original.createdAt)) },
     { accessorKey: 'method', header: t('fulfillment'), filterFn: 'equals', cell: ({ row }) => t(row.original.method) },

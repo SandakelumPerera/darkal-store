@@ -24,11 +24,11 @@ export function validMinimumSubtotal(value: number) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
-export function discountExpiryError(expiresAt: Date, createdAt: Date, now: Date, previousExpiry?: Date) {
+export function discountExpiryError(expiresAt: Date, createdAt: Date, now: Date) {
   const expiry = expiresAt.getTime();
   if (!Number.isFinite(expiry)) return 'expiryInvalid';
   if (expiry > maximumDiscountExpiry(createdAt).getTime()) return 'expiryLimit';
-  if (expiry <= createdAt.getTime() || (expiry <= now.getTime() && expiry !== previousExpiry?.getTime())) {
+  if (expiry <= createdAt.getTime() || expiry <= now.getTime()) {
     return 'expiryPast';
   }
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { scheduleError } from '@/utils/schedule';
 import { discountCodeMaxLength, discountCodeTypes } from '@/data/discount-code';
 import { defaultDiscountExpiry, discountExpiryError, validDiscountValue, validMinimumSubtotal } from '@/utils/discount-code';
 
@@ -12,6 +13,7 @@ const requestSchema = z.strictObject({
   minimumSubtotalFils: z.number({ error: 'subtotalInvalid' }).refine(validMinimumSubtotal, 'subtotalInvalid'),
   isActive: z.boolean({ error: 'invalidRequest' }),
   expiresAt: z.iso.datetime({ offset: true, error: 'expiryInvalid' }).optional(),
+  startsAt: z.iso.datetime({ offset: true, error: 'startInvalid' }).nullable().optional(),
 }).superRefine(({ type, value }, ctx) => {
   if (!validDiscountValue(type, value)) {
     ctx.addIssue({ code: 'custom', path: ['value'], message: type === 'fixed' ? 'amountInvalid' : 'percentageInvalid' });
@@ -41,10 +43,13 @@ export function parseDiscountCode(
     throw new DiscountCodeError(issue.code === 'custom' || issue.path.length ? issue.message : 'invalidRequest');
   }
 
-  const { expiresAt: submittedExpiry, ...values } = parsed.data;
+  const { expiresAt: submittedExpiry, startsAt: submittedStart, ...values } = parsed.data;
   if (!submittedExpiry && previousExpiry) throw new DiscountCodeError('expiryInvalid');
   const expiresAt = submittedExpiry ? new Date(submittedExpiry) : defaultDiscountExpiry(createdAt);
-  const issue = discountExpiryError(expiresAt, createdAt, now, previousExpiry);
+  const issue = discountExpiryError(expiresAt, createdAt, now);
   if (issue) throw new DiscountCodeError(issue);
-  return { ...values, expiresAt };
+  const startsAt = submittedStart ? new Date(submittedStart) : null;
+  const scheduleIssue = scheduleError(startsAt, expiresAt, now.getTime());
+  if (scheduleIssue) throw new DiscountCodeError(scheduleIssue);
+  return { ...values, expiresAt, ...(submittedStart !== undefined ? { startsAt: startsAt ?? now } : {}) };
 }
