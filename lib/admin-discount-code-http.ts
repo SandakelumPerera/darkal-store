@@ -2,7 +2,7 @@ import 'server-only';
 
 import mongoose from 'mongoose';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import { DiscountCodeError } from '@/lib/discount-code-validation';
 
 const errorMessages: Record<string, string> = {
@@ -27,7 +27,7 @@ function errorResponse(code: string, status: number) {
 }
 
 export async function discountAdminResponse(request: NextRequest, action: () => Promise<NextResponse>) {
-  if (!isAdminRequest(request)) return errorResponse('unauthorized', 401);
+  if (!await isAdminRequest(request)) return errorResponse('unauthorized', 401);
 
   try {
     return await action();

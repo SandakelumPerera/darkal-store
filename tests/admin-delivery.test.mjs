@@ -3,11 +3,13 @@ import test from 'node:test';
 import mongoose from 'mongoose';
 import { NextRequest } from 'next/server.js';
 import { ADMIN_COOKIE, adminSessionToken } from '../lib/admin-auth.ts';
+import { adminIdentity, adminUserFixture } from './helpers/admin-user-fixture.mjs';
 import DeliveryCity from '../models/DeliveryCity.ts';
 import DeliverySettings from '../models/DeliverySettings.ts';
 import { defaultDeliverySettings } from '../data/delivery.ts';
 
 test('delivery admin API protects CRUD and settings, prevents duplicates and preserves city identity', async (t) => {
+  adminUserFixture(t);
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/delivery_test';
   const cities = await import('../app/api/admin/delivery-cities/route.ts');
   const city = await import('../app/api/admin/delivery-cities/[id]/route.ts');
@@ -36,7 +38,7 @@ test('delivery admin API protects CRUD and settings, prevents duplicates and pre
   });
   async function request(method, resource = 'cities', id, body, authenticated = true) {
     const req = new NextRequest('http://localhost/api/admin/delivery-' + resource, {
-      method, headers: authenticated ? { cookie: ADMIN_COOKIE + '=' + adminSessionToken() } : {},
+      method, headers: authenticated ? { cookie: ADMIN_COOKIE + '=' + await adminSessionToken(adminIdentity) } : {},
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const response = resource === 'settings' ? await settings[method](req)
@@ -83,7 +85,7 @@ test('delivery admin API protects CRUD and settings, prevents duplicates and pre
   assert.equal((await request('PUT', 'settings', undefined, { ...pickup, pickupEnabled: false })).status, 200);
   assert.equal(storedSettings.pickupEnabled, false);
   const malformed = new NextRequest('http://localhost/api/admin/delivery-cities', {
-    method: 'POST', headers: { cookie: ADMIN_COOKIE + '=' + adminSessionToken() }, body: '{',
+    method: 'POST', headers: { cookie: ADMIN_COOKIE + '=' + await adminSessionToken(adminIdentity) }, body: '{',
   });
   assert.equal((await cities.POST(malformed)).status, 400);
   t.mock.method(DeliverySettings.prototype, 'save', async () => {

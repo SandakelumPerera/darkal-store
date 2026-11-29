@@ -1,11 +1,20 @@
 import type { AdminProduct } from '@/data/admin-product';
-import { adminRequest } from '../admin-api';
+import { adminRequest } from '@/components/admin/admin-api';
+import type { AdminPage } from '@/data/admin-page';
 
 const productsPath = '/api/admin/products';
 type ProductResult = { product?: AdminProduct };
 
-export function listProducts() {
-  return adminRequest<{ products?: AdminProduct[] }>(productsPath, { cache: 'no-store' });
+// Catalog consumers (editors and bundle selectors) explicitly read all bounded pages.
+export async function listProducts(signal?: AbortSignal) {
+  const products: AdminProduct[] = [];
+  let page = 1;
+  for (;;) {
+    const result = await adminRequest<AdminPage<AdminProduct>>(`${productsPath}?page=${page}&pageSize=50`, { cache: 'no-store', signal });
+    products.push(...result.items);
+    if (page >= result.pageCount) return { products };
+    page++;
+  }
 }
 
 export function saveProduct(data: FormData, id?: string) {

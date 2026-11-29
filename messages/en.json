@@ -355,6 +355,17 @@
       "backToProducts": "Back to products",
       "signingOut": "Signing out…"
     },
+    "account": {
+      "title": "Change password",
+      "description": "Use at least 12 characters. Your other sessions will be signed out.",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "saving": "Saving…",
+      "success": "Password changed. Your current session remains signed in.",
+      "failed": "Could not change password. Check your current password or sign in again and retry.",
+      "mismatch": "The new passwords do not match."
+    },
     "auth": {
       "privateArea": "Private area",
       "signInTitle": "Admin sign in",

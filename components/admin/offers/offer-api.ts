@@ -1,6 +1,6 @@
 import type { AdminBundleOffer, BundleOfferValues } from '@/data/bundle-offer';
-import type { AdminProduct } from '@/data/admin-product';
 import { AdminRequestError, adminRequest } from '../admin-api';
+import { listProducts } from '../products/product-api';
 
 export const offersPath = '/admin/offers';
 const apiPath = '/api/admin/offers';
@@ -13,7 +13,7 @@ export async function loadOffers(signal: AbortSignal) {
 
 export async function loadOfferEditor(signal: AbortSignal, id?: string) {
   const [catalog, existing] = await Promise.all([
-    adminRequest<{ products: AdminProduct[] }>('/api/admin/products', { cache: 'no-store', signal }),
+    listProducts(signal),
     id ? adminRequest<OfferResponse>(`${apiPath}/${id}`, { cache: 'no-store', signal }) : undefined,
   ]);
   return { products: catalog.products, offer: existing?.offer };

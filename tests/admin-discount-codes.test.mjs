@@ -3,6 +3,7 @@ import test from 'node:test';
 import mongoose from 'mongoose';
 import { NextRequest } from 'next/server.js';
 import { ADMIN_COOKIE, adminSessionToken } from '../lib/admin-auth.ts';
+import { adminIdentity, adminUserFixture } from './helpers/admin-user-fixture.mjs';
 import { parseDiscountCode } from '../lib/discount-code-validation.ts';
 import DiscountCode from '../models/DiscountCode.ts';
 import { maximumDiscountExpiry } from '../utils/discount-code.ts';
@@ -78,6 +79,7 @@ test('Mongoose enforces normalized unique codes, integer amounts and the persist
 });
 
 test('protected discount-code routes handle CRUD, duplicates, validation and status', async (t) => {
+  adminUserFixture(t);
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/discount_code_test';
   const collection = await import('../app/api/admin/discount-codes/route.ts');
   const item = await import('../app/api/admin/discount-codes/[id]/route.ts');
@@ -106,7 +108,7 @@ test('protected discount-code routes handle CRUD, duplicates, validation and sta
 
   async function request(method, id, body, authenticated = true) {
     const path = '/api/admin/discount-codes' + (id ? '/' + id : '');
-    const headers = authenticated ? { cookie: ADMIN_COOKIE + '=' + adminSessionToken() } : {};
+    const headers = authenticated ? { cookie: ADMIN_COOKIE + '=' + await adminSessionToken(adminIdentity) } : {};
     const req = new NextRequest('http://localhost' + path, { method, headers, body: body && JSON.stringify(body) });
     const response = id ? await item[method](req, { params: Promise.resolve({ id }) }) : await collection[method](req);
     return { status: response.status, body: await response.json() };

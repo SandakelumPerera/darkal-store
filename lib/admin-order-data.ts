@@ -5,6 +5,8 @@ import { AdminOrderError, adminOrderMutationSchema } from '@/lib/admin-order-val
 import { orderActionTarget, type AdminOrder, type AdminOrderRow } from '@/data/admin-order';
 import { BrevoEmailError, sendBrevoEmail } from '@/lib/email/brevo';
 import { orderStatusEmail } from '@/lib/email/order-templates';
+import type { AdminListQuery, AdminPage } from '@/data/admin-page';
+import { literalSearch, normalizeAdminListQuery, pageBounds } from '@/lib/admin-list-query';
 
 function serializeRow(entry: OrderDocument): AdminOrderRow {
   const snapshot = entry.snapshot as AdminOrder['snapshot'];
@@ -28,13 +30,30 @@ function serializeOrder(entry: OrderDocument): AdminOrder {
   };
 }
 
-// Match the workspace's client-side DataTable pagination/filtering pattern, with a minimal projection.
-export async function listAdminOrders() {
-  const entries = await Order.find().select(
+export async function listAdminOrders(input: AdminListQuery = {}): Promise<AdminPage<AdminOrderRow>> {
+  const query = normalizeAdminListQuery(input);
+  const filter: Record<string, unknown> = {};
+  for (const key of ['orderStatus', 'paymentStatus'] as const) if (query[key]) filter[key] = query[key];
+  if (query.method) filter['snapshot.quotation.fulfillment.method'] = query.method;
+  if (query.search) {
+    const pattern = literalSearch(query.search);
+    filter.$or = ['reference', 'snapshot.customer.firstName', 'snapshot.customer.lastName'].map(key => ({ [key]: pattern }));
+    (filter.$or as unknown[]).push({ $expr: { $regexMatch: {
+      input: { $concat: [{ $ifNull: ['$snapshot.customer.firstName', ''] }, ' ', { $ifNull: ['$snapshot.customer.lastName', ''] }] },
+      regex: pattern.source, options: 'i',
+    } } });
+  }
+  const sortFields: Record<string, string> = { reference: 'reference', customer: 'snapshot.customer.firstName',
+    createdAt: 'createdAt', method: 'snapshot.quotation.fulfillment.method', totalFils: 'snapshot.quotation.finalPayableTotalFils',
+    orderStatus: 'orderStatus', paymentStatus: 'paymentStatus' };
+  const field = sortFields[query.sortBy ?? 'createdAt'] ?? 'createdAt';
+  const direction = query.sortDirection === 'asc' ? 1 : -1;
+  const bounds = pageBounds(await Order.countDocuments(filter).readConcern('majority'), query.page, query.pageSize);
+  const entries = await Order.find(filter).select(
     'reference snapshot.customer.firstName snapshot.customer.lastName snapshot.quotation.fulfillment.method '
     + 'snapshot.quotation.finalPayableTotalFils createdAt orderStatus paymentStatus',
-  ).sort({ createdAt: -1, _id: -1 }).readConcern('majority');
-  return entries.map(serializeRow);
+  ).sort({ [field]: direction, _id: direction }).skip(bounds.skip).limit(query.pageSize).readConcern('majority');
+  return { items: entries.map(serializeRow), total: bounds.total, page: bounds.page, pageCount: bounds.pageCount };
 }
 async function findOrder(reference: string) {
   const entry = await Order.findOne({ reference }).readConcern('majority');

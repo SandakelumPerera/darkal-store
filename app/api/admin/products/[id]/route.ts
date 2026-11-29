@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
 import { archiveAdminProduct, findAdminProduct, setProductAvailability, updateAdminProduct } from '@/lib/admin-product-data';
 import { parseProductForm } from '@/lib/product-form-parser';
@@ -13,7 +13,7 @@ function unauthorized() {
 }
 
 export async function PUT(request: NextRequest, { params }: Context) {
-  if (!isAdminRequest(request)) return unauthorized();
+  if (!await isAdminRequest(request)) return unauthorized();
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {
@@ -29,7 +29,7 @@ export async function PUT(request: NextRequest, { params }: Context) {
 }
 
 export async function PATCH(request: NextRequest, { params }: Context) {
-  if (!isAdminRequest(request)) return unauthorized();
+  if (!await isAdminRequest(request)) return unauthorized();
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {
@@ -45,7 +45,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
 }
 
 export async function DELETE(request: NextRequest, { params }: Context) {
-  if (!isAdminRequest(request)) return unauthorized();
+  if (!await isAdminRequest(request)) return unauthorized();
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {

@@ -1,15 +1,11 @@
 'use client';
 
 import { createContext, useCallback, useContext, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import type { ColumnFiltersState, SortingState } from '@tanstack/react-table';
+import { initialServerTableView, type ServerTableView } from '../data-table/use-server-table';
 import type { AdminProduct } from '@/data/admin-product';
 import { listProducts } from './product-api';
 
-type ProductListView = {
-  search: string;
-  filters: ColumnFiltersState;
-  sorting: SortingState;
-};
+type ProductListView = ServerTableView;
 
 type ProductsContext = {
   products: AdminProduct[] | null;
@@ -26,7 +22,7 @@ const Context = createContext<ProductsContext | null>(null);
 export function AdminProductsProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<AdminProduct[] | null>(null);
   const [loadError, setLoadError] = useState<Error | null>(null);
-  const [view, setView] = useState<ProductListView>({ search: '', filters: [], sorting: [] });
+  const [view, setView] = useState<ProductListView>(initialServerTableView);
   const request = useRef<Promise<void> | null>(null);
 
   const loadProducts = useCallback(() => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Boxes, ClipboardList, LogOut, Package, Tag, Truck } from 'lucide-react';
+import { Boxes, ClipboardList, KeyRound, LogOut, Package, Tag, Truck } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
   const t = useTranslations('admin.navigation');
   const product = useTranslations('admin.product');
   const auth = useTranslations('admin.auth');
+  const account = useTranslations('admin.account');
   const discount = useTranslations('admin.discount.codes');
   const offers = useTranslations('admin.offers');
   const delivery = useTranslations('admin.delivery');
@@ -92,6 +93,11 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
       <div className="grid items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <aside>
           <nav aria-label={t('workspace')} className="flex flex-wrap gap-2 lg:sticky lg:top-6 lg:flex-col">
+            <Button variant={pathname.startsWith('/admin/account') ? 'secondary' : 'ghost'}
+              nativeButton={false} className="justify-start lg:w-full"
+              render={<Link href="/admin/account" aria-current={pathname === '/admin/account' ? 'page' : undefined} />}>
+              <KeyRound /> {account('title')}
+            </Button>
             <Button variant={pathname.startsWith(ordersPath) ? 'secondary' : 'ghost'}
               nativeButton={false} className="justify-start lg:w-full"
               render={<Link href={ordersPath} aria-current={pathname === ordersPath ? 'page' : undefined} />}>

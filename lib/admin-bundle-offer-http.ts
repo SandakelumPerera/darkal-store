@@ -2,7 +2,7 @@ import 'server-only';
 
 import mongoose from 'mongoose';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import { BundleOfferError, bundleOfferSchema, offerImageSchema, validateOfferSchedule } from '@/lib/bundle-offer-validation';
 
 function failure(code: string, status: number) {
@@ -10,7 +10,7 @@ function failure(code: string, status: number) {
 }
 
 export async function offerAdminResponse(request: NextRequest, action: () => Promise<NextResponse>) {
-  if (!isAdminRequest(request)) return failure('unauthorized', 401);
+  if (!await isAdminRequest(request)) return failure('unauthorized', 401);
   try {
     return await action();
   } catch (error) {

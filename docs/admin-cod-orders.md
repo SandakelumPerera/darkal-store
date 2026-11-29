@@ -7,8 +7,8 @@
   bundle, discount, city/pickup, address, customer and notes snapshots.
 - Search by reference/full customer name; filter order status, payment status and
   fulfillment method; sortable columns; newest first; ten entries per page.
-- Like the existing delivery tables, filtering, sorting and pagination are client-side.
-  The list API projects only names and listing fields, not email, mobile, addresses,
+- Orders and Products use server-side filtering, sorting and pagination, with a
+  300 ms search debounce. The Orders list API projects only names and listing fields, not email, mobile, addresses,
   notes, full item snapshots or guest/session hashes.
 - English/Arabic, logical layout/RTL, dark theme, loading/empty/retry states,
   status badges, pending locks, success/error toasts, and cancellation confirmation.
@@ -21,9 +21,21 @@ All responses, including errors, use `Cache-Control: private, no-store` and `Var
 
 | Method | Path | Result |
 | --- | --- | --- |
-| GET | `/api/admin/orders` | `{ orders: AdminOrderRow[] }` |
+| GET | `/api/admin/orders` | `{ items: AdminOrderRow[], total, page, pageCount }` |
 | GET | `/api/admin/orders/[reference]` | `{ order: AdminOrder }` |
 | PATCH | `/api/admin/orders/[reference]` | Updated `{ order: AdminOrder }` |
+
+List queries accept one-based `page`, `pageSize` (default 10, capped at 50),
+`search` (literal reference/customer-name matching), `orderStatus`, `paymentStatus`,
+and `method`. `sortBy` and `sortDirection` control supported sortable columns;
+the default is newest first, with `_id` as a stable tiebreaker. Pages beyond the
+last page are clamped; an empty result returns page 1 and pageCount 0.
+
+`GET /api/admin/products` returns the same envelope and accepts `category`
+(slug or English name), `availability`, and `featured` filters. Archived products
+remain excluded. SKU requests using `categorySlug` and optional `productId`
+retain the existing `{ sku }` response. Product and offer editors explicitly read
+bounded catalog pages when they require all products.
 
 Mutation JSON is strictly `{ "action": "ACCEPT" | "CANCEL" | "COMPLETE", "revision": 0 }`.
 `revision` comes from the detail response; clients cannot supply statuses, prices,
@@ -68,7 +80,7 @@ concurrent requests, request validation and cross-origin rejection. Persistence 
 at the collection boundary for updates, retaining real Mongoose casting, validators,
 timestamps and immutability middleware.
 
-`tests/admin-orders-ui.test.mjs` exercises the actual shared table's filtering, sorting,
-pagination and localized SSR, private snapshot presentation, pending-action locks,
+`tests/admin-orders-ui.test.mjs` exercises manual server-page rendering without
+local refiltering or sorting, pagination and localized SSR, private snapshot presentation, pending-action locks,
 confirmation-dialog configuration, terminal states and conflict refresh. These are
 not live-browser visual checks or a live MongoDB concurrency/load test.

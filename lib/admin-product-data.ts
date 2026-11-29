@@ -3,6 +3,9 @@ import 'server-only';
 import Product, { type ProductDocument } from '@/models/Product';
 import type { ParsedProductForm } from '@/lib/product-form-parser';
 import { saveProductImages } from '@/lib/product-images';
+import type { AdminListQuery, AdminPage } from '@/data/admin-page';
+import type { AdminProduct } from '@/data/admin-product';
+import { literalSearch, normalizeAdminListQuery, pageBounds } from '@/lib/admin-list-query';
 
 export async function generateSku(categoryCode: string, excludeProductId?: string) {
   const prefix = categoryCode.toUpperCase();
@@ -29,9 +32,21 @@ export async function generateSku(categoryCode: string, excludeProductId?: strin
   throw new Error('This category has no available four-digit product codes.');
 }
 
-export async function listAdminProducts() {
-  const products = await Product.find({ status: { $ne: false } }).sort({ createdAt: -1 });
-  return products.map(product => product.toJSON());
+export async function listAdminProducts(input: AdminListQuery = {}): Promise<AdminPage<AdminProduct>> {
+  const query = normalizeAdminListQuery(input);
+  const filter: Record<string, unknown> = { status: { $ne: false } };
+  if (query.category) filter['category.en'] = query.category;
+  for (const key of ['availability', 'featured'] as const) if (query[key] !== undefined) filter[key] = query[key];
+  if (query.search) filter.$or = ['sku', 'name.en', 'name.ar', 'description.en', 'description.ar', 'category.en', 'category.ar']
+    .map(key => ({ [key]: literalSearch(query.search) }));
+  const sortFields: Record<string, string> = { product: `name.${query.locale ?? 'en'}`, category: `category.${query.locale ?? 'en'}`,
+    availability: 'availability', featured: 'featured', createdAt: 'createdAt' };
+  const field = sortFields[query.sortBy ?? 'createdAt'] ?? 'createdAt';
+  const direction = query.sortDirection === 'asc' ? 1 : -1;
+  const bounds = pageBounds(await Product.countDocuments(filter), query.page, query.pageSize);
+  const products = await Product.find(filter).sort({ [field]: direction, _id: direction }).skip(bounds.skip).limit(query.pageSize);
+  return { items: products.map(product => JSON.parse(JSON.stringify(product)) as AdminProduct),
+    total: bounds.total, page: bounds.page, pageCount: bounds.pageCount };
 }
 
 export function findAdminProduct(id: string) {

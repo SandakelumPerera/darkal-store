@@ -1,18 +1,19 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
 import { adminProductExists, createAdminProduct, generateSku, listAdminProducts } from '@/lib/admin-product-data';
 import { parseProductForm } from '@/lib/product-form-parser';
 import { getAdminCategory } from '@/data/admin-categories';
+import { AdminListQueryError, readAdminListQuery } from '@/lib/admin-list-query';
 
 function unauthorized() {
   return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
 }
 
 export async function GET(request: NextRequest) {
-  if (!isAdminRequest(request)) return unauthorized();
+  if (!await isAdminRequest(request)) return unauthorized();
   try {
     await connectDB();
     const categorySlug = request.nextUrl.searchParams.get('categorySlug');
@@ -24,14 +25,15 @@ export async function GET(request: NextRequest) {
       if (productId && !(await adminProductExists(productId))) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
       return NextResponse.json({ sku: await generateSku(category.code, productId) });
     }
-    return NextResponse.json({ products: await listAdminProducts() });
-  } catch {
+    return NextResponse.json(await listAdminProducts(readAdminListQuery(request.nextUrl.searchParams, 'products')));
+  } catch (error) {
+    if (error instanceof AdminListQueryError) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ error: 'Could not load products.' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
-  if (!isAdminRequest(request)) return unauthorized();
+  if (!await isAdminRequest(request)) return unauthorized();
   try {
     await connectDB();
     const submitted = parseProductForm(await request.formData());

@@ -40,7 +40,8 @@ function render(locale, child) {
     locale, messages: messages[locale], timeZone: 'Asia/Amman',
   }, h('div', { dir: locale === 'ar' ? 'rtl' : 'ltr' }, child)));
 }
-function renderTable(locale, initialState = {}, props = { data: rows }) {
+let capturedTableOptions;
+function renderTable(locale, initialState = {}, props = { data: rows.slice(-10).reverse(), total: 23 }) {
   const Table = load('order-table', 'OrderTable', {
     react: { useMemo }, 'next-intl': { useLocale, useTranslations },
     '@/data/order': { orderStatuses: ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'], paymentStatuses: ['UNPAID', 'PAID'] },
@@ -48,37 +49,46 @@ function renderTable(locale, initialState = {}, props = { data: rows }) {
     '@/utils/i18n/routing': { Link: ({ children, ...props }) => h('a', props, children) },
     '@/utils/money': { formatPrice }, '../admin-status': { AdminRetry },
     '../data-table/data-table': { DataTable },
-    '../data-table/use-data-table': { useDataTable: (options) => useDataTable({
-      ...options, globalFilterFn: (...args) => options.globalFilterFn(...args),
-      initialState: { ...options.initialState, ...initialState },
-    }) },
+    '../data-table/use-data-table': { useDataTable: (options) => { capturedTableOptions = options; return useDataTable(options); } },
     './order-status': { OrderStatusBadge }, './order-api': { ordersPath: '/admin/orders' },
   });
-  return render(locale, h(Table, { ...props, retry() {} }));
+  const pagination = { pageIndex: 0, pageSize: 10, ...initialState.pagination };
+  const total = props.total ?? props.data?.length ?? 0;
+  const query = {
+    data: props.data ? { items: props.data, total, page: pagination.pageIndex + 1, pageCount: Math.ceil(total / pagination.pageSize) } : undefined,
+    retry() {}, loading: !props.data && !props.error,
+    tableOptions: { manualPagination: true, manualFiltering: true, manualSorting: true, pageCount: Math.ceil(total / pagination.pageSize),
+      state: { pagination, globalFilter: initialState.globalFilter ?? '', columnFilters: initialState.columnFilters ?? [],
+        sorting: initialState.sorting ?? [{ id: 'createdAt', desc: true }] },
+    },
+  };
+  return render(locale, h(Table, { query, error: props.error }));
 }
 
-test('orders use real shared v9 DataTable with newest-first sorting and ten-row pagination', () => {
+test('orders display server pages with shared DataTablePagination and manual sorting/filtering', () => {
   const html = renderTable('en');
   const refs = [...html.matchAll(/<bdi>(CS-[^<]+)<\/bdi>/g)].map((match) => match[1]);
   assert.deepEqual(refs, rows.slice(-10).reverse().map((row) => row.reference));
   assert.match(html, /aria-sort="descending"/);
   assert.match(html, /aria-label="Next"/);
-  const second = renderTable('en', { pagination: { pageIndex: 1 } });
+  assert.equal(capturedTableOptions.manualPagination, true);
+  assert.equal(capturedTableOptions.manualFiltering, true);
+  assert.equal(capturedTableOptions.manualSorting, true);
+  const second = renderTable('en', { pagination: { pageIndex: 1 } }, { data: rows.slice(3, 13).reverse(), total: 23 });
   assert.match(second, new RegExp(rows[12].reference));
   assert.doesNotMatch(second, new RegExp(rows[22].reference));
 });
-test('reference/name search, order/payment/method filters and total sorting operate on table rows', () => {
-  for (const globalFilter of ['ليلى', rows[0].reference, 'Customer 2 Ali']) {
-    const html = renderTable('en', { globalFilter });
-    assert.equal((html.match(/<bdi>CS-/g) ?? []).length, 1, globalFilter);
-  }
-  const filtered = renderTable('en', { columnFilters: [
+test('server-filtered rows are not filtered or sorted again in the browser', () => {
+  const filtered = renderTable('en', { globalFilter: 'server search', columnFilters: [
     { id: 'orderStatus', value: 'CONFIRMED' }, { id: 'paymentStatus', value: 'UNPAID' }, { id: 'method', value: 'PICKUP' },
-  ] });
+  ] }, { data: [rows[21]], total: 1 });
   assert.match(filtered, new RegExp(rows[21].reference));
   assert.doesNotMatch(filtered, new RegExp(rows[22].reference));
-  assert.match(renderTable('en', { sorting: [{ id: 'totalFils', desc: false }] }), new RegExp(rows[0].reference));
-  assert.match(renderTable('en', { columnFilters: [{ id: 'paymentStatus', value: 'PAID' }] }), /No matching orders/);
+  assert.equal((filtered.match(/<bdi>CS-/g) ?? []).length, 1);
+  const sorted = renderTable('en', { sorting: [{ id: 'totalFils', desc: false }] }, { data: [rows[22], rows[0]], total: 2 });
+  const refs = [...sorted.matchAll(/<bdi>(CS-[^<]+)<\/bdi>/g)].map(match => match[1]);
+  assert.deepEqual(refs, [rows[22].reference, rows[0].reference]);
+  assert.match(renderTable('en', { columnFilters: [{ id: 'paymentStatus', value: 'PAID' }] }, { data: [] }), /No matching orders/);
 });
 test('listing renders localized loading, empty, failure and RTL states without leaking contact details', () => {
   for (const locale of ['en', 'ar']) {

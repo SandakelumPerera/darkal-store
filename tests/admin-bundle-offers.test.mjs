@@ -7,6 +7,7 @@ import Product from '../models/Product.ts';
 import BundleOffer from '../models/BundleOffer.ts';
 import { OfferCounter, allocateOfferCode } from '../lib/offer-code.ts';
 import { ADMIN_COOKIE, adminSessionToken } from '../lib/admin-auth.ts';
+import { adminIdentity, adminUserFixture } from './helpers/admin-user-fixture.mjs';
 import { calculateBundlePrice } from '../utils/bundle-pricing.ts';
 import { bundleOfferStatus } from '../data/bundle-offer.ts';
 import { getBundleOfferImage } from '../lib/admin-bundle-offer-data.ts';
@@ -144,7 +145,8 @@ test('protected offers CRUD recalculates live prices and stores, serves and repl
     return this;
   });
 
-  const cookies = { cookie: ADMIN_COOKIE + '=' + adminSessionToken() };
+  adminUserFixture(t);
+  const cookies = { cookie: ADMIN_COOKIE + '=' + await adminSessionToken(adminIdentity) };
   async function send(method, key, payload, file, authorized = true) {
     const body = payload && new FormData();
     if (body) body.set('offer', JSON.stringify(payload));

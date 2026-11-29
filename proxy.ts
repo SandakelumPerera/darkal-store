@@ -6,11 +6,11 @@ import { routing } from './utils/i18n/routing';
 
 const internationalize = createMiddleware(routing);
 
-export default function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (
     !/^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname) &&
-    isAdminRequest(request)
+    await isAdminRequest(request)
   ) {
     const locale = pathname.startsWith('/ar') ? 'ar' : 'en';
     const destination = request.nextUrl.clone();

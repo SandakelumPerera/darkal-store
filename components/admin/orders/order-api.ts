@@ -1,10 +1,11 @@
 import type { AdminOrder, AdminOrderAction, AdminOrderRow } from '@/data/admin-order';
 import { AdminRequestError, adminRequest } from '../admin-api';
+import type { AdminPage } from '@/data/admin-page';
 
 export const ordersPath = '/admin/orders';
 const api = '/api/admin/orders';
-export async function listOrders(signal: AbortSignal) {
-  return (await adminRequest<{ orders: AdminOrderRow[] }>(api, { signal, cache: 'no-store' })).orders;
+export async function listOrders(signal: AbortSignal, params = new URLSearchParams()) {
+  return adminRequest<AdminPage<AdminOrderRow>>(`${api}?${params}`, { signal, cache: 'no-store' });
 }
 export async function getOrder(reference: string, signal: AbortSignal) {
   return (await adminRequest<{ order: AdminOrder }>(`${api}/${encodeURIComponent(reference)}`, {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { PendingLabel } from '../admin-status';
 import { toast } from '@/components/ui/toast';
@@ -19,17 +19,18 @@ import type { Locale } from '@/utils/i18n/routing';
 import { ProductTable } from './product-table';
 import { useAdminProducts } from './admin-products-provider';
 import { deleteProduct, setProductAvailability } from './product-api';
+import { useServerTable } from '../data-table/use-server-table';
 
 export function ProductList() {
   const t = useTranslations('admin.product');
   const common = useTranslations('admin.common');
   const locale = useLocale() as Locale;
-  const { products, loadProducts, loadError, retryProducts, updateProducts } = useAdminProducts();
+  const { view, setView, updateProducts } = useAdminProducts();
+  const query = useServerTable<AdminProduct>('/api/admin/products', view, setView, locale);
+  const retry = query.retry;
   const [busy, setBusy] = useState(false);
   const mutationPending = useRef(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
-
-  useEffect(() => { loadProducts(); }, [loadProducts]);
 
   async function confirmDelete() {
     if (!deleteTarget || mutationPending.current) return;
@@ -38,6 +39,7 @@ export function ProductList() {
     try {
       await deleteProduct(deleteTarget._id);
       updateProducts((current) => current.filter((item) => item._id !== deleteTarget._id));
+      retry();
       setDeleteTarget(null);
       toast.add({ type: 'success', title: t('deleteSuccess') });
     } catch (caught) {
@@ -60,6 +62,7 @@ export function ProductList() {
       const { product: updated } = await setProductAvailability(product._id, availability);
       if (!updated) throw new Error(t('availabilityUpdateFailed'));
       updateProducts((current) => current.map((item) => item._id === product._id ? updated : item));
+      retry();
       toast.add({ type: 'success', title: t('availabilityUpdateSuccess') });
     } catch (caught) {
       toast.add({
@@ -71,19 +74,19 @@ export function ProductList() {
       mutationPending.current = false;
       setBusy(false);
     }
-  }, [updateProducts, t]);
+  }, [updateProducts, t, retry]);
 
   return (
     <section>
       <header className="mb-5">
         <h1 className="text-3xl font-semibold">{t('products')}</h1>
-        {products && <p className="mt-1 text-sm text-muted-foreground">{t('productCount', { count: products.length })}</p>}
+        {query.data && <p className="mt-1 text-sm text-muted-foreground">{t('productCount', { count: query.data.total })}</p>}
       </header>
       <ProductTable
-        products={products}
+        query={query}
         locale={locale}
-        failed={Boolean(loadError)}
-        onRetry={retryProducts}
+        failed={Boolean(query.error)}
+        onRetry={retry}
         busy={busy}
         onDelete={setDeleteTarget}
         onAvailabilityChange={updateAvailability}

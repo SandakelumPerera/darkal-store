@@ -9,9 +9,10 @@ const { useDataTable } = await import('../components/admin/data-table/use-data-t
 const { Skeleton } = await import('../components/ui/skeleton.tsx');
 const { DataTableActionsSkeleton } = await import('../components/admin/data-table/data-table-skeleton.tsx');
 
-function TableHarness({ loading, data = [], pageSize, pageIndex = 0 }) {
+function TableHarness({ loading, data = [], pageSize, pageIndex = 0, manual = false, pageCount }) {
   const table = useDataTable({
     data,
+    manualPagination: manual, manualFiltering: manual, pageCount,
     columns: [
       { accessorKey: 'name', header: 'Name' },
       { id: 'status', header: 'Status', meta: { skeleton: createElement(Skeleton, { className: 'h-6 w-16 rounded-full' }) },
@@ -77,9 +78,20 @@ test('admin tables default to ten entries and show navigation for additional pag
   assert.match(html, /aria-current="page"[^>]*>1</);
 });
 
-test('admin tables never initialize with more than ten entries per page', () => {
-  const html = renderToStaticMarkup(createElement(TableHarness, { data: records, pageSize: 25 }));
-  assert.equal(renderedNames(html).length, 10);
+test('admin tables accept page sizes up to fifty and cap larger initial sizes', () => {
+  const data = Array.from({ length: 60 }, (_, index) => ({ name: `Record-${index + 1}` }));
+  assert.equal(renderedNames(renderToStaticMarkup(createElement(TableHarness, { data, pageSize: 25 }))).length, 25);
+  assert.equal(renderedNames(renderToStaticMarkup(createElement(TableHarness, { data, pageSize: 100 }))).length, 50);
+});
+
+test('manual pagination renders a supplied second page without slicing it again and uses server page counts', () => {
+  const html = renderToStaticMarkup(createElement(TableHarness, {
+    data: records.slice(10, 20), pageIndex: 1, manual: true, pageCount: 1000,
+  }));
+  assert.deepEqual(renderedNames(html), [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+  assert.match(html, /aria-current="page"[^>]*>2</);
+  assert.match(html, />1000</);
+  assert.ok((html.match(/data-slot="pagination-link"/g) ?? []).length < 10);
 });
 
 test('second page renders the next ten entries', () => {

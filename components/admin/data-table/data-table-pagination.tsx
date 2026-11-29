@@ -1,6 +1,8 @@
+import { Fragment } from 'react';
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
@@ -20,6 +22,8 @@ export function DataTablePagination({ pageIndex, pageCount, onPageChange, previo
   const last = pageIndex === pageCount - 1;
   const arrowClass = 'rtl:[&_svg]:rotate-180';
   const disabledClass = 'pointer-events-none opacity-50';
+  const pages = [...new Set([0, pageCount - 1, pageIndex - 1, pageIndex, pageIndex + 1])]
+    .filter(index => index >= 0 && index < pageCount).sort((a, b) => a - b);
 
   return (
     <div className="border-t px-4 py-3">
@@ -32,15 +36,18 @@ export function DataTablePagination({ pageIndex, pageCount, onPageChange, previo
               onClick={(event) => { event.preventDefault(); if (!first) onPageChange(pageIndex - 1); }}
             />
           </PaginationItem>
-          {Array.from({ length: pageCount }, (_, index) => (
-            <PaginationItem key={index}>
-              <PaginationLink
-                href="#" isActive={index === pageIndex}
-                onClick={(event) => { event.preventDefault(); onPageChange(index); }}
-              >
-                {index + 1}
-              </PaginationLink>
-            </PaginationItem>
+          {pages.map((index, position) => (
+            <Fragment key={index}>
+              {position > 0 && index > pages[position - 1] + 1 && <PaginationItem><PaginationEllipsis /></PaginationItem>}
+              <PaginationItem>
+                <PaginationLink
+                  href="#" isActive={index === pageIndex}
+                  onClick={(event) => { event.preventDefault(); onPageChange(index); }}
+                >
+                  {index + 1}
+                </PaginationLink>
+              </PaginationItem>
+            </Fragment>
           ))}
           <PaginationItem>
             <PaginationNext

@@ -47,7 +47,7 @@ export function useDataTable<T extends RowData>(options: Omit<TableOptions<typeo
       pagination: {
         pageIndex: 0,
         ...options.initialState?.pagination,
-        pageSize: Math.min(options.initialState?.pagination?.pageSize ?? 10, 10),
+        pageSize: Math.max(1, Math.min(options.initialState?.pagination?.pageSize ?? 10, 50)),
       },
     },
   });

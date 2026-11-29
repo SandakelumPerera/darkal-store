@@ -4,6 +4,57 @@ import { adminOrderFixture } from './helpers/admin-order-fixture.mjs';
 import { adminOrderActions, orderActionTarget } from '../data/admin-order.ts';
 import { orderStatuses } from '../data/order.ts';
 
+test('order lists paginate in MongoDB, count filtered totals, clamp pages and cap page sizes', async (t) => {
+  const f = await adminOrderFixture(t);
+  const saved = await f.create();
+  const template = structuredClone(f.orders.get(saved.reference));
+  f.orders.clear();
+  for (let i = 0; i < 61; i++) {
+    const record = structuredClone(template);
+    record._id = i.toString(16).padStart(24, '0');
+    record.reference = `CS-20261129-${i.toString(16).toUpperCase().padStart(12, '0')}`;
+    record.createdAt = new Date(Date.UTC(2026, 10, 29, 0, i));
+    record.orderStatus = i % 2 ? 'CONFIRMED' : 'PENDING';
+    record.paymentStatus = i % 2 ? 'PAID' : 'UNPAID';
+    record.snapshot.quotation.fulfillment.method = i % 2 ? 'PICKUP' : 'DELIVERY';
+    record.snapshot.customer.firstName = i === 60 ? 'Name.*' : 'Ahmad';
+    record.snapshot.customer.lastName = 'Ali';
+    record.snapshot.quotation.finalPayableTotalFils = i * 100;
+    f.orders.set(record.reference, record);
+  }
+  const get = query => f.admin('GET', undefined, undefined, { query });
+  const first = (await get({})).body;
+  assert.equal(first.items.length, 10);
+  assert.equal(first.total, 61);
+  assert.equal(first.pageCount, 7);
+  const second = (await get({ page: '2' })).body;
+  assert.equal(second.page, 2);
+  assert.equal(second.items.length, 10);
+  assert.equal(new Set([...first.items, ...second.items].map(item => item.reference)).size, 20);
+  assert.deepEqual({ skip: f.listQueries.at(-1).skip, limit: f.listQueries.at(-1).limit }, { skip: 10, limit: 10 });
+  const capped = (await get({ pageSize: '1000' })).body;
+  assert.equal(capped.items.length, 50);
+  assert.equal(f.listQueries.at(-1).limit, 50);
+  const last = (await get({ page: '999' })).body;
+  assert.equal(last.page, 7);
+  assert.equal(last.items.length, 1);
+  const filtered = (await get({ search: 'ahmad ali', orderStatus: 'CONFIRMED', paymentStatus: 'PAID', method: 'PICKUP', pageSize: '7' })).body;
+  assert.equal(filtered.total, 30);
+  assert.equal(filtered.pageCount, 5);
+  assert.equal(filtered.items.length, 7);
+  assert.ok(filtered.items.every(item => item.orderStatus === 'CONFIRMED' && item.method === 'PICKUP'));
+  assert.equal((await get({ search: '.*' })).body.total, 1);
+  assert.equal((await get({ search: first.items[0].reference })).body.total, 1);
+  const none = (await get({ search: 'not found', page: '99' })).body;
+  assert.deepEqual(none, { items: [], total: 0, page: 1, pageCount: 0 });
+  const sorted = (await get({ sortBy: 'totalFils', sortDirection: 'asc' })).body;
+  assert.equal(sorted.items[0].totalFils, 0);
+  for (const query of [{ page: '0' }, { page: '-1' }, { page: '1.5' }, { pageSize: '0' },
+    { orderStatus: 'ROOT' }, { paymentStatus: 'ROOT' }, { method: 'ROOT' }, { sortBy: '$where' }, { search: 'x'.repeat(201) }]) {
+    assert.equal((await get(query)).status, 400, JSON.stringify(query));
+  }
+});
+
 test('admin endpoints authorize before database lookup and protect mutations from cross-origin requests', async (t) => {
   const f = await adminOrderFixture(t);
   const order = await f.create();
@@ -31,8 +82,9 @@ test('list is newest-first with minimal customer data; details preserve delivery
   f.cities.get('amman').feeFils = 9999;
   const list = await f.admin('GET');
   assert.equal(list.status, 200);
-  assert.deepEqual(list.body.orders.map((order) => order.reference), [pickup.reference, delivery.reference]);
-  assert.deepEqual(Object.keys(list.body.orders[0].customer).sort(), ['firstName', 'lastName']);
+  assert.deepEqual(list.body.items.map((order) => order.reference), [pickup.reference, delivery.reference]);
+  assert.deepEqual(Object.keys(list.body.items[0].customer).sort(), ['firstName', 'lastName']);
+  assert.deepEqual({ ...list.body, items: [] }, { items: [], total: 2, page: 1, pageCount: 1 });
   for (const saved of [delivery, pickup]) {
     const details = await f.admin('GET', saved.reference);
     assert.equal(details.status, 200);
@@ -41,7 +93,7 @@ test('list is newest-first with minimal customer data; details preserve delivery
     assert.equal(details.body.order.statusHistory[0].actor, 'SYSTEM');
     for (const privateKey of ['guestSessionHash', 'requestHash', 'idempotencyKeyHash']) {
       assert.equal(details.body.order[privateKey], undefined);
-      assert.equal(list.body.orders[0][privateKey], undefined);
+      assert.equal(list.body.items[0][privateKey], undefined);
     }
   }
   assert.equal((await f.admin('GET', 'bad-reference')).status, 404);

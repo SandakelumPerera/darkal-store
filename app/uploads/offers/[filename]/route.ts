@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { offerCodePattern } from '@/data/bundle-offer';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import { getBundleOfferImage } from '@/lib/admin-bundle-offer-data';
 import connectDB from '@/lib/mongodb';
 import { getOfferByCode } from '@/data/offers';
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, { params }: Context) {
 
   try {
     await connectDB();
-    if (!isAdminRequest(request) && !await getOfferByCode(code)) {
+    if (!await isAdminRequest(request) && !await getOfferByCode(code)) {
       return new NextResponse(null, { status: 404, headers });
     }
     const image = await getBundleOfferImage(code);

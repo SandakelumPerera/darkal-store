@@ -3,23 +3,38 @@ import { NextRequest } from 'next/server.js';
 import Order from '../../models/Order.ts';
 import { ADMIN_COOKIE, adminSessionToken } from '../../lib/admin-auth.ts';
 import { guestOrderFixture } from './guest-order-fixture.mjs';
+import { adminIdentity, adminUserFixture } from './admin-user-fixture.mjs';
+import { matchesAdminFilter, sortRecords } from './admin-list-fixture.mjs';
 
 export async function adminOrderFixture(t) {
   const state = await guestOrderFixture(t);
+  adminUserFixture(t);
   const collection = await import('../../app/api/admin/orders/route.ts');
   const entry = await import('../../app/api/admin/orders/[reference]/route.ts');
   state.updates = [];
-  t.mock.method(Order, 'find', () => ({
+  state.listQueries = [];
+  t.mock.method(Order, 'countDocuments', filter => ({ readConcern: async level => {
+    assert.equal(level, 'majority');
+    return [...state.orders.values()].filter(record => matchesAdminFilter(record, filter)).length;
+  } }));
+  t.mock.method(Order, 'find', (filter) => {
+    const query = { filter, skip: 0, limit: 0, sort: {} };
+    state.listQueries.push(query);
+    return {
     select(projection) {
       assert.doesNotMatch(projection, /email|mobile|guestSession|idempotency|notes/);
       return this;
     },
-    sort(sort) { assert.deepEqual(sort, { createdAt: -1, _id: -1 }); return this; },
+    sort(sort) { query.sort = sort; return this; },
+    skip(skip) { query.skip = skip; return this; },
+    limit(limit) { query.limit = limit; return this; },
     async readConcern(level) {
       assert.equal(level, 'majority');
-      return [...state.orders.values()].sort((a, b) => b.createdAt - a.createdAt).map((record) => Order.hydrate(record));
+      return sortRecords([...state.orders.values()].filter(record => matchesAdminFilter(record, filter)), query.sort)
+        .slice(query.skip, query.skip + query.limit).map(record => Order.hydrate(record));
     },
-  }));
+    };
+  });
   // Execute Mongoose casting, validation, timestamps and immutability hooks before an atomic mocked storage update.
   t.mock.method(Order.collection, 'findOneAndUpdate', async (filter, update, options) => {
     assert.equal(options.returnDocument, 'after');
@@ -44,9 +59,10 @@ export async function adminOrderFixture(t) {
     return result.body.order;
   };
   state.admin = async (method, reference, body, options = {}) => {
-    const request = new NextRequest('http://localhost/api/admin/orders' + (reference ? `/${reference}` : ''), {
+    const request = new NextRequest('http://localhost/api/admin/orders' + (reference ? `/${reference}` : '')
+      + (options.query ? `?${new URLSearchParams(options.query)}` : ''), {
       method,
-      headers: { cookie: options.authenticated === false ? '' : `${ADMIN_COOKIE}=${adminSessionToken()}`,
+      headers: { cookie: options.authenticated === false ? '' : `${ADMIN_COOKIE}=${await adminSessionToken(adminIdentity)}`,
         origin: 'http://localhost', 'content-type': 'application/json', ...options.headers },
       ...(method === 'GET' ? {} : { body: options.raw ?? JSON.stringify(body) }),
     });

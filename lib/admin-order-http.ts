@@ -1,14 +1,15 @@
 import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import { AdminOrderError, adminOrderReferenceSchema } from '@/lib/admin-order-validation';
 import { orderResponseHeaders } from '@/lib/order-http';
+import { AdminListQueryError } from '@/lib/admin-list-query';
 
 export async function adminOrderResponse(request: NextRequest, action: () => Promise<unknown>) {
   const fail = (code: string, status: number) => NextResponse.json(
     { code, error: code }, { status, headers: orderResponseHeaders },
   );
-  if (!isAdminRequest(request)) return fail('unauthorized', 401);
+  if (!await isAdminRequest(request)) return fail('unauthorized', 401);
   try {
     if (request.method !== 'GET') {
       // Defend authenticated cookie mutations against cross-origin requests.
@@ -19,6 +20,7 @@ export async function adminOrderResponse(request: NextRequest, action: () => Pro
     }
     return NextResponse.json(await action(), { headers: orderResponseHeaders });
   } catch (error) {
+    if (error instanceof AdminListQueryError) return fail('invalidRequest', 400);
     return error instanceof AdminOrderError ? fail(error.code, error.status) : fail('requestFailed', 500);
   }
 }

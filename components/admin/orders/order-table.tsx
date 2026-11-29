@@ -13,9 +13,12 @@ import { DataTable } from '../data-table/data-table';
 import { useDataTable, type DataTableColumn } from '../data-table/use-data-table';
 import { OrderStatusBadge } from './order-status';
 import { ordersPath } from './order-api';
+import type { useServerTable } from '../data-table/use-server-table';
 
 const empty: AdminOrderRow[] = [];
-export function OrderTable({ data, error, retry }: { data?: AdminOrderRow[]; error?: string; retry: () => void }) {
+export function OrderTable({ query, error }: { query: ReturnType<typeof useServerTable<AdminOrderRow>>; error?: string }) {
+  const { data: page, retry } = query;
+  const data = page?.items;
   const t = useTranslations('admin.orders');
   const common = useTranslations('admin.common');
   const locale = useLocale();
@@ -38,12 +41,8 @@ export function OrderTable({ data, error, retry }: { data?: AdminOrderRow[]; err
       cell: ({ row }) => <OrderStatusBadge status={row.original.paymentStatus} /> },
   ], [t, locale]);
   const table = useDataTable({
+    ...query.tableOptions,
     data: data ?? empty, columns, getRowId: (order) => order.reference,
-    initialState: { sorting: [{ id: 'createdAt', desc: true }] },
-    globalFilterFn: (row, _id, value: unknown) => [
-      row.original.reference, row.original.customer.firstName, row.original.customer.lastName,
-      `${row.original.customer.firstName} ${row.original.customer.lastName}`,
-    ].some((text) => text.toLocaleLowerCase(locale).includes(String(value).trim().toLocaleLowerCase(locale))),
   });
   return (
     <>
@@ -65,9 +64,9 @@ export function OrderTable({ data, error, retry }: { data?: AdminOrderRow[]; err
         <Button variant="outline" onClick={retry}>{t('refresh')}</Button>
       </div>
       <DataTable table={table} previousLabel={common('previous')} nextLabel={common('next')}
-        loading={!data && !error} loadingLabel={t('loading')}
+        loading={query.loading} loadingLabel={t('loading')}
         empty={error ? <AdminRetry message={error} label={common('retry')} onRetry={retry} />
-          : <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">{t(data?.length ? 'noMatches' : 'empty')}</p>} />
+          : <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">{t(query.tableOptions.state.globalFilter || query.tableOptions.state.columnFilters.length ? 'noMatches' : 'empty')}</p>} />
     </>
   );
 }

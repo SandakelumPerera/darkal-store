@@ -1,12 +1,12 @@
 import 'server-only';
 import mongoose from 'mongoose';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isAdminRequest } from '@/lib/admin-auth';
+import { isAdminRequest } from '@/lib/admin-user-auth';
 import { DeliveryError } from '@/lib/delivery-validation';
 
 export async function deliveryAdminResponse(request: NextRequest, action: () => Promise<NextResponse>) {
   const fail = (code: string, status: number) => NextResponse.json({ code, error: code }, { status });
-  if (!isAdminRequest(request)) return fail('unauthorized', 401);
+  if (!await isAdminRequest(request)) return fail('unauthorized', 401);
   try {
     return await action();
   } catch (error) {

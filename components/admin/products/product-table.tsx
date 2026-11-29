@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { functionalUpdate } from '@tanstack/react-table';
 import { useTranslations } from 'next-intl';
 import { Package } from 'lucide-react';
 import type { AdminProduct } from '@/data/admin-product';
@@ -9,12 +8,12 @@ import type { Locale } from '@/utils/i18n/routing';
 import { AdminRetry } from '../admin-status';
 import { DataTable } from '../data-table/data-table';
 import { useDataTable } from '../data-table/use-data-table';
-import { matchesProductSearch, productColumns } from './product-columns';
+import { productColumns } from './product-columns';
 import { ProductTableToolbar } from './product-table-toolbar';
-import { useAdminProducts } from './admin-products-provider';
+import type { useServerTable } from '../data-table/use-server-table';
 
 type Props = {
-  products: AdminProduct[] | null;
+  query: ReturnType<typeof useServerTable<AdminProduct>>;
   locale: Locale;
   failed: boolean;
   onRetry: () => void;
@@ -30,11 +29,11 @@ const initialState = {
 
 const emptyProducts: AdminProduct[] = [];
 
-export function ProductTable({ products, locale, failed, onRetry, busy, onDelete, onAvailabilityChange }: Props) {
+export function ProductTable({ query, locale, failed, onRetry, busy, onDelete, onAvailabilityChange }: Props) {
+  const products = query.data?.items;
   const t = useTranslations('admin.product');
   const common = useTranslations('admin.common');
   const actionsLabel = common('actions');
-  const { view, setView } = useAdminProducts();
   const money = useMemo(() => new Intl.NumberFormat(locale === 'ar' ? 'ar-JO' : 'en-JO', {
     numberingSystem: 'latn',
     style: 'currency', currency: 'JOD', minimumFractionDigits: 0, maximumFractionDigits: 3,
@@ -44,19 +43,11 @@ export function ProductTable({ products, locale, failed, onRetry, busy, onDelete
     [t, actionsLabel, locale, money, busy, onDelete, onAvailabilityChange],
   );
   const table = useDataTable({
+    ...query.tableOptions,
     data: products ?? emptyProducts,
     columns,
     initialState,
-    state: { globalFilter: view.search, columnFilters: view.filters, sorting: view.sorting },
-    onGlobalFilterChange: (update) => setView((current) => ({ ...current, search: String(functionalUpdate(update, current.search) ?? '') })),
-    onColumnFiltersChange: (update) => setView((current) => ({ ...current, filters: functionalUpdate(update, current.filters) })),
-    onSortingChange: (update) => setView((current) => ({ ...current, sorting: functionalUpdate(update, current.sorting) })),
-    autoResetPageIndex: false,
     getRowId: (product) => product._id,
-    getColumnCanGlobalFilter: (column) => column.id === 'product',
-    globalFilterFn: (row, _columnId, value: unknown) => (
-      matchesProductSearch(row.original, String(value).trim().toLocaleLowerCase(locale), locale)
-    ),
   });
 
   return (
@@ -64,13 +55,13 @@ export function ProductTable({ products, locale, failed, onRetry, busy, onDelete
       <ProductTableToolbar table={table} locale={locale} />
       <DataTable
         table={table}
-        loading={products === null && !failed}
+        loading={query.loading}
         loadingLabel={t('loading')}
         previousLabel={common('previous')}
         nextLabel={common('next')}
         empty={failed ? (
           <AdminRetry message={t('loadFailed')} label={common('retry')} onRetry={onRetry} />
-        ) : products && products.length > 0 ? (
+        ) : query.tableOptions.state.globalFilter || query.tableOptions.state.columnFilters.length ? (
           <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">{t('noMatches')}</p>
         ) : (
           <div role="status" className="grid place-items-center rounded-2xl border border-dashed py-20 text-center">
