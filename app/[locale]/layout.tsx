@@ -11,6 +11,7 @@ import { routing } from '@/utils/i18n/routing';
 
 import { LoadingProvider } from '@/components/shared/loading-provider';
 import { SiteShell } from '@/components/shared/site-shell';
+import { getContactDetails } from '@/data/contact';
 
 import '../globals.css';
 
@@ -44,6 +45,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   setRequestLocale(locale);
 
   const messages = await getMessages();
+  const { whatsapp } = await getContactDetails();
 
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
@@ -52,7 +54,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <DirectionProvider direction={direction}>
         <LoadingProvider>
           <div lang={locale} dir={direction}>
-            <SiteShell>{children}</SiteShell>
+            <SiteShell whatsappNumber={whatsapp}>{children}</SiteShell>
           </div>
         </LoadingProvider>
       </DirectionProvider>

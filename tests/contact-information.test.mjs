@@ -63,7 +63,7 @@ for (const locale of ['en', 'ar']) {
     const nodes = elements(await ContactInformation({ locale, details }));
     const links = nodes.filter(node => node.type === 'a');
     assert.deepEqual(links.map(node => node.props.href), [
-      'tel:+96260000000', 'https://wa.me/962790000000', 'mailto:hello@example.com',
+      'tel:+96260000000', 'https://wa.me/94712801970', 'mailto:hello@example.com',
     ]);
     assert.ok(links.every(node => node.props.dir === 'ltr'));
     assert.ok(nodes.some(node => node.props?.children === details.address[locale]));

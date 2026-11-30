@@ -7,8 +7,9 @@ import { Header } from '@/components/shared/header';
 import { AdminNavigationGuard } from '@/components/admin/admin-navigation-guard';
 import { CartProvider } from '@/components/cart/cart-provider';
 import { CartWidget } from '@/components/cart/cart-widget';
+import { WhatsAppButton } from '@/components/shared/whatsapp-button';
 
-export function SiteShell({ children }: { children: React.ReactNode }) {
+export function SiteShell({ children, whatsappNumber }: { children: React.ReactNode; whatsappNumber: string }) {
   const pathname = usePathname();
   const isAdmin = /^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname);
   const isCheckout = /^\/(?:en|ar)\/(?:checkout|orders)(?:\/|$)/.test(pathname);
@@ -20,7 +21,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
-      {!isCheckout && <CartWidget />}
+      {!isCheckout && <><CartWidget /><WhatsAppButton number={whatsappNumber} /></>}
     </div></CartProvider></AdminNavigationGuard>
   );
 }

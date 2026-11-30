@@ -15,7 +15,7 @@ export type ContactDetails = {
 export async function getContactDetails(): Promise<ContactDetails> {
   return {
     phone: '+962 6 000 0000',
-    whatsapp: '+962 79 000 0000',
+    whatsapp: '+94712801970',
     email: 'hello@example.com',
     address: {
       en: '12 Sample Street, Amman, Jordan',

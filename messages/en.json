@@ -1,4 +1,8 @@
 {
+  "WhatsApp": {
+    "aria-label": "Chat on WhatsApp",
+    "message": "Hi, I have a question about your products"
+  },
   "Checkout": {
     "title": "Checkout",
     "guest": "Guest checkout",
