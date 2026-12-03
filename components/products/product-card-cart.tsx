@@ -12,7 +12,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { useCart } from '@/components/cart/use-cart';
-import { cartStore } from '@/lib/cart-store';
+import { addToCart } from '@/components/cart/add-to-cart';
 import type { StorefrontProduct } from '@/data/types';
 import { OptionMenuPrice } from './option-price';
 
@@ -31,11 +31,11 @@ export function ProductCardCart({ product, locale }: {
   ), 0);
 
   function add(optionKey: string) {
-    const added = cartStore.getState().addProduct(product._id, optionKey, 1, {
+    const added = addToCart({ type: 'product', productId: product._id, optionKey, quantity: 1 }, {
       name: product.name,
       image: product.image,
       category: product.category,
-    });
+    }, t('addedNamed', { name: product.name[locale === 'ar' ? 'ar' : 'en'] }));
     setLimitReached(!added);
   }
 

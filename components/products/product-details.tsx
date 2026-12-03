@@ -10,6 +10,7 @@ import type { StorefrontProduct } from '@/data/types';
 
 import { OptionPrice } from './option-price';
 import { AddToCartButton } from '@/components/cart/add-to-cart-button';
+import { BuyNowButton } from '@/components/cart/buy-now-button';
 import { maxCartQuantity } from '@/lib/cart-validation';
 
 export function ProductDetails({ product, locale }: { product: StorefrontProduct; locale: string }) {
@@ -18,6 +19,9 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
   const [optionIndex, setOptionIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const option = product.options[optionIndex];
+  const selection = { type: 'product' as const, productId: product._id, optionKey: option?.[0] ?? '', quantity };
+  const details = { name: product.name, image: product.image, category: product.category };
+  const purchaseDisabled = !product.availability || !option;
 
   const selectedPrice = option && product.optionPricing?.[option[0]];
 
@@ -65,9 +69,8 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
             <span className="min-w-12 text-center tabular-nums">{quantity}</span>
             <Button variant="ghost" size="icon" disabled={quantity >= maxCartQuantity} aria-label={ar ? 'زيادة الكمية' : 'Increase quantity'} onClick={() => setQuantity((value) => value + 1)}><Plus /></Button>
           </div>
-          <AddToCartButton disabled={!product.availability || !option}
-            selection={{ type: 'product', productId: product._id, optionKey: option?.[0] ?? '', quantity }}
-            details={{ name: product.name, image: product.image, category: product.category }} />
+          <AddToCartButton disabled={purchaseDisabled} selection={selection} details={details} />
+          <BuyNowButton disabled={purchaseDisabled} selection={selection} details={details} />
         </div>
       </div>
     </article>

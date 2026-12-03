@@ -9,6 +9,7 @@ import { Notification, notificationCloseClassName } from "@/components/ui/notifi
 import { XIcon } from "lucide-react"
 
 const toast = ToastPrimitive.createToastManager()
+const cartToast = ToastPrimitive.createToastManager()
 
 type ToastPosition = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
 type ToasterProps = ToastPrimitive.Provider.Props & { position?: ToastPosition; closeLabel?: string }
@@ -200,6 +201,7 @@ export {
   ToastViewport,
   createToastManager,
   toast,
+  cartToast,
   useToastManager,
 }
 

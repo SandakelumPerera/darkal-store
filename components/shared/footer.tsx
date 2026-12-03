@@ -32,6 +32,7 @@ export function Footer() {
               <Link href="/products" className="hover:text-foreground">
                 {t('shop')}
               </Link>
+              <Link href="/offers" className="hover:text-foreground">{t('offers')}</Link>
 
               <Link href="/about" className="hover:text-foreground">
                 {t('about')}

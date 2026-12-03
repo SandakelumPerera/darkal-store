@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { catalogSorts, parseCatalogQuery } from '../data/product-catalog.ts';
+import { publicProductVisibility } from '../lib/public-product-visibility.ts';
+
+test('public catalog visibility does not filter unavailable published products', () => {
+  assert.deepEqual(publicProductVisibility, { status: { $ne: false } });
+  assert.equal(Object.hasOwn(publicProductVisibility, 'availability'), false);
+});
 
 test('catalog URL defaults and sort values match the storefront', () => {
   assert.deepEqual(parseCatalogQuery({ sort: 'unknown', page: '-1', minPrice: '-1', maxPrice: 'Infinity' }), {

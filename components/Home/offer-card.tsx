@@ -9,6 +9,7 @@ import type { Offer } from '@/data/types';
 import { formatPrice } from '@/utils/money';
 import OfferCountdown from './offer-countdown';
 import { AddToCartButton } from '@/components/cart/add-to-cart-button';
+import { BuyNowButton } from '@/components/cart/buy-now-button';
 
 export default function OfferCard({
   offer,
@@ -22,6 +23,9 @@ export default function OfferCard({
   const t = useTranslations('Offers');
   const language = locale === 'ar' ? 'ar' : 'en';
   const { originalPriceMinor, reducedPriceMinor } = offer;
+  const selection = { type: 'bundle' as const, offerId: offer._id, quantity: 1 };
+  const cartDetails = { name: offer.title, image: offer.productImage,
+    contents: offer.items.map(({ product, optionKey, quantity }) => ({ name: product.name, optionKey, quantity })) };
   const percentage = new Intl.NumberFormat(locale, {
     numberingSystem: 'latn',
     style: 'percent',
@@ -73,9 +77,8 @@ export default function OfferCard({
               {t('discount', { percentage })}
             </span>
           </div>
-          <AddToCartButton selection={{ type: 'bundle', offerId: offer._id, quantity: 1 }}
-            details={{ name: offer.title, image: offer.productImage,
-              contents: offer.items.map(({ product, optionKey, quantity }) => ({ name: product.name, optionKey, quantity })) }} />
+          <div className="flex flex-wrap gap-3"><AddToCartButton selection={selection} details={cartDetails} />
+            <BuyNowButton selection={selection} details={cartDetails} label={t('orderNow')} /></div>
           {details ? (
             <div className="w-full border-t border-border pt-5">
               <h3 className="mb-3 font-semibold">{t('included')}</h3>
@@ -106,7 +109,7 @@ export default function OfferCard({
                 'h-auto min-h-11 whitespace-normal rounded-full bg-brand px-5 py-3 text-white shadow-md transition-colors duration-300 hover:bg-brand-hover hover:text-white',
               )}
             >
-              {t('cta')}
+              {t('viewDetails')}
             </Link>
           )}
         </div>

@@ -144,7 +144,8 @@ test('order actions lock repeated clicks, disable pending buttons, confirm cance
     './order-api': { updateOrder: async () => { calls++; if (fail) throw new Error('conflict'); return new Promise((done) => { resolve = done; }); },
       orderErrorCode: () => 'conflict' },
   });
-  const props = { order: { reference: rows[0].reference, orderStatus: 'PENDING', revision: 0 },
+  const props = { order: { reference: rows[0].reference, orderStatus: 'PENDING', revision: 0,
+    snapshot: { quotation: { fulfillment: { method: 'DELIVERY' } } } },
     onUpdate: () => { updated++; }, onConflict: () => { refreshed++; } };
   const tree = Actions(props);
   const accept = find(tree, 'Button');

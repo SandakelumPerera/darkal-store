@@ -23,7 +23,7 @@ function serializeOrder(entry: OrderDocument): AdminOrder {
     ...serializeRow(entry), snapshot: orderSnapshotSchema.parse(entry.snapshot),
     fulfillmentStatus: entry.fulfillmentStatus, currency: entry.currency, paymentMethod: entry.paymentMethod,
     revision: entry.__v ?? 0, updatedAt: entry.updatedAt.toISOString(),
-    statusHistory: entry.statusHistory.map((event) => ({
+    statusHistory: (entry.statusHistory ?? []).map((event) => ({
       orderStatus: event.orderStatus, paymentStatus: event.paymentStatus,
       fulfillmentStatus: event.fulfillmentStatus, at: event.at.toISOString(), actor: event.actor,
     })),
@@ -69,7 +69,8 @@ export async function transitionAdminOrder(reference: string, input: unknown) {
   const { action, revision } = parsed.data;
   const current = await findOrder(reference);
   if ((current.__v ?? 0) !== revision) throw new AdminOrderError('conflict', 409);
-  const target = orderActionTarget(current.orderStatus, action, current.fulfillmentStatus);
+  const method = (current.snapshot as AdminOrder['snapshot']).quotation.fulfillment.method;
+  const target = orderActionTarget(current.orderStatus, action, current.fulfillmentStatus, method);
   if (!target) throw new AdminOrderError('invalidTransition', 409);
   const fulfillmentStatus = action === 'OUT_FOR_DELIVERY' ? 'OUT_FOR_DELIVERY' : current.fulfillmentStatus;
   const updated = await Order.findOneAndUpdate({
@@ -89,7 +90,7 @@ export async function transitionAdminOrder(reference: string, input: unknown) {
     await sendBrevoEmail({
       to: order.snapshot.customer.email,
       ...orderStatusEmail(order, action === 'ACCEPT' ? 'CONFIRMED' : action === 'COMPLETE' ? 'COMPLETED'
-        : action === 'CANCEL' ? 'CANCELLED' : 'OUT_FOR_DELIVERY',
+        : action === 'CANCEL' ? 'CANCELLED' : 'SHIPPED',
         updated.customerLocale === 'ar' ? 'ar' : 'en'),
     });
   } catch (error) {

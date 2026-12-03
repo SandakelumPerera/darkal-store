@@ -3,10 +3,7 @@ import 'server-only';
 import type { CartDiscountCode, CartQuotation } from '@/data/cart-quotation';
 import type { DiscountCodeType } from '@/data/discount-code';
 import { CartQuotationError } from '@/lib/cart-validation';
-import {
-  validDiscountValue,
-  validMinimumSubtotal,
-} from '@/utils/discount-code';
+import { discountCodeAvailability } from '@/utils/discount-code';
 
 function reject(code: string, message: string): never {
   throw new CartQuotationError(code, message, ['discountCode']);
@@ -31,24 +28,8 @@ export function evaluateCartDiscount(
   if (!Number.isSafeInteger(subtotal) || subtotal <= 0)
     reject('totalInvalid', 'Merchandise total must be positive.');
   if (!code) reject('codeNotFound', 'Discount code not found.');
-  if (code.isActive !== true)
-    reject('codeDisabled', 'Discount code is disabled.');
-  if (code.startsAt && (!Number.isFinite(code.startsAt.getTime()) || code.startsAt.getTime() > now)) {
-    reject('codeDisabled', 'Discount code has not started.');
-  }
-  if (
-    !Number.isFinite(code.expiresAt?.getTime()) ||
-    code.expiresAt.getTime() <= now
-  ) {
-    reject('codeExpired', 'Discount code has expired.');
-  }
-  if (
-    !Object.hasOwn(calculations, code.type) ||
-    !validDiscountValue(code.type, code.value) ||
-    !validMinimumSubtotal(code.minimumSubtotalFils)
-  ) {
-    reject('codeInvalid', 'Discount code has invalid pricing rules.');
-  }
+  const availability = discountCodeAvailability(code, now);
+  if (availability) reject(availability, 'Discount code is unavailable or invalid.');
   if (subtotal < code.minimumSubtotalFils) {
     return {
       eligible: false,

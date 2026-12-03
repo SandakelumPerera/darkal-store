@@ -104,7 +104,8 @@ test('all allowed status transitions append history atomically without changing 
   const f = await adminOrderFixture(t);
   for (const [status, action, target] of [
     ['PENDING', 'ACCEPT', 'CONFIRMED'], ['PENDING', 'CANCEL', 'CANCELLED'],
-    ['CONFIRMED', 'CANCEL', 'CANCELLED'], ['CONFIRMED', 'COMPLETE', 'COMPLETED'],
+    ['CONFIRMED', 'CANCEL', 'CANCELLED'], ['CONFIRMED', 'OUT_FOR_DELIVERY', 'SHIPPED'],
+    ['SHIPPED', 'COMPLETE', 'COMPLETED'],
   ]) {
     const saved = await f.create();
     const record = f.orders.get(saved.reference);
@@ -116,7 +117,7 @@ test('all allowed status transitions append history atomically without changing 
     const updated = result.body.order;
     assert.equal(updated.orderStatus, target);
     assert.equal(updated.paymentStatus, expectedPayment);
-    assert.equal(updated.fulfillmentStatus, 'UNFULFILLED');
+    assert.equal(updated.fulfillmentStatus, action === 'OUT_FOR_DELIVERY' ? 'OUT_FOR_DELIVERY' : 'UNFULFILLED');
     assert.equal(updated.revision, 1);
     assert.deepEqual(updated.snapshot, saved.snapshot);
     assert.equal(updated.statusHistory.length, 2);
@@ -141,12 +142,25 @@ test('invalid transitions and completed/cancelled orders reject every forbidden 
   assert.equal(f.updates.length, 0);
 });
 
+test('pickup orders complete from confirmed without a shipped transition', async (t) => {
+  const f = await adminOrderFixture(t);
+  const saved = await f.create('PICKUP');
+  const record = f.orders.get(saved.reference);
+  record.orderStatus = 'CONFIRMED';
+  assert.equal((await f.admin('PATCH', saved.reference, { action: 'OUT_FOR_DELIVERY', revision: 0 })).status, 409);
+  const result = await f.admin('PATCH', saved.reference, { action: 'COMPLETE', revision: 0 });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.order.orderStatus, 'COMPLETED');
+  assert.equal(result.body.order.paymentStatus, 'UNPAID');
+  assert.equal(result.body.order.fulfillmentStatus, 'UNFULFILLED');
+});
+
 test('concurrent accept/cancel and repeated completions allow exactly one write per revision', async (t) => {
   const f = await adminOrderFixture(t);
   for (const actions of [['ACCEPT', 'CANCEL'], ['COMPLETE', 'COMPLETE']]) {
     const saved = await f.create();
     const record = f.orders.get(saved.reference);
-    if (actions[0] === 'COMPLETE') record.orderStatus = 'CONFIRMED';
+    if (actions[0] === 'COMPLETE') record.orderStatus = 'SHIPPED';
     const results = await Promise.all(actions.map((action) => f.admin('PATCH', saved.reference, { action, revision: 0 })));
     assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
     assert.equal(record.statusHistory.length, 2);

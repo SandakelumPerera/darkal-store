@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
 import { createCartStore } from '../lib/cart-store.ts';
+import { insertCartSelection } from '../lib/cart-insertion.ts';
 
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL('../components/products/product-card-cart.tsx', import.meta.url), 'utf8');
@@ -21,17 +22,23 @@ function setup(overrides = {}, hydrated = true, locale = 'en') {
   const store = createCartStore({ getItem: () => null, setItem() {}, removeItem() {} });
   store.setState({ hydrated });
   const component = { ...product, ...overrides };
+  const notifications = [];
   const mocks = {
     react: { useState: () => [false, () => {}] },
-    'next-intl': { useTranslations: () => (key, values) => values?.option ?? key },
+    'next-intl': { useTranslations: () => (key, values) => values?.name ? `${values.name} added` : values?.option ?? key },
     '@/components/cart/use-cart': { useCart: (selector) => selector(store.getState()) },
     '@/lib/cart-store': { cartStore: store },
+    '@/components/cart/add-to-cart': { addToCart: (selection, details, message) => {
+      const added = insertCartSelection(store, selection, details);
+      if (added) notifications.push(message);
+      return added;
+    } },
     '@/utils/money': { formatPrice: (price) => String(price) },
   };
   const exports = {};
   runInNewContext(outputText, { exports, require: (name) => mocks[name]
     ?? (name === 'react/jsx-runtime' ? require(name) : new Proxy({}, { get: (_, key) => key })) });
-  return { store, render: () => exports.ProductCardCart({ product: component, locale }) };
+  return { store, notifications, render: () => exports.ProductCardCart({ product: component, locale }) };
 }
 
 function findAll(tree, type) {
@@ -42,17 +49,20 @@ function findAll(tree, type) {
   ];
 }
 
-test('single-option card adds one per click, merges quantities and keeps the cart closed', () => {
-  const { store, render } = setup({ options: [product.options[0]] });
+test('single-option card opens for a new line and reports every successful addition', () => {
+  const { store, notifications, render } = setup({ options: [product.options[0]] });
   const tree = render();
   assert.equal(findAll(tree, 'Popover').length, 0);
   const [button] = findAll(tree, 'Button');
   button.props.onClick();
+  assert.equal(store.getState().open, true);
+  store.getState().setOpen(false);
   button.props.onClick();
   assert.equal(store.getState().items.length, 1);
   assert.equal(store.getState().items[0].quantity, 2);
   assert.equal(store.getState().items[0].optionKey, '250g');
   assert.equal(store.getState().open, false);
+  assert.deepEqual(notifications, ['Pepper added', 'Pepper added']);
   assert.equal(findAll(render(), 'span')[0].props.children, 2);
 });
 
@@ -69,6 +79,8 @@ for (const locale of ['en', 'ar']) {
     assert.equal(buttons.length, 2);
     assert.equal(buttons[1].props['aria-label'], '500g');
     buttons[1].props.onClick();
+    assert.equal(store.getState().open, true);
+    store.getState().setOpen(false);
     buttons[1].props.onClick();
     assert.equal(store.getState().items[0].optionKey, '500g');
     assert.equal(store.getState().items[0].quantity, 2);

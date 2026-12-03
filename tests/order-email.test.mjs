@@ -99,7 +99,7 @@ test('all admin transitions send localized status emails only after committed re
   const created = await f.post(await f.input(), { headers: { 'accept-language': 'ar-JO' } });
   const reference = created.body.order.reference;
   for (const [revision, action, expectedSubject] of [
-    [0, 'ACCEPT', 'تم تأكيد طلبك'], [1, 'OUT_FOR_DELIVERY', 'طلبك قيد التوصيل'], [2, 'COMPLETE', 'تم إكمال طلبك'],
+    [0, 'ACCEPT', 'تم تأكيد طلبك'], [1, 'OUT_FOR_DELIVERY', 'تم شحن طلبك'], [2, 'COMPLETE', 'تم إكمال طلبك'],
   ]) {
     const count = f.emails.length;
     const result = await f.admin('PATCH', reference, { action, revision });
@@ -126,7 +126,7 @@ test('out-for-delivery updates fulfillment and history atomically and rejects re
   const count = f.emails.length;
   const responses = await Promise.all([0, 1].map(() => f.admin('PATCH', saved.reference, { action: 'OUT_FOR_DELIVERY', revision: 0 })));
   assert.deepEqual(responses.map(response => response.status).sort(), [200, 409]);
-  assert.equal(record.orderStatus, 'CONFIRMED');
+  assert.equal(record.orderStatus, 'SHIPPED');
   assert.equal(record.fulfillmentStatus, 'OUT_FOR_DELIVERY');
   assert.equal(record.paymentStatus, 'UNPAID');
   assert.deepEqual(record.snapshot, saved.snapshot);
@@ -157,7 +157,7 @@ test('bilingual templates escape customer, item, option and address HTML while r
     assert.ok(email.text.includes('<script>street</script>'));
     assert.ok(email.text.includes(formatPrice(order.snapshot.quotation.finalPayableTotalFils, locale)));
     assert.ok(email.text.includes(order.reference));
-    for (const status of ['CONFIRMED', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED']) {
+    for (const status of ['CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED']) {
       const update = orderStatusEmail(order, status, locale);
       assert.match(update.html, /&lt;img/);
       assert.ok(update.text.includes(order.reference));

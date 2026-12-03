@@ -7,6 +7,7 @@ import type { StorefrontProduct } from '@/data/types';
 import { findCatalogSort, type ProductCatalogOptions, type ProductCatalogResult, type SortOrder } from '@/data/product-catalog';
 import { effectiveCatalogOptions } from '@/lib/catalog-option-pricing';
 import { mapStorefrontRecord, type StorefrontRecord } from '@/lib/storefront-product-record';
+import { publicProductVisibility } from '@/lib/public-product-visibility';
 
 export type { StorefrontProduct } from '@/data/types';
 export type { ProductCatalogOptions, ProductCatalogResult } from '@/data/product-catalog';
@@ -48,7 +49,7 @@ function productSearchFilter(search?: string) {
 export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string): Promise<StorefrontProduct[]> {
   await connectDB();
   const query = ProductModel.find({
-    status: { $ne: false },
+    ...publicProductVisibility,
     ...(featuredOnly ? { featured: true } : {}),
     ...productSearchFilter(search),
   }).sort({ createdAt: -1 });
@@ -65,7 +66,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
     .map((slug) => adminCategories.find((category) => category.slug === slug)?.name.en)
     .filter((name): name is string => Boolean(name));
   const baseMatch = {
-    status: { $ne: false },
+    ...publicProductVisibility,
     ...(selectedCategoryNames.length ? { 'category.en': { $in: selectedCategoryNames } } : {}),
     ...productSearchFilter(options.search),
   };

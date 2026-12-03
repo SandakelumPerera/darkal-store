@@ -1,20 +1,20 @@
 'use client';
 
 import { ShoppingCart } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { cartStore, type CartDetails, type CartSelection } from '@/lib/cart-store';
+import type { CartDetails, CartSelection } from '@/lib/cart-store';
+import { addToCart } from './add-to-cart';
 import { useCart } from './use-cart';
 
 export function AddToCartButton({ selection, details, disabled = false }: {
   selection: CartSelection; details?: CartDetails; disabled?: boolean;
 }) {
   const t = useTranslations('Cart');
+  const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const hydrated = useCart((state) => state.hydrated);
   function add() {
-    const cart = cartStore.getState();
-    if (selection.type === 'product') cart.addProduct(selection.productId, selection.optionKey, selection.quantity, details);
-    else cart.addBundle(selection.offerId, selection.quantity, details);
+    addToCart(selection, details, details?.name ? t('addedNamed', { name: details.name[locale] }) : t('added'));
   }
   return (
     <Button type="button" onClick={add} disabled={!hydrated || disabled}

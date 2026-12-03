@@ -61,4 +61,5 @@ test('Mongoose maps and plain records produce identical localized option snapsho
   assert.deepEqual(result.name, name);
   assert.equal(result.categorySlug, 'spices');
   assert.equal(result.image, '/first');
+  assert.equal(mapStorefrontRecord({ ...record, availability: false }, 0).availability, false);
 });

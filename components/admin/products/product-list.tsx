@@ -105,7 +105,7 @@ export function ProductList() {
               disabled={busy}
               onClick={confirmDelete}
             >
-              {busy ? <PendingLabel>{t('deleting')}</PendingLabel> : t('deleteTitle')}
+              {busy ? <PendingLabel>{t('deleting')}</PendingLabel> : t('deleteAction')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

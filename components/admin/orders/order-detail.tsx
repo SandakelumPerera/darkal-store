@@ -10,7 +10,7 @@ import { useAdminResource } from '../use-admin-resource';
 import { AdminRetry, AdminStatus } from '../admin-status';
 import { getOrder, orderErrorCode, ordersPath } from './order-api';
 import { OrderInformation } from './order-information';
-import { OrderHistory } from './order-history';
+import { OrderLifecycle } from './order-timeline';
 import { OrderActions } from './order-actions';
 
 export function OrderDetail({ reference }: { reference: string }) {
@@ -41,9 +41,9 @@ export function OrderDetail({ reference }: { reference: string }) {
         : <AdminStatus kind="loading">{t('loading')}</AdminStatus>
         : <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
           <div className="min-w-0 space-y-5">
-            <OrderActions order={order} onUpdate={(updated) => updateData(() => updated)} onConflict={retry} />
+            <OrderLifecycle order={order} />
             <OrderInformation order={order} />
-            <OrderHistory history={order.statusHistory} />
+            <OrderActions order={order} onUpdate={(updated) => updateData(() => updated)} onConflict={retry} />
           </div>
           <aside className="min-w-0"><OrderSummary quotation={order.snapshot.quotation} /></aside>
         </div>}

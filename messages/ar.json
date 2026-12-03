@@ -71,7 +71,7 @@
     "orderStatus": "حالة الطلب",
     "confirmationPrivacy": "هذه الصفحة خاصة بجلسة متصفحك كضيف. احتفظ برقم الطلب للاستفسارات.",
     "statuses": {
-      "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "COMPLETED": "مكتمل",
+      "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "SHIPPED": "تم الشحن", "COMPLETED": "مكتمل",
       "CANCELLED": "ملغى", "UNPAID": "غير مدفوع", "PAID": "مدفوع"
     },
     "errors": {
@@ -158,6 +158,11 @@
     "title": "سلة التسوق",
     "description": "راجع منتجاتك قبل المتابعة.",
     "add": "أضف إلى السلة",
+    "added": "تمت الإضافة إلى السلة",
+    "addedNamed": "تمت إضافة {name} إلى سلتك.",
+    "buyNow": "اشترِ الآن",
+    "unavailable": "غير متوفر حالياً",
+    "unavailableHint": "غير متوفر حالياً. سيتوفر قريباً.",
     "chooseOptions": "اختر الخيارات",
     "availableOptions": "الخيارات المتاحة",
     "clickToAdd": "اضغط للإضافة",
@@ -254,16 +259,24 @@
       "email": "البريد الإلكتروني", "mobile": "الموبايل", "apartment": "الشقة / الطابق", "landmark": "أقرب معلم",
       "notes": "ملاحظات العميل", "noNotes": "لا توجد ملاحظات.",
       "payment": "طريقة الدفع", "cod": "الدفع نقداً عند الاستلام",
-      "history": "سجل الحالات", "actions": "إجراءات الطلب",
-      "paymentIndependent": "إجراءات الطلب لا تغيّر حالة الدفع أو التنفيذ. إكمال الطلب لا يعني أنه مدفوع.",
+      "history": "سجل الحالات", "actions": "إجراءات الطلب", "lifecycle": "مراحل الطلب",
+      "deliveryFee": "رسوم التوصيل",
+      "timeline": {
+        "placed": "تم تقديم الطلب", "placedDescription": "تم استلام الطلب وهو بانتظار التأكيد.",
+        "accepted": "تم القبول", "acceptedDescription": "أكد المسؤول الطلب.",
+        "shipped": "تم الشحن", "shippedDescription": "سُلّم الطلب لخدمة التوصيل.",
+        "completed": "مكتمل", "completedDescription": "اكتمل الطلب.",
+        "cancelled": "ملغى", "cancelledDescription": "أُلغي الطلب."
+      },
+      "paymentIndependent": "الشحن يحدّث حالة التوصيل. إجراءات الطلب لا تعني أن الدفع قد تم.",
       "terminal": "هذا الطلب مكتمل أو ملغى. لا يُسمح بتغيير حالته مجدداً.",
       "updating": "جارٍ التحديث…", "updated": "تم تحديث حالة الطلب.",
       "cancelTitle": "إلغاء هذا الطلب؟",
       "cancelConfirm": "هل تريد إلغاء الطلب {reference}؟ لا يمكن التراجع عن ذلك. لن تتغير حالة الدفع.",
-      "actionsLabels": { "ACCEPT": "قبول الطلب", "OUT_FOR_DELIVERY": "تعيين الطلب قيد التوصيل", "CANCEL": "إلغاء الطلب", "COMPLETE": "إكمال الطلب" },
+      "actionsLabels": { "ACCEPT": "قبول الطلب", "OUT_FOR_DELIVERY": "تعيين الطلب مشحونًا", "CANCEL": "إلغاء الطلب", "COMPLETE": "إكمال الطلب" },
       "actors": { "SYSTEM": "النظام", "ADMIN": "المسؤول" },
       "statuses": {
-        "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "COMPLETED": "مكتمل", "CANCELLED": "ملغى",
+        "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "SHIPPED": "تم الشحن", "COMPLETED": "مكتمل", "CANCELLED": "ملغى",
         "UNPAID": "غير مدفوع", "PAID": "مدفوع", "UNFULFILLED": "لم ينفذ", "READY": "جاهز",
         "OUT_FOR_DELIVERY": "قيد التوصيل", "FULFILLED": "تم التنفيذ"
       },
@@ -547,7 +560,7 @@
       "confirmCodeChange": "تغيير الفئة والرمز",
       "addFailed": "تعذرت إضافة المنتج.",
       "updateFailed": "تعذر تحديث المنتج.",
-      "deleteTitle": "حذف المنتج",
+      "deleteTitle": "حذف هذا المنتج؟",
       "deleteSuccess": "تم حذف المنتج.",
       "saveSuccess": "تم حفظ المنتج بنجاح.",
       "productName": "اسم المنتج",
@@ -602,7 +615,7 @@
       "delete": "حذف {sku}",
       "editAction": "تعديل",
       "deleteAction": "حذف",
-      "deleteConfirm": "هل أنت متأكد من المتابعة؟ سيؤدي هذا الإجراء إلى إزالة المنتج من المتجر.",
+      "deleteConfirm": "سيُزال هذا المنتج من الكتالوج النشط، ولا يمكن استعادته من واجهة الإدارة الحالية. ستبقى الطلبات الحالية والسابقة دون تغيير. تابع فقط إذا كنت متأكدًا من حذف هذا المنتج.",
       "filterByCategory": "تصفية حسب الفئة",
       "allCategories": "جميع الفئات",
       "featuredOnly": "المميزة",
@@ -641,7 +654,25 @@
     "brand": "الريحان",
     "categories": "أعشاب · بهارات · منتجات طبيعية"
   },
+  "Promotions": {
+    "title": "العروض ورموز الخصم",
+    "intro": "اكتشف العروض والخصومات المتاحة لك الآن.",
+    "activeOffers": "العروض النشطة",
+    "discountCodes": "رموز الخصم المتاحة",
+    "noOffers": "لا توجد عروض نشطة حاليًا.",
+    "noCodes": "لا توجد رموز خصم متاحة حاليًا.",
+    "code": "رمز الخصم",
+    "copy": "نسخ الرمز",
+    "copied": "تم النسخ!",
+    "copyFailed": "تعذر نسخ الرمز. حدده وانسخه يدويًا.",
+    "percentOff": "خصم {value}%",
+    "amountOff": "خصم {value}",
+    "minimumSpend": "الحد الأدنى للطلب: {value}",
+    "expires": "صالح حتى {date}"
+  },
   "Offers": {
+    "orderNow": "اطلب الآن",
+    "viewDetails": "عرض تفاصيل العرض",
     "title": "عروض اليوم",
     "badge": "عرض اليوم",
     "bundleBadge": "عرض الباقة",
@@ -775,6 +806,7 @@
     }
   },
   "Footer": {
+    "offers": "العروض ورموز الخصم",
     "description": "منتجات مختارة بعناية. تصميم خالد. تجربة تسوق تتميز بالبساطة.",
     "quickLinks": "روابط سريعة",
     "home": "الرئيسية",

@@ -1,4 +1,4 @@
-export const orderStatuses = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] as const;
+export const orderStatuses = ['PENDING', 'CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED'] as const;
 export const paymentStatuses = ['UNPAID', 'PAID'] as const;
 export const fulfillmentStatuses = ['UNFULFILLED', 'READY', 'OUT_FOR_DELIVERY', 'FULFILLED', 'CANCELLED'] as const;
 export const maxOrderNotesLength = 2000;

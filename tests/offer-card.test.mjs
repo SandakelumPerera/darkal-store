@@ -10,6 +10,9 @@ import './register-react-modules.mjs';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === '@/components/cart/buy-now-button') {
+      return { url: 'data:text/javascript,export function BuyNowButton(){return null}', shortCircuit: true };
+    }
     if (['next/image', 'next/link'].includes(specifier)) {
       const url = pathToFileURL(createRequire(import.meta.url).resolve(`${specifier}.js`)).href;
       return {

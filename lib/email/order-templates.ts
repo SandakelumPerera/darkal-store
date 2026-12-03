@@ -4,7 +4,7 @@ import type { OrderEmailLocale } from '@/lib/email/order-locale';
 import { formatPrice } from '@/utils/money';
 
 type EmailOrder = { reference: string; snapshot: OrderSnapshot };
-export type OrderEmailStatus = 'CONFIRMED' | 'OUT_FOR_DELIVERY' | 'COMPLETED' | 'CANCELLED';
+export type OrderEmailStatus = 'CONFIRMED' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
 type StatusEvent = OrderEmailStatus | { orderStatus: string; fulfillmentStatus: string };
 
 const copy = {
@@ -16,11 +16,11 @@ const copy = {
     delivery: 'Delivery address', pickup: 'Pickup location', view: 'View your order',
     access: 'Open this link in the browser you used at checkout to view your order.',
     building: 'Building', apartment: 'Apartment',
-    CONFIRMED: 'Your order is confirmed', OUT_FOR_DELIVERY: 'Your order is out for delivery',
+    CONFIRMED: 'Your order is confirmed', SHIPPED: 'Your order has shipped',
     COMPLETED: 'Your order is completed', CANCELLED: 'Your order has been cancelled',
     statusText: {
       CONFIRMED: 'Our team has confirmed your order.',
-      OUT_FOR_DELIVERY: 'Your order is on its way to you.',
+      SHIPPED: 'Your order is on its way to you.',
       COMPLETED: 'Your order is complete. Thank you for choosing AlRayhan.',
       CANCELLED: 'Your order has been cancelled. Please contact our team if you have any questions.',
     },
@@ -33,11 +33,11 @@ const copy = {
     delivery: 'عنوان التوصيل', pickup: 'موقع الاستلام', view: 'عرض طلبك',
     access: 'افتح الرابط في المتصفح الذي استخدمته عند إتمام الشراء لعرض طلبك.',
     building: 'المبنى', apartment: 'الشقة',
-    CONFIRMED: 'تم تأكيد طلبك', OUT_FOR_DELIVERY: 'طلبك قيد التوصيل',
+    CONFIRMED: 'تم تأكيد طلبك', SHIPPED: 'تم شحن طلبك',
     COMPLETED: 'تم إكمال طلبك', CANCELLED: 'تم إلغاء طلبك',
     statusText: {
       CONFIRMED: 'قام فريقنا بتأكيد طلبك.',
-      OUT_FOR_DELIVERY: 'طلبك في طريقه إليك.',
+      SHIPPED: 'طلبك في طريقه إليك.',
       COMPLETED: 'اكتمل طلبك. شكراً لاختيارك الريحان.',
       CANCELLED: 'تم إلغاء طلبك. يرجى التواصل مع فريقنا إذا كانت لديك أي استفسارات.',
     },
@@ -107,9 +107,10 @@ export function orderPlacedEmail(order: EmailOrder, locale: OrderEmailLocale) {
 
 export function orderStatusEmail(order: EmailOrder, statusEvent: StatusEvent, locale: OrderEmailLocale) {
   const status = typeof statusEvent === 'string' ? statusEvent
-    : statusEvent.orderStatus === 'CONFIRMED' && statusEvent.fulfillmentStatus === 'OUT_FOR_DELIVERY'
-      ? 'OUT_FOR_DELIVERY' : statusEvent.orderStatus;
-  if (!['CONFIRMED', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED'].includes(status)) {
+    : statusEvent.orderStatus === 'SHIPPED'
+      || (statusEvent.orderStatus === 'CONFIRMED' && statusEvent.fulfillmentStatus === 'OUT_FOR_DELIVERY')
+      ? 'SHIPPED' : statusEvent.orderStatus;
+  if (!['CONFIRMED', 'SHIPPED', 'COMPLETED', 'CANCELLED'].includes(status)) {
     throw new Error('Unsupported order email status.');
   }
   const key = status as OrderEmailStatus;
