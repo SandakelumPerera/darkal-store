@@ -70,6 +70,7 @@ export function MobileNavigation({ storeName }: { storeName: string }) {
               [
                 ['home', '/'],
                 ['products', '/products'],
+                ['offers', '/offers'],
                 ['about', '/about'],
                 ['contact', '/contact'],
               ] as const

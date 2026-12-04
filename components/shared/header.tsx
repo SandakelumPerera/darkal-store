@@ -43,6 +43,13 @@ export function Header({ storeName }: { storeName: string }) {
           </Link>
 
           <Link
+            href="/offers"
+            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('offers')}
+          </Link>
+
+          <Link
             href="/about"
             className="text-sm text-muted-foreground transition-colors hover:text-foreground"
           >

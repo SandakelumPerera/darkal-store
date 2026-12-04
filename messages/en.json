@@ -658,7 +658,7 @@
     "categories": "Herbs · Spices · Natural essentials"
   },
   "Promotions": {
-    "title": "Offers & Discount Codes",
+    "title": "Offers",
     "intro": "Discover the promotions you can use right now.",
     "activeOffers": "Active Offers",
     "discountCodes": "Available Discount Codes",
@@ -751,6 +751,7 @@
     "viewAllResults": "View all results for \"{query}\"",
     "home": "Home",
     "shop": "Shop",
+    "offers": "Offers",
     "about": "About",
     "contact": "Contact"
   },
@@ -822,7 +823,7 @@
     "whatsapp": "WhatsApp",
     "home": "Home",
     "shop": "Shop",
-    "offers": "Offers & Discount Codes",
+    "offers": "Offers",
     "about": "About Us",
     "contact": "Contact Us",
     "tagline": "Quality products for everyday living.",

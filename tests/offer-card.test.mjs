@@ -52,7 +52,14 @@ test('undated database offer retains card content, exact fixed-discount prices a
   assert.match(html, /7\.55/);
   assert.match(html, /7\.00/);
   assert.match(html, /href="\/en\/offers\/000000000000000000000001"/);
+  assert.match(html, /href="\/en\/offers\/000000000000000000000001"[^>]*><\/a>/);
   assert.doesNotMatch(html, /role="timer"/);
+});
+
+test('offer detail card has no link wrapping its controls', () => {
+  const html = render(createElement(OfferCard, { offer, locale: 'en', details: true }));
+  assert.doesNotMatch(html, /href="\/en\/offers\/000000000000000000000001"/);
+  assert.match(html, /Included in this offer/);
 });
 
 test('dated offers replace the limited label with a transparent bordered countdown', () => {

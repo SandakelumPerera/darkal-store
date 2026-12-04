@@ -1,21 +1,26 @@
+import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { getOffers } from '@/data/offers';
-import { getPublicDiscountCodes } from '@/data/public-discount-codes';
 import OfferCard from '@/components/Home/offer-card';
-import { DiscountCodeCard } from '@/components/promotions/discount-code-card';
 
-export default async function PromotionsPage({
-  params,
-}: {
+type Props = {
   params: Promise<{ locale: string }>;
-}) {
+};
+
+export const metadata: Metadata = {
+  title: 'Offers',
+  description: 'Discover the promotions you can use right now.',
+};
+
+export default async function OffersPage({
+  params,
+}: Props) {
   await connection();
   const { locale } = await params;
-  const [t, offers, codes] = await Promise.all([
+  const [t, offers] = await Promise.all([
     getTranslations({ locale, namespace: 'Promotions' }),
     getOffers(),
-    getPublicDiscountCodes(),
   ]);
   return (
     <main className="mx-auto w-full max-w-7xl space-y-12 px-4 py-10 sm:px-6">
@@ -39,22 +44,6 @@ export default async function PromotionsPage({
           </p>
         )}
       </section>
-      {/* <section className="space-y-5" aria-labelledby="discount-codes">
-        <h2 id="discount-codes" className="text-2xl font-semibold">
-          {t('discountCodes')}
-        </h2>
-        {codes.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {codes.map((code) => (
-              <DiscountCodeCard key={code.code} discount={code} />
-            ))}
-          </div>
-        ) : (
-          <p className="rounded-2xl border bg-card p-6 text-muted-foreground">
-            {t('noCodes')}
-          </p>
-        )}
-      </section> */}
     </main>
   );
 }

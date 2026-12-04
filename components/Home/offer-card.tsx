@@ -2,9 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Tag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { cn } from 'cn';
 import { Card, CardContent } from '@/components/ui/card';
-import { buttonVariants } from '@/components/ui/button';
 import type { Offer } from '@/data/types';
 import { formatPrice } from '@/utils/money';
 import OfferCountdown from './offer-countdown';
@@ -44,8 +42,14 @@ export default function OfferCard({
   }).format(offer.discountPercentage / 100);
 
   return (
-    <Card className="h-full gap-0 rounded-3xl bg-card py-0 shadow-lg ring-0">
-      <Link href={`/${locale}/offers/${offer._id}`}>
+    <Card className="relative h-full gap-0 rounded-3xl bg-card py-0 shadow-lg ring-0">
+      {!details && (
+        <Link
+          href={`/${locale}/offers/${offer._id}`}
+          className="absolute inset-0 z-10 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-ring"
+          aria-label={`${t('viewDetails')}: ${offer.title[language]}`}
+        />
+      )}
         <CardContent className="grid h-full gap-0 p-0 md:grid-cols-[2fr_3fr]">
           <div className="relative min-h-64 overflow-hidden bg-muted sm:min-h-80 md:min-h-[390px]">
             <Image
@@ -89,7 +93,7 @@ export default function OfferCard({
                 {t('discount', { percentage })}
               </span>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="relative z-20 flex flex-wrap gap-3">
               <AddToCartButton selection={selection} details={cartDetails} />
               <BuyNowButton
                 selection={selection}
@@ -122,7 +126,6 @@ export default function OfferCard({
             )}
           </div>
         </CardContent>
-      </Link>
     </Card>
   );
 }
