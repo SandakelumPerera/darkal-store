@@ -34,12 +34,10 @@ function footer(social) {
   }));
 }
 
-test('social icons remain visible without configured URLs and never use placeholder links', () => {
+test('footer omits unconfigured social links', () => {
   const elements = footer({ instagram: '', facebook: '', youtube: '', tiktok: '' });
-  const disabled = elements.filter(node => node.props?.role === 'img');
-  assert.equal(disabled.length, 4);
-  assert.deepEqual(disabled.map(node => node.props['aria-label'].split(':')[0]),
-    ['Instagram', 'Facebook', 'YouTube', 'TikTok']);
+  assert.equal(elements.filter(node => node.props?.role === 'img').length, 0);
+  assert.equal(elements.filter(node => node.props?.['aria-label'] === 'Social').length, 0);
   assert.equal(elements.filter(node => node.type === 'a' && node.props.href === '#').length, 0);
 });
 
@@ -49,5 +47,5 @@ test('configured social icons become secure external links', () => {
   assert.equal(instagram.props.href, 'https://instagram.com/example');
   assert.equal(instagram.props.target, '_blank');
   assert.equal(instagram.props.rel, 'noopener noreferrer');
-  assert.equal(elements.filter(node => node.props?.role === 'img').length, 3);
+  assert.equal(elements.filter(node => node.props?.role === 'img').length, 0);
 });

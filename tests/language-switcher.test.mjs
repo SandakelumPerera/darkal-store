@@ -11,9 +11,9 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS },
 });
 
-for (const [locale, pathname, label, accessibleLabel, target] of [
-  ['en', '/about', 'ع', 'Switch to Arabic', 'ar'],
-  ['ar', '/products', 'EN', 'التبديل إلى الإنجليزية', 'en'],
+for (const [locale, pathname, search, label, accessibleLabel, target] of [
+  ['en', '/about', '', 'العربية', 'Switch to Arabic', 'ar'],
+  ['ar', '/products', '?category=spices&page=2', 'EN', 'التبديل إلى الإنجليزية', 'en'],
 ]) {
   test(`language control switches from ${locale} and preserves ${pathname}`, () => {
     const calls = [];
@@ -21,6 +21,7 @@ for (const [locale, pathname, label, accessibleLabel, target] of [
     const exports = {};
     runInNewContext(outputText, {
       exports,
+      window: { location: { search } },
       require(name) {
         if (name === 'react') return { useTransition: () => [false, action => action()] };
         if (name === 'react/jsx-runtime') return require(name);
@@ -40,7 +41,7 @@ for (const [locale, pathname, label, accessibleLabel, target] of [
     assert.equal(button.props.lang, target);
     button.props.onClick();
     assert.equal(calls.length, 1);
-    assert.equal(calls[0][0], pathname);
+    assert.equal(calls[0][0], `${pathname}${search}`);
     assert.equal(calls[0][1].locale, target);
   });
 }

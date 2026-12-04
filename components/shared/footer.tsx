@@ -92,16 +92,17 @@ export function Footer({ storeName, contact, social }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-4 border-t pt-6">
-          <h2 className="text-sm font-semibold">{t('socialGroup')}</h2>
-          <div className="flex items-center gap-2">
-            {socialLinks.map(({ label, url, icon: Icon }) => url
-              ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}
+        {socialLinks.some(({ url }) => url) && (
+          <div className="mt-10 flex flex-wrap items-center gap-4 border-t pt-6">
+            <h2 className="text-sm font-semibold">{t('socialGroup')}</h2>
+            <div className="flex items-center gap-2">
+              {socialLinks.filter(({ url }) => url).map(({ label, url, icon: Icon }) => (
+                <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}
                   className="rounded-full border p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><Icon /></a>
-              : <span key={label} role="img" aria-label={`${label}: ${t('socialUnavailable')}`}
-                  className="rounded-full border p-2.5 text-muted-foreground/65" title={`${label}: ${t('socialUnavailable')}`}><Icon /></span>)}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="mt-10 border-t pt-6 text-xs text-muted-foreground">
           © {new Date().getFullYear()} {storeName}. {t('copyright')}

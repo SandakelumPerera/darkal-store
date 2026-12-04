@@ -17,15 +17,15 @@ export function LanguageSwitcher() {
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size="sm"
       disabled={isPending}
       lang={targetLocale}
       dir={targetLocale === 'ar' ? 'rtl' : 'ltr'}
       aria-label={t(targetLocale === 'ar' ? 'switchToArabic' : 'switchToEnglish')}
-      onClick={() => startTransition(() => router.replace(pathname, { locale: targetLocale }))}
+      onClick={() => startTransition(() => router.replace(`${pathname}${window.location.search}`, { locale: targetLocale }))}
       className="font-semibold"
     >
-      {targetLocale === 'ar' ? 'ع' : 'EN'}
+      {targetLocale === 'ar' ? t('arabic') : 'EN'}
     </Button>
   );
 }
