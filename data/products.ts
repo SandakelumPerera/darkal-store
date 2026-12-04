@@ -14,8 +14,8 @@ const products: Product[] = [
   {
     _id: '691355f47acb28d09e641a01',
     name: {
-      en: 'AlRayhan Signature Spice Blend',
-      ar: 'خلطة بهارات الريحان المميزة',
+      en: 'Darkal Store Signature Spice Blend',
+      ar: 'خلطة بهارات Darkal Store المميزة',
     },
     image: Product1.src,
     priceMinor: 3000,
@@ -25,7 +25,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a02',
-    name: { en: 'AlRayhan Mixed Peppercorns', ar: 'الريحان فلفل حب مشكل' },
+    name: { en: 'Darkal Store Mixed Peppercorns', ar: 'Darkal Store فلفل حب مشكل' },
     image: Product2.src,
     priceMinor: 2000,
     currency: 'JOD',
@@ -34,7 +34,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a03',
-    name: { en: 'AlRayhan Black Pepper', ar: 'الريحان فلفل أسود' },
+    name: { en: 'Darkal Store Black Pepper', ar: 'Darkal Store فلفل أسود' },
     image: Product3.src,
     priceMinor: 2500,
     currency: 'JOD',
@@ -43,7 +43,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a04',
-    name: { en: 'AlRayhan Ground Cumin', ar: 'الريحان كمون مطحون' },
+    name: { en: 'Darkal Store Ground Cumin', ar: 'Darkal Store كمون مطحون' },
     image: Product4.src,
     priceMinor: 1200,
     currency: 'JOD',
@@ -53,8 +53,8 @@ const products: Product[] = [
   {
     _id: '691355f47acb28d09e641a05',
     name: {
-      en: 'AlRayhan Whole Spice Collection',
-      ar: 'الريحان تشكيلة بهارات كاملة',
+      en: 'Darkal Store Whole Spice Collection',
+      ar: 'Darkal Store تشكيلة بهارات كاملة',
     },
     image: Product5.src,
     priceMinor: 2750,
@@ -64,7 +64,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a06',
-    name: { en: 'AlRayhan Cardamom and Cloves', ar: 'الريحان هيل وقرنفل' },
+    name: { en: 'Darkal Store Cardamom and Cloves', ar: 'Darkal Store هيل وقرنفل' },
     image: Product6.src,
     priceMinor: 5000,
     currency: 'JOD',
@@ -73,7 +73,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a07',
-    name: { en: 'AlRayhan Cooking Spices', ar: 'الريحان بهارات الطبخ' },
+    name: { en: 'Darkal Store Cooking Spices', ar: 'Darkal Store بهارات الطبخ' },
     image: Product7.src,
     priceMinor: 3000,
     currency: 'JOD',
@@ -83,8 +83,8 @@ const products: Product[] = [
   {
     _id: '691355f47acb28d09e641a08',
     name: {
-      en: 'AlRayhan Premium Spice Selection',
-      ar: 'الريحان تشكيلة بهارات فاخرة',
+      en: 'Darkal Store Premium Spice Selection',
+      ar: 'Darkal Store تشكيلة بهارات فاخرة',
     },
     image: Product8.src,
     priceMinor: 12500,
@@ -93,7 +93,7 @@ const products: Product[] = [
   },
   {
     _id: '691355f47acb28d09e641a09',
-    name: { en: 'AlRayhan Herbal Selection', ar: 'الريحان تشكيلة الأعشاب' },
+    name: { en: 'Darkal Store Herbal Selection', ar: 'Darkal Store تشكيلة الأعشاب' },
     image: Product9.src,
     priceMinor: 4000,
     currency: 'JOD',

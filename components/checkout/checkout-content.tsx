@@ -66,6 +66,12 @@ export function CheckoutContent({ config }: { config: PublicDeliveryConfig }) {
           <p className="flex items-start justify-center gap-2 text-sm text-muted-foreground">
             <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />{t('privacyHelp')}
           </p>
+          <p className="text-center text-xs leading-5 text-muted-foreground">
+            {t('legalBefore')}{' '}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">{t('legalTerms')}</Link>{' '}
+            {t('legalAnd')}{' '}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">{t('legalPrivacy')}</Link>.
+          </p>
         </OrderSummary>
         <fieldset disabled={busy || uncertain || progress.status === 'success'} className="min-w-0"><legend className="sr-only">{t('discount')}</legend><CartDiscount /></fieldset>
         <Link href="/cart" className="block text-center text-sm font-medium text-brand-readable underline underline-offset-4">{t('backToCart')}</Link>

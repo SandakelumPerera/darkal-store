@@ -6,8 +6,11 @@ import { ShieldCheck } from 'lucide-react';
 import { getPublicDeliveryConfig } from '@/lib/delivery-config';
 import { CheckoutContent } from '@/components/checkout/checkout-content';
 import { CheckoutLoading, CheckoutUnavailable } from '@/components/checkout/checkout-status';
+import { getSiteConfig } from '@/config/site';
 
-export const metadata: Metadata = { title: 'Checkout | AlRayhan', robots: { index: false, follow: false } };
+export function generateMetadata(): Metadata {
+  return { title: `Checkout | ${getSiteConfig().name}`, robots: { index: false, follow: false } };
+}
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);

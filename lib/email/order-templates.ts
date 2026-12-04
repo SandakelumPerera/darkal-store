@@ -2,6 +2,7 @@ import 'server-only';
 import type { OrderSnapshot } from '@/lib/order-snapshot-validation';
 import type { OrderEmailLocale } from '@/lib/email/order-locale';
 import { formatPrice } from '@/utils/money';
+import { getSiteConfig } from '@/config/site';
 
 type EmailOrder = { reference: string; snapshot: OrderSnapshot };
 export type OrderEmailStatus = 'CONFIRMED' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED';
@@ -21,7 +22,7 @@ const copy = {
     statusText: {
       CONFIRMED: 'Our team has confirmed your order.',
       SHIPPED: 'Your order is on its way to you.',
-      COMPLETED: 'Your order is complete. Thank you for choosing AlRayhan.',
+      COMPLETED: 'Your order is complete. Thank you for choosing {storeName}.',
       CANCELLED: 'Your order has been cancelled. Please contact our team if you have any questions.',
     },
   },
@@ -38,7 +39,7 @@ const copy = {
     statusText: {
       CONFIRMED: 'قام فريقنا بتأكيد طلبك.',
       SHIPPED: 'طلبك في طريقه إليك.',
-      COMPLETED: 'اكتمل طلبك. شكراً لاختيارك الريحان.',
+      COMPLETED: 'اكتمل طلبك. شكراً لاختيارك {storeName}.',
       CANCELLED: 'تم إلغاء طلبك. يرجى التواصل مع فريقنا إذا كانت لديك أي استفسارات.',
     },
   },
@@ -50,6 +51,8 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => (
 
 function orderEmail(order: EmailOrder, locale: OrderEmailLocale, title: string, intro: string) {
   const t = copy[locale];
+  const storeName = getSiteConfig().name;
+  intro = intro.replace('{storeName}', storeName);
   const { snapshot, reference } = order;
   const { quotation, customer, deliveryAddress } = snapshot;
   const origin = new URL(process.env.APP_ORIGIN ?? '');
@@ -83,14 +86,14 @@ function orderEmail(order: EmailOrder, locale: OrderEmailLocale, title: string, 
   const locationText = location.filter(Boolean).join('\n');
   const greeting = `${t.greeting} ${customer.firstName} ${customer.lastName}`;
   const text = [
-    'AlRayhan', title, greeting, intro, `${t.reference}: ${reference}`, '',
+    storeName, title, greeting, intro, `${t.reference}: ${reference}`, '',
     ...items.map((item) => `${item.name} | ${t.option}: ${item.option} | ${t.quantity}: ${item.quantity} | ${t.lineTotal}: ${item.total}`),
     '', ...totals.map(([label, amount]) => `${label}: ${amount}`),
     '', `${fulfillmentTitle}:`, locationText, '', `${t.view}: ${url}`, t.access,
   ].join('\n');
   const html = `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;background:#faf9f6;color:#242024;font-family:Arial,sans-serif"><div style="max-width:640px;margin:24px auto;background:#fff;padding:28px;border-radius:12px">
-<p style="color:#6b1d42;font-size:20px;font-weight:bold">AlRayhan</p><h1 style="font-size:24px">${escapeHtml(title)}</h1>
+<p style="color:#6b1d42;font-size:20px;font-weight:bold">${escapeHtml(storeName)}</p><h1 style="font-size:24px">${escapeHtml(title)}</h1>
 <p>${escapeHtml(greeting)}</p><p>${escapeHtml(intro)}</p><p>${escapeHtml(t.reference)}: <bdi>${escapeHtml(reference)}</bdi></p>
 <table style="width:100%;border-collapse:collapse;text-align:${locale === 'ar' ? 'right' : 'left'}"><thead><tr>${[t.product, t.option, t.quantity, t.lineTotal].map((label) => `<th scope="col" style="padding:12px 6px;border-bottom:2px solid #eee">${escapeHtml(label)}</th>`).join('')}</tr></thead>
 <tbody>${items.map((item) => `<tr>${[item.name, item.option, item.quantity, item.total].map((value) => `<td style="padding:12px 6px;border-bottom:1px solid #eee;overflow-wrap:anywhere">${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -98,7 +101,7 @@ function orderEmail(order: EmailOrder, locale: OrderEmailLocale, title: string, 
 <h2 style="font-size:18px">${escapeHtml(fulfillmentTitle)}</h2><p style="white-space:pre-line">${escapeHtml(locationText)}</p>
 <p style="margin-top:28px"><a style="display:inline-block;background:#6b1d42;color:white;text-decoration:none;padding:12px 20px;border-radius:8px" href="${escapeHtml(url)}">${escapeHtml(t.view)}</a></p>
 <p style="font-size:13px;color:#666">${escapeHtml(t.access)}</p></div></body></html>`;
-  return { subject: `${title} | ${reference} | AlRayhan`, html, text };
+  return { subject: `${title} | ${reference} | ${storeName}`, html, text };
 }
 
 export function orderPlacedEmail(order: EmailOrder, locale: OrderEmailLocale) {

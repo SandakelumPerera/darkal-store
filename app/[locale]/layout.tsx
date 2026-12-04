@@ -9,16 +9,14 @@ import { DirectionProvider } from '@base-ui/react/direction-provider';
 
 import { routing } from '@/utils/i18n/routing';
 
-import { LoadingProvider } from '@/components/shared/loading-provider';
 import { SiteShell } from '@/components/shared/site-shell';
-import { getContactDetails } from '@/data/contact';
+import { getSiteConfig } from '@/config/site';
 
 import '../globals.css';
 
-export const metadata: Metadata = {
-  title: 'ATELIER | Timeless Design',
-  description: 'Discover timeless products and elegant design.',
-};
+export function generateMetadata(): Metadata {
+  return { title: getSiteConfig().name };
+}
 
 export const instant = false;
 
@@ -45,18 +43,16 @@ export default async function LocaleLayout({ children, params }: Props) {
   setRequestLocale(locale);
 
   const messages = await getMessages();
-  const { whatsapp } = await getContactDetails();
+  const { name, contact, social } = getSiteConfig();
 
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   return (
     <NextIntlClientProvider messages={messages}>
       <DirectionProvider direction={direction}>
-        <LoadingProvider>
-          <div lang={locale} dir={direction}>
-            <SiteShell whatsappNumber={whatsapp}>{children}</SiteShell>
-          </div>
-        </LoadingProvider>
+        <div lang={locale} dir={direction}>
+          <SiteShell contact={contact} storeName={name} social={social}>{children}</SiteShell>
+        </div>
       </DirectionProvider>
     </NextIntlClientProvider>
   );

@@ -3,8 +3,11 @@ import { setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { OrderConfirmation } from '@/components/checkout/order-confirmation';
 import { CheckoutLoading } from '@/components/checkout/checkout-status';
+import { getSiteConfig } from '@/config/site';
 
-export const metadata: Metadata = { title: 'Order | AlRayhan', robots: { index: false, follow: false } };
+export function generateMetadata(): Metadata {
+  return { title: `Order | ${getSiteConfig().name}`, robots: { index: false, follow: false } };
+}
 export default function OrderPage({ params }: {
   params: Promise<{ locale: string; reference: string }>;
 }) {

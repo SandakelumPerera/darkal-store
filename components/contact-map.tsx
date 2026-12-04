@@ -12,9 +12,11 @@ import type { ContactDetails } from '@/data/contact';
 export async function ContactMap({
   locale,
   details,
+  storeName,
 }: {
   locale: string;
   details: ContactDetails;
+  storeName: string;
 }) {
   const t = await getTranslations({ locale, namespace: 'Contact' });
 
@@ -27,7 +29,7 @@ export async function ContactMap({
           </h2>
           <CardDescription>{t('mapDescription')}</CardDescription>
         </div>
-        <Button
+        {details.directionsUrl && <Button
           variant="outline"
           nativeButton={false}
           render={
@@ -41,11 +43,11 @@ export async function ContactMap({
         >
           <Navigation className="size-4" aria-hidden="true" />
           {t('directions')}
-        </Button>
+        </Button>}
       </CardHeader>
       <CardContent>
         <iframe
-          title={t('mapFrameTitle')}
+          title={t('mapFrameTitle', { storeName })}
           className="aspect-[16/9] w-full rounded-xl border bg-muted md:aspect-[21/9]"
           src={details.mapEmbedUrl}
           width="600"

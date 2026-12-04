@@ -47,6 +47,7 @@ function harness(locale) {
     '@/components/ui/textarea': { Textarea: 'textarea' },
     '@/components/ui/card': Object.fromEntries(['Card', 'CardHeader', 'CardContent', 'CardDescription'].map(key => [key, key])),
     '@/components/ui/toast': { toast: { add: notification => notifications.push(notification) } },
+    '@/utils/i18n/routing': { Link: 'Link' },
     'lucide-react': { Send: 'Send' },
   };
   runInNewContext(outputText, {

@@ -27,7 +27,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 
-export function MobileNavigation() {
+export function MobileNavigation({ storeName }: { storeName: string }) {
   const t = useTranslations('Header');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const [open, setOpen] = useState(false);
@@ -58,7 +58,7 @@ export function MobileNavigation() {
             <SheetTitle className="text-xl font-bold text-white">
               {t('welcome')}
             </SheetTitle>
-            <p className="text-sm text-white/75">{t('welcomeDescription')}</p>
+            <p className="text-sm text-white/75">{t('welcomeDescription', { storeName })}</p>
           </div>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto">

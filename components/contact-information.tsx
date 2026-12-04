@@ -13,8 +13,8 @@ export async function ContactInformation({ locale, details }: { locale: string; 
     { label: t('phoneLabel'), icon: Phone, value: phone, href: phone ? `tel:${phone.replace(/[^+\d]/g, '')}` : undefined, ltr: true },
     { label: t('whatsapp'), icon: MessageCircle, value: whatsapp ? `+${whatsapp}` : undefined, href: whatsapp ? `https://wa.me/${whatsapp}` : undefined, ltr: true },
     { label: t('email'), icon: Mail, value: email, href: email ? `mailto:${email}` : undefined, ltr: true },
-    { label: t('headOffice'), icon: MapPin, value: address ?? t('defaultAddress') },
-    { label: t('workingHours'), icon: Clock3, value: hours ?? t('hoursOnRequest') },
+    { label: t('headOffice'), icon: MapPin, value: address },
+    { label: t('workingHours'), icon: Clock3, value: hours || t('hoursOnRequest') },
   ];
 
   return (
@@ -35,7 +35,7 @@ export async function ContactInformation({ locale, details }: { locale: string; 
                 <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {href ? <a href={href} dir={ltr ? 'ltr' : undefined}
                     className="inline-block break-all rounded-sm underline-offset-4 hover:text-brand-readable hover:underline focus-visible:outline-2 focus-visible:outline-ring">{value}</a>
-                    : <span>{value ?? t('detailsOnRequest')}</span>}
+                    : <span>{value || t('detailsOnRequest')}</span>}
                 </dd>
               </div>
             </div>

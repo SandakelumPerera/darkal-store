@@ -4,10 +4,13 @@ import { ContactForm } from '@/components/contact-form';
 import { ContactInformation } from '@/components/contact-information';
 import { ContactMap } from '@/components/contact-map';
 import { getContactDetails } from '@/data/contact';
+import { getSiteConfig } from '@/config/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export const metadata: Metadata = { title: 'Contact | AlRayhan' };
+export function generateMetadata(): Metadata {
+  return { title: `Contact | ${getSiteConfig().name}` };
+}
 
 export default async function ContactPage({ params }: Props) {
   const { locale } = await params;
@@ -42,7 +45,7 @@ export default async function ContactPage({ params }: Props) {
             <ContactInformation locale={locale} details={details} />
             <ContactForm />
           </div>
-          <ContactMap locale={locale} details={details} />
+          {details.mapEmbedUrl && <ContactMap locale={locale} details={details} storeName={getSiteConfig().name} />}
         </div>
       </section>
     </div>

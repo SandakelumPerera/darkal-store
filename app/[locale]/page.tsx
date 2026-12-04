@@ -7,6 +7,7 @@ import FeatureBannerBig from '@/components/Home/feature-banner-big';
 import OffersCarousel from '@/components/Home/offers-carousel';
 import { getOffers } from '@/data/offers';
 import { connection } from 'next/server';
+import { getSiteConfig } from '@/config/site';
 
 // The home page reads live product and offer data, so it cannot participate in
 // Next.js instant-navigation validation as a fully prerendered segment.
@@ -17,7 +18,7 @@ export default async function HomePage() {
   const offers = await getOffers();
   return (
     <>
-      <Hero />
+      <Hero storeName={getSiteConfig().name} />
       <QualityCardsSet />
       <CategoriesCarousel />
       <FeatureCards />

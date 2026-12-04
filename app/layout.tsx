@@ -5,11 +5,12 @@ import { Toaster, cartToast } from '@/components/ui/toast';
 
 import './globals.css';
 import { fontGaramond, fontJost } from './fonts';
+import { getSiteConfig } from '@/config/site';
 
-export const metadata: Metadata = {
-  title: 'Darkal Store',
-  description: 'Discover timeless products and elegant design.',
-};
+export function generateMetadata(): Metadata {
+  const name = getSiteConfig().name;
+  return { title: name, description: `Shop products and offers at ${name}.` };
+}
 
 export default function RootLayout({
   children,

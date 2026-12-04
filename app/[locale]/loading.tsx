@@ -1,4 +1,4 @@
-import { RouteLoading } from '@/components/shared/loading-provider';
+import { RouteLoading } from '@/components/shared/loading-spinner';
 
 export default function Loading() {
   return <RouteLoading />;

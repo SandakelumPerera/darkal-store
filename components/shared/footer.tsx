@@ -1,63 +1,110 @@
-import { useTranslations } from 'next-intl';
-
+import { useLocale, useTranslations } from 'next-intl';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { Link } from '@/utils/i18n/routing';
+import type { SiteConfig } from '@/config/site';
 
-export function Footer() {
+type FooterProps = {
+  storeName: string;
+  contact: SiteConfig['contact'];
+  social: SiteConfig['social'];
+};
+
+function InstagramIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+  </svg>;
+}
+
+function FacebookIcon() {
+  return <svg viewBox="0 0 24 24" fill="currentColor" className="size-5" aria-hidden="true">
+    <path d="M13.9 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1A23 23 0 0 0 14.7 3c-2.5 0-4.1 1.5-4.1 4.2v2.4H8v3.2h2.6V21h3.3Z" />
+  </svg>;
+}
+
+function YouTubeIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5" aria-hidden="true">
+    <rect x="2" y="5" width="20" height="14" rx="4" />
+    <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
+  </svg>;
+}
+
+function TikTokIcon() {
+  return <svg viewBox="0 0 24 24" fill="currentColor" className="size-5" aria-hidden="true">
+    <path d="M16.7 2h-3.1v13.4a3.4 3.4 0 1 1-3.4-3.4c.3 0 .6 0 .9.1V8.9a6.7 6.7 0 1 0 5.6 6.5V8.1a7.7 7.7 0 0 0 4.5 1.4V6.4A4.6 4.6 0 0 1 16.7 2Z" />
+  </svg>;
+}
+
+export function Footer({ storeName, contact, social }: FooterProps) {
   const t = useTranslations('Footer');
+  const locale = useLocale() === 'ar' ? 'ar' : 'en';
+  const address = contact.address[locale];
+  const socialLinks = [
+    { label: 'Instagram', url: social.instagram, icon: InstagramIcon },
+    { label: 'Facebook', url: social.facebook, icon: FacebookIcon },
+    { label: 'YouTube', url: social.youtube, icon: YouTubeIcon },
+    { label: 'TikTok', url: social.tiktok, icon: TikTokIcon },
+  ];
 
   return (
     <footer className="border-t bg-background">
-      <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Brand */}
-          <div className="space-y-4">
-            <Link href="/" className="text-xl font-semibold tracking-tight">
-              ATELIER.
-            </Link>
-
-            <p className="max-w-xs text-sm leading-7 text-muted-foreground">
-              {t('tagline')}
-            </p>
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:py-14">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="space-y-3 lg:col-span-2">
+            <Link href="/" className="inline-block text-xl font-semibold tracking-tight hover:text-brand-readable">{storeName}</Link>
+            <p className="max-w-xs text-sm leading-6 text-muted-foreground">{t('tagline')}</p>
           </div>
 
-          {/* Quick Links */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold">{t('quickLinks')}</h3>
-
-            <nav className="flex flex-col items-start gap-3 text-sm text-muted-foreground">
-              <Link href="/" className="hover:text-foreground">
-                {t('home')}
-              </Link>
-
-              <Link href="/products" className="hover:text-foreground">
-                {t('shop')}
-              </Link>
+          <nav aria-label={t('shopGroup')} className="space-y-3">
+            <h2 className="text-sm font-semibold">{t('shopGroup')}</h2>
+            <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+              <Link href="/" className="hover:text-foreground">{t('home')}</Link>
+              <Link href="/products" className="hover:text-foreground">{t('shop')}</Link>
               <Link href="/offers" className="hover:text-foreground">{t('offers')}</Link>
+            </div>
+          </nav>
 
-              <Link href="/about" className="hover:text-foreground">
-                {t('about')}
-              </Link>
+          <nav aria-label={t('helpGroup')} className="space-y-3">
+            <h2 className="text-sm font-semibold">{t('helpGroup')}</h2>
+            <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+              <Link href="/about" className="hover:text-foreground">{t('about')}</Link>
+              <Link href="/contact" className="hover:text-foreground">{t('contact')}</Link>
+            </div>
+          </nav>
 
-              <Link href="/contact" className="hover:text-foreground">
-                {t('contact')}
-              </Link>
-            </nav>
-          </div>
+          <nav aria-label={t('legalGroup')} className="space-y-3">
+            <h2 className="text-sm font-semibold">{t('legalGroup')}</h2>
+            <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+              <Link href="/terms" className="hover:text-foreground">{t('terms')}</Link>
+              <Link href="/privacy" className="hover:text-foreground">{t('privacy')}</Link>
+            </div>
+          </nav>
 
-          {/* Brand Message */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-semibold">ATELIER.</h3>
-
-            <p className="text-sm leading-7 text-muted-foreground">
-              Designed with intention. Made for everyday living.
-            </p>
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold">{t('contactGroup')}</h2>
+            <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
+              {contact.email && <a href={`mailto:${contact.email}`} className="inline-flex items-center gap-2 break-all hover:text-foreground"><Mail className="size-4 shrink-0" aria-hidden="true" />{contact.email}</a>}
+              {contact.phone && <a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`} className="inline-flex items-center gap-2 hover:text-foreground"><Phone className="size-4 shrink-0" aria-hidden="true" /><bdi>{contact.phone}</bdi></a>}
+              {contact.whatsapp && <a href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:text-foreground"><MessageCircle className="size-4 shrink-0" aria-hidden="true" />{t('whatsapp')}</a>}
+              {address && <p className="leading-6">{address}</p>}
+            </div>
           </div>
         </div>
 
-        <div className="mt-16 border-t pt-8">
-          <p className="text-xs text-muted-foreground">
-            © 2026 ATELIER. {t('copyright')}
-          </p>
+        <div className="mt-10 flex flex-wrap items-center gap-4 border-t pt-6">
+          <h2 className="text-sm font-semibold">{t('socialGroup')}</h2>
+          <div className="flex items-center gap-2">
+            {socialLinks.map(({ label, url, icon: Icon }) => url
+              ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}
+                  className="rounded-full border p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"><Icon /></a>
+              : <span key={label} role="img" aria-label={`${label}: ${t('socialUnavailable')}`}
+                  className="rounded-full border p-2.5 text-muted-foreground/65" title={`${label}: ${t('socialUnavailable')}`}><Icon /></span>)}
+          </div>
+        </div>
+
+        <div className="mt-10 border-t pt-6 text-xs text-muted-foreground">
+          © {new Date().getFullYear()} {storeName}. {t('copyright')}
         </div>
       </div>
     </footer>

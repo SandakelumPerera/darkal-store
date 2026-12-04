@@ -8,8 +8,9 @@ import { AdminNavigationGuard } from '@/components/admin/admin-navigation-guard'
 import { CartProvider } from '@/components/cart/cart-provider';
 import { CartWidget } from '@/components/cart/cart-widget';
 import { WhatsAppButton } from '@/components/shared/whatsapp-button';
+import type { SiteConfig } from '@/config/site';
 
-export function SiteShell({ children, whatsappNumber }: { children: React.ReactNode; whatsappNumber: string }) {
+export function SiteShell({ children, contact, storeName, social }: { children: React.ReactNode; contact: SiteConfig['contact']; storeName: string; social: SiteConfig['social'] }) {
   const pathname = usePathname();
   const isAdmin = /^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname);
   const isCheckout = /^\/(?:en|ar)\/(?:checkout|orders)(?:\/|$)/.test(pathname);
@@ -18,10 +19,10 @@ export function SiteShell({ children, whatsappNumber }: { children: React.ReactN
 
   return (
     <AdminNavigationGuard><CartProvider><div className="flex min-h-screen flex-col">
-      <Header />
+      <Header storeName={storeName} />
       <main className="flex-1">{children}</main>
-      <Footer />
-      {!isCheckout && <><CartWidget /><WhatsAppButton number={whatsappNumber} /></>}
+      <Footer storeName={storeName} contact={contact} social={social} />
+      {!isCheckout && <><CartWidget /><WhatsAppButton number={contact.whatsapp} /></>}
     </div></CartProvider></AdminNavigationGuard>
   );
 }

@@ -9,17 +9,17 @@ import Image from 'next/image';
 
 import Logo from '../../public/logo-01-low-web.png';
 
-export function Header() {
+export function Header({ storeName }: { storeName: string }) {
   const t = useTranslations('Header');
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-2">
-          <MobileNavigation />
+          <MobileNavigation storeName={storeName} />
           {/* Brand */}
           <Link href="/" className="text-xl font-semibold tracking-tight">
-            <Image src={Logo} alt="Logo" width={150} height={75} />
+            <Image src={Logo} alt={storeName} width={150} height={75} />
           </Link>
         </div>
 

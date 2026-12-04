@@ -13,7 +13,7 @@ import HeroImage2 from '../../app/assets/hero-image-2.webp';
 import { Button } from '../ui/button';
 import { ArrowRight } from 'lucide-react';
 
-export default function Hero() {
+export default function Hero({ storeName }: { storeName: string }) {
   const t = useTranslations('Hero');
   const locale = useLocale();
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
@@ -49,7 +49,7 @@ export default function Hero() {
     {
       id: 1,
       image: HeroImage1,
-      title: t('slides.1.title'),
+      title: t('slides.1.title', { storeName }),
       description: 'Delivery is FREE on orders of JOD 10 or more.',
       button: 'Shop now',
       href: `/${locale}/products`,

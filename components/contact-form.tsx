@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { Send } from 'lucide-react';
+import { Link } from '@/utils/i18n/routing';
 
 export function ContactForm() {
   const t = useTranslations('Contact');
@@ -95,6 +96,10 @@ export function ContactForm() {
               {t(pending ? 'sending' : 'send')}
             </Button>
           </fieldset>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {t('privacyNoticeBefore')}{' '}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">{t('privacyNoticeLink')}</Link>.
+          </p>
           <div aria-live="polite" aria-atomic="true">
             {status && <p role={status === 'success' ? 'status' : 'alert'}
               className={status === 'success' ? 'text-sm' : 'text-sm text-destructive'}>{t(status)}</p>}
