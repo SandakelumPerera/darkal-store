@@ -5,6 +5,9 @@ import { Link } from '@/utils/i18n/routing';
 import { ThemeSwitch } from './theme-switch';
 import { LanguageSwitcher } from './language-switcher';
 import { MobileNavigation, NavigationTools } from './navigation-tools';
+import Image from 'next/image';
+
+import Logo from '../../public/logo-01-low-web.png';
 
 export function Header() {
   const t = useTranslations('Header');
@@ -13,11 +16,11 @@ export function Header() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
         <div className="flex items-center gap-2">
-        <MobileNavigation />
-        {/* Brand */}
-        <Link href="/" className="text-xl font-semibold tracking-tight">
-          ATELIER.
-        </Link>
+          <MobileNavigation />
+          {/* Brand */}
+          <Link href="/" className="text-xl font-semibold tracking-tight">
+            <Image src={Logo} alt="Logo" width={150} height={75} />
+          </Link>
         </div>
 
         {/* Navigation */}

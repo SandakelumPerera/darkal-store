@@ -3,9 +3,15 @@
 @import 'shadcn/tailwind.css';
 
 @keyframes loading-sweep {
-  0% { transform: translateX(-100%); }
-  50% { transform: translateX(50%); }
-  100% { transform: translateX(200%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(50%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -17,8 +23,8 @@
   --color-brand-readable: var(--brand-readable);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-garamond: var(--font-garamond);
+  --font-jost: var(--font-jost);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -139,8 +145,18 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-jost);
   }
-  html {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-garamond);
+  }
+  /* html {
     @apply font-sans;
-  }
+  } */
 }
