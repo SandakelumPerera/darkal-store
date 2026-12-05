@@ -26,13 +26,13 @@ export default function FeatureCards({
     {
       key: 'nuts',
       image: nutsImage,
-      href: nutsHref ?? `/${locale}/shop?category=nuts`,
+      href: nutsHref ?? `/${locale}/products?category=nuts`,
       badge: 'bg-emerald-600',
     },
     {
       key: 'spices',
       image: spicesImage,
-      href: spicesHref ?? `/${locale}/shop?category=spices`,
+      href: spicesHref ?? `/${locale}/products?category=spices`,
       badge: 'bg-brand',
     },
   ] as const;

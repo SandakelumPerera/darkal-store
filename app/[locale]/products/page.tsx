@@ -14,7 +14,14 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const query = parseCatalogQuery(await searchParams);
   const { categories, minimumPrice, maximumPrice, sort } = query;
   const result = await getProductCatalog({ ...query, pageSize: 10 });
-  const catalogKey = [categories.join(','), query.search, minimumPrice, maximumPrice, sort, result.page].join('|');
+  const catalogKey = [
+    categories.join(','),
+    query.search,
+    minimumPrice,
+    maximumPrice,
+    sort,
+    result.page,
+  ].join('|');
 
   return (
     <ProductCatalog

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { getPageMetadata } from '@/lib/page-metadata';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ContactForm } from '@/components/contact-form';
 import { ContactInformation } from '@/components/contact-information';
@@ -8,8 +8,8 @@ import { getSiteConfig } from '@/config/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export function generateMetadata(): Metadata {
-  return { title: `Contact | ${getSiteConfig().name}` };
+export function generateMetadata({ params }: Props) {
+  return getPageMetadata(params, 'contact');
 }
 
 export default async function ContactPage({ params }: Props) {

@@ -7,10 +7,8 @@ import './globals.css';
 import { fontGaramond, fontJost } from './fonts';
 import { getSiteConfig } from '@/config/site';
 
-export function generateMetadata(): Metadata {
-  const name = getSiteConfig().name;
-  return { title: name, description: `Shop products and offers at ${name}.` };
-}
+const name = getSiteConfig().name;
+export const metadata: Metadata = { title: name, description: `Shop products and offers at ${name}.` };
 
 export default function RootLayout({
   children,

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { getPageMetadata } from '@/lib/page-metadata';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/utils/i18n/routing';
@@ -6,14 +6,8 @@ import { getSiteConfig } from '@/config/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'About' });
-  const storeName = getSiteConfig().name;
-  return {
-    title: `${t('title')} | ${storeName}`,
-    description: t('description', { storeName }),
-  };
+export function generateMetadata({ params }: Props) {
+  return getPageMetadata(params, 'about');
 }
 
 export default async function AboutPage({ params }: Props) {

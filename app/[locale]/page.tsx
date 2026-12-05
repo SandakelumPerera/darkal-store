@@ -8,23 +8,33 @@ import OffersCarousel from '@/components/Home/offers-carousel';
 import { getOffers } from '@/data/offers';
 import { connection } from 'next/server';
 import { getSiteConfig } from '@/config/site';
+import { Suspense } from 'react';
+import { RouteLoading } from '@/components/shared/loading-spinner';
 
-// The home page reads live product and offer data, so it cannot participate in
-// Next.js instant-navigation validation as a fully prerendered segment.
+// Retain the existing validation opt-out while the shared locale/session shell
+// is audited separately; live sections below have their own streaming boundaries.
 export const instant = false;
 
-export default async function HomePage() {
-  await connection();
-  const offers = await getOffers();
+export default function HomePage() {
   return (
     <>
       <Hero storeName={getSiteConfig().name} />
       <QualityCardsSet />
       <CategoriesCarousel />
       <FeatureCards />
-      <FeaturedProductsSection limit={8} />
+      <Suspense fallback={<RouteLoading />}>
+        <FeaturedProductsSection limit={8} />
+      </Suspense>
       <FeatureBannerBig />
-      <div id="offers"><OffersCarousel offers={offers} /></div>
+      <div id="offers">
+        <Suspense fallback={<RouteLoading />}><LiveOffers /></Suspense>
+      </div>
     </>
   );
+}
+
+async function LiveOffers() {
+  await connection();
+  const offers = await getOffers();
+  return <OffersCarousel offers={offers} />;
 }

@@ -1,9 +1,12 @@
-import type { Metadata } from 'next';
+import { getPageMetadata, type LocaleMetadataProps } from '@/lib/page-metadata';
 import { notFound } from 'next/navigation';
 
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import {
+  getMessages,
+  setRequestLocale,
+} from 'next-intl/server';
 
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 
@@ -14,8 +17,8 @@ import { getSiteConfig } from '@/config/site';
 
 import '../globals.css';
 
-export function generateMetadata(): Metadata {
-  return { title: getSiteConfig().name };
+export function generateMetadata({ params }: LocaleMetadataProps) {
+  return getPageMetadata(params, 'store');
 }
 
 export const instant = false;
@@ -34,6 +37,7 @@ export function generateStaticParams() {
 }
 
 export default async function LocaleLayout({ children, params }: Props) {
+  'use cache';
   const { locale } = await params;
 
   if (!hasLocale(routing.locales, locale)) {
@@ -42,16 +46,18 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   setRequestLocale(locale);
 
-  const messages = await getMessages();
+  const messages = await getMessages({ locale });
   const { name, contact, social } = getSiteConfig();
 
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <NextIntlClientProvider messages={messages}>
+    <NextIntlClientProvider locale={locale} messages={messages}>
       <DirectionProvider direction={direction}>
         <div lang={locale} dir={direction}>
-          <SiteShell contact={contact} storeName={name} social={social}>{children}</SiteShell>
+          <SiteShell contact={contact} storeName={name} social={social}>
+            {children}
+          </SiteShell>
         </div>
       </DirectionProvider>
     </NextIntlClientProvider>

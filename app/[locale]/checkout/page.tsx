@@ -1,15 +1,14 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import type { Metadata } from 'next';
+import { getPageMetadata, type LocaleMetadataProps } from '@/lib/page-metadata';
 import { ShieldCheck } from 'lucide-react';
 import { getPublicDeliveryConfig } from '@/lib/delivery-config';
 import { CheckoutContent } from '@/components/checkout/checkout-content';
 import { CheckoutLoading, CheckoutUnavailable } from '@/components/checkout/checkout-status';
-import { getSiteConfig } from '@/config/site';
 
-export function generateMetadata(): Metadata {
-  return { title: `Checkout | ${getSiteConfig().name}`, robots: { index: false, follow: false } };
+export function generateMetadata({ params }: LocaleMetadataProps) {
+  return getPageMetadata(params, 'checkout');
 }
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

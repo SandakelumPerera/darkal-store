@@ -30,7 +30,7 @@ export default function ProductCard({
   const maximumPrice = Math.max(...prices);
 
   const productLink = (
-    <Link href={`/${locale}/products/${product._id}`} className="block rounded-t-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={`/${locale}/${product.categorySlug}/${product.slug}`} className="block rounded-t-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <CardContent className="gap-0 p-2.5">
         <div className="relative aspect-square overflow-hidden bg-muted">
           {product.image ? (

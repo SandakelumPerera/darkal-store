@@ -1,4 +1,9 @@
 {
+  "Metadata": {
+    "storeDescription": "Shop products and offers at {storeName}.",
+    "orderTitle": "Order",
+    "adminTitle": "Admin | Product management"
+  },
   "WhatsApp": {
     "aria-label": "Chat on WhatsApp",
     "message": "Hi, I have a question about your products"

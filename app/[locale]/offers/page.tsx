@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { getPageMetadata } from '@/lib/page-metadata';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { getOffers } from '@/data/offers';
@@ -8,10 +8,9 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
-export const metadata: Metadata = {
-  title: 'Offers',
-  description: 'Discover the promotions you can use right now.',
-};
+export function generateMetadata({ params }: Props) {
+  return getPageMetadata(params, 'offers');
+}
 
 export default async function OffersPage({
   params,

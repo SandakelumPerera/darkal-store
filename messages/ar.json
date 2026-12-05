@@ -1,4 +1,9 @@
 {
+  "Metadata": {
+    "storeDescription": "تسوّق المنتجات والعروض لدى {storeName}.",
+    "orderTitle": "الطلب",
+    "adminTitle": "الإدارة | إدارة المنتجات"
+  },
   "WhatsApp": {
     "aria-label": "تواصل عبر واتساب",
     "message": "مرحباً، لدي سؤال حول منتجاتكم"
