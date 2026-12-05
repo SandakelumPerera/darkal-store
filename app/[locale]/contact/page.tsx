@@ -8,8 +8,8 @@ import { getSiteConfig } from '@/config/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export function generateMetadata({ params }: Props) {
-  return getPageMetadata(params, 'contact');
+export function generateMetadata() {
+  return getPageMetadata('contact');
 }
 
 export default async function ContactPage({ params }: Props) {

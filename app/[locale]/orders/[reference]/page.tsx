@@ -1,11 +1,11 @@
 import { Suspense } from 'react';
 import { setRequestLocale } from 'next-intl/server';
-import { getPageMetadata, type LocaleMetadataProps } from '@/lib/page-metadata';
+import { getPageMetadata } from '@/lib/page-metadata';
 import { OrderConfirmation } from '@/components/checkout/order-confirmation';
 import { CheckoutLoading } from '@/components/checkout/checkout-status';
 
-export function generateMetadata({ params }: LocaleMetadataProps) {
-  return getPageMetadata(params, 'order');
+export function generateMetadata() {
+  return getPageMetadata('order');
 }
 export default function OrderPage({ params }: {
   params: Promise<{ locale: string; reference: string }>;

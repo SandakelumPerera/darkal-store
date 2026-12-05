@@ -6,8 +6,8 @@ import { getSiteConfig } from '@/config/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export function generateMetadata({ params }: Props) {
-  return getPageMetadata(params, 'about');
+export function generateMetadata() {
+  return getPageMetadata('about');
 }
 
 export default async function AboutPage({ params }: Props) {

@@ -1,22 +1,20 @@
-import type { Metadata } from 'next';
 import { ThemeProvider } from 'next-themes';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster, cartToast } from '@/components/ui/toast';
 
 import './globals.css';
 import { fontGaramond, fontJost } from './fonts';
-import { getSiteConfig } from '@/config/site';
-
-const name = getSiteConfig().name;
-export const metadata: Metadata = { title: name, description: `Shop products and offers at ${name}.` };
-
-export default function RootLayout({
+export default function Document({
   children,
+  locale,
 }: Readonly<{
   children: React.ReactNode;
+  locale: string;
 }>) {
   return (
     <html
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
       suppressHydrationWarning
       className={`${fontGaramond.variable} ${fontJost.variable}`}
     >

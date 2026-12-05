@@ -1,4 +1,6 @@
-import { getPageMetadata, type LocaleMetadataProps } from '@/lib/page-metadata';
+import { getPageMetadata } from '@/lib/page-metadata';
+import { locale as getRootLocale } from 'next/root-params';
+import Document from '../document';
 import { notFound } from 'next/navigation';
 
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
@@ -17,8 +19,8 @@ import { getSiteConfig } from '@/config/site';
 
 import '../globals.css';
 
-export function generateMetadata({ params }: LocaleMetadataProps) {
-  return getPageMetadata(params, 'store');
+export function generateMetadata() {
+  return getPageMetadata('store');
 }
 
 export const instant = false;
@@ -36,9 +38,9 @@ export function generateStaticParams() {
   }));
 }
 
-export default async function LocaleLayout({ children, params }: Props) {
+export default async function LocaleLayout({ children }: Props) {
   'use cache';
-  const { locale } = await params;
+  const locale = await getRootLocale();
 
   if (!hasLocale(routing.locales, locale)) {
     notFound();
@@ -52,14 +54,16 @@ export default async function LocaleLayout({ children, params }: Props) {
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <NextIntlClientProvider locale={locale} messages={messages}>
-      <DirectionProvider direction={direction}>
-        <div lang={locale} dir={direction}>
-          <SiteShell contact={contact} storeName={name} social={social}>
-            {children}
-          </SiteShell>
-        </div>
-      </DirectionProvider>
-    </NextIntlClientProvider>
+    <Document locale={locale}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <DirectionProvider direction={direction}>
+          <div lang={locale} dir={direction}>
+            <SiteShell contact={contact} storeName={name} social={social}>
+              {children}
+            </SiteShell>
+          </div>
+        </DirectionProvider>
+      </NextIntlClientProvider>
+    </Document>
   );
 }

@@ -4,8 +4,8 @@ import { LegalPage } from '@/components/legal/legal-page';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export function generateMetadata({ params }: Props) {
-  return getPageMetadata(params, 'terms');
+export function generateMetadata() {
+  return getPageMetadata('terms');
 }
 
 export default async function TermsPage({ params }: Props) {

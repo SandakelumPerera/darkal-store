@@ -8,7 +8,8 @@
 - `proxy.ts` — Development proxy entry
 
 ## app/ — Next.js App Router (pages + API routes)
-- `app/layout.tsx` — Root layout
+- `app/[locale]/layout.tsx` — Localized root layout and metadata; defines the root locale parameter
+- `app/document.tsx` — HTML document and shared providers used by the root layout
 - `app/globals.css` — Global styles
 - `app/fonts.ts` — Font configuration
 - `app/api/` — API route handlers (contact, checkout, orders, cart, admin, product-images, uploads, health)
@@ -25,6 +26,8 @@
 - `components/promotions/` — Discount code card
 
 ## lib/ — Core service modules & data access
+
+- `lib/page-metadata.ts` — Shared locale-only metadata via `next/root-params`
 - `lib/order-service.ts`, `order-data.ts`, `order-http.ts`, `order-validation.ts` — Order domain logic
 - `lib/delivery-service.ts`, `delivery-data.ts`, `delivery-validation.ts`, `delivery-config.ts` — Delivery domain logic
 - `lib/cart-store.ts`, `cart-quote-controller.ts`, `cart-pricing.ts`, `cart-purchase.ts` — Cart domain logic

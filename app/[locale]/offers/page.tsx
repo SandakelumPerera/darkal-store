@@ -8,8 +8,8 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
-export function generateMetadata({ params }: Props) {
-  return getPageMetadata(params, 'offers');
+export function generateMetadata() {
+  return getPageMetadata('offers');
 }
 
 export default async function OffersPage({

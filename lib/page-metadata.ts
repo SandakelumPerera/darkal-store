@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { Metadata } from 'next';
-import { cacheLife } from 'next/cache';
+import { locale as getRootLocale } from 'next/root-params';
 import { createTranslator, hasLocale } from 'next-intl';
 import { getSiteConfig } from '@/config/site';
 import en from '@/messages/en.json';
@@ -9,17 +9,14 @@ import ar from '@/messages/ar.json';
 import { routing } from '@/utils/i18n/routing';
 
 type MetadataPage = 'store' | 'about' | 'terms' | 'privacy' | 'contact' | 'checkout' | 'offers' | 'order' | 'admin';
-export type LocaleMetadataProps = { params: Promise<{ locale: string }> };
 
-// Only bundled content and deployment configuration belong in this cache.
-// Never load a session, customer, order, or live catalog record here.
+// Root locale is known when Next.js prefetches the app shell. Ordinary `params`
+// remain URL data even inside a cache scope and must not be passed here.
+// Only bundled content and deployment configuration belong in this helper.
 export async function getPageMetadata(
-  params: LocaleMetadataProps['params'],
   page: MetadataPage,
 ): Promise<Metadata> {
-  'use cache';
-  cacheLife('max');
-  const { locale: requestedLocale } = await params;
+  const requestedLocale = await getRootLocale();
   const locale = hasLocale(routing.locales, requestedLocale) ? requestedLocale : routing.defaultLocale;
   const t = createTranslator({ locale, messages: locale === 'ar' ? ar : en });
   const storeName = getSiteConfig().name;
