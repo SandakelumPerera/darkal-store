@@ -60,23 +60,42 @@ export function SettingsForm({ entry }: { entry: DeliverySettingsValues }) {
             </span>
           </DeliveryField>
         </fieldset>
-        {/* <fieldset disabled={isSubmitting} className="grid gap-5 sm:grid-cols-2">
+        <fieldset disabled={isSubmitting} className="grid gap-5 sm:grid-cols-2">
           <legend className="mb-4 font-semibold">{t('pickup')}</legend>
           <label className="flex items-center gap-3 text-sm sm:col-span-2">
-            <input type="checkbox" className="size-4 accent-primary" {...register('pickupEnabled')} />{t('pickupEnabled')}
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              {...register('pickupEnabled')}
+            />
+            {t('pickupEnabled')}
           </label>
-          {(['name', 'address', 'instructions'] as const).flatMap((field) => (['en', 'ar'] as const).map((locale) => {
-            const path = `pickupLocation.${field}.${locale}` as const;
-            const error = errors.pickupLocation?.[field]?.[locale];
-            return (
-              <DeliveryField key={path} label={t(`${field}${locale === 'en' ? 'En' : 'Ar'}`)} error={error?.message}>
-                <Input dir={locale === 'ar' ? 'rtl' : 'ltr'} {...register(path)} aria-invalid={Boolean(error)}
-                  maxLength={field === 'name' ? 100 : field === 'address' ? 500 : 1000} />
-              </DeliveryField>
-            );
-          }))}
-          <p className="text-xs text-muted-foreground sm:col-span-2">{t('pickupHelp')}</p>
-        </fieldset> */}
+          {(['name', 'address', 'instructions'] as const).flatMap((field) =>
+            (['en', 'ar'] as const).map((locale) => {
+              const path = `pickupLocation.${field}.${locale}` as const;
+              const error = errors.pickupLocation?.[field]?.[locale];
+              return (
+                <DeliveryField
+                  key={path}
+                  label={t(`${field}${locale === 'en' ? 'En' : 'Ar'}`)}
+                  error={error?.message}
+                >
+                  <Input
+                    dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                    {...register(path)}
+                    aria-invalid={Boolean(error)}
+                    maxLength={
+                      field === 'name' ? 100 : field === 'address' ? 500 : 1000
+                    }
+                  />
+                </DeliveryField>
+              );
+            }),
+          )}
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            {t('pickupHelp')}
+          </p>
+        </fieldset>
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? (
