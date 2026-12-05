@@ -1,4 +1,4 @@
-import { categories } from '@/data/legacy-categories';
+import { categories } from '@/scripts/category-migration-names';
 
 const categoryCodes: Record<keyof typeof categories, string> = {
   herbs: 'HRB',
@@ -36,6 +36,3 @@ export const adminCategories = Object.entries(categories).map(
   }),
 );
 
-export function getAdminCategory(slug: string) {
-  return adminCategories.find((category) => category.slug === slug);
-}

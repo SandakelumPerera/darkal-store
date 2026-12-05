@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import connectDB from '@/lib/mongodb';
 import Category from '@/models/Category';
 import Product from '@/models/Product';
-import { adminCategories } from '@/data/legacy-admin-categories';
+import { adminCategories } from '@/scripts/category-migration-seed';
 
 try {
   await connectDB();

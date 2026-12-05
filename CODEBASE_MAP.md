@@ -37,10 +37,12 @@
 - `lib/mongodb.ts` — MongoDB connection
 
 ## models/ — Mongoose data models
-- `models/Product.ts`, `Order.ts`, `DiscountCode.ts`, `DeliverySettings.ts`, `DeliveryCity.ts`, `BundleOffer.ts`, `GuestRateLimit.ts`, `AdminUser.ts`
+- `models/Product.ts`, `Category.ts`, `ProductSequence.ts`, `Order.ts`, `DiscountCode.ts`, `DeliverySettings.ts`, `DeliveryCity.ts`, `BundleOffer.ts`, `GuestRateLimit.ts`, `AdminUser.ts`
 
 ## data/ — Static data & catalog definitions
-- `data/products.ts`, `product-catalog.ts`, `product-images.ts`, `categories.ts` — Product catalog data
+- `data/products.ts`, `product-catalog.ts`, `product-images.ts`, `category.ts` — Product catalog data and category types
+- `lib/category-data.ts` — Database-backed category reads shared by storefront and admin
+- `scripts/category-migration-names.ts`, `scripts/category-migration-seed.ts`, `scripts/migrate-categories.ts` — One-time historical category migration
 - `data/order.ts`, `offers.ts`, `bundle-offer.ts`, `delivery.ts`, `discount-code.ts`, `legal-content.ts`, `contact.ts` — Domain data
 - `data/admin-*.ts`, `cart-quotation.ts`, `cart-fulfillment.ts`, `types.ts`, `public-discount-codes.ts` — Admin/cart/shared types & data
 

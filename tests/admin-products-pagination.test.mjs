@@ -2,19 +2,27 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NextRequest } from 'next/server.js';
 import Product from '../models/Product.ts';
+import Category from '../models/Category.ts';
 import { ADMIN_COOKIE, adminSessionToken } from '../lib/admin-auth.ts';
 import { adminIdentity, adminUserFixture, mockAdminDatabase } from './helpers/admin-user-fixture.mjs';
 import { matchesAdminFilter, sortRecords } from './helpers/admin-list-fixture.mjs';
-import { adminCategories } from '../data/admin-categories.ts';
+const categoryNames = {
+  herbs: { en: 'Herbs', ar: 'أعشاب' },
+  spices: { en: 'Spices', ar: 'بهارات' },
+};
 
 test('products API applies server pagination, bilingual literal search, category/availability filters and stable sorting', async (t) => {
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/product_list_test';
   mockAdminDatabase(t); adminUserFixture(t);
+  t.mock.method(Category, 'find', () => ({ sort: () => ({ lean: async () => [
+    { _id: '000000000000000000000101', slug: 'herbs', code: 'HRB', name: categoryNames.herbs, enabled: true, sortOrder: 0 },
+    { _id: '000000000000000000000102', slug: 'spices', code: 'SPC', name: categoryNames.spices, enabled: true, sortOrder: 1 },
+  ] }) }));
   const records = Array.from({ length: 63 }, (_, index) => Product.hydrate({
     _id: index.toString(16).padStart(24, '0'), sku: `SPC-${String(index + 1).padStart(4, '0')}`,
     name: { en: index === 0 ? 'Cumin.*' : `Spice ${index}`, ar: 'كمون' },
     description: { en: 'Ground spice', ar: 'بهارات مطحونة' },
-    category: adminCategories.find(category => category.slug === (index % 2 ? 'herbs' : 'spices')).name,
+    category: categoryNames[index % 2 ? 'herbs' : 'spices'],
     availability: index % 2 === 0, featured: index % 3 === 0, status: index < 61,
     available_options: { small: 1000 }, product_image_urls: [], createdAt: new Date(1800000000000 + index * 1000),
   }));
@@ -66,7 +74,7 @@ test('products API applies server pagination, bilingual literal search, category
   assert.deepEqual((await get({ search: 'missing', page: '99' })).body, { items: [], total: 0, page: 1, pageCount: 0 });
   await get({ sortBy: 'product', sortDirection: 'asc', locale: 'ar' });
   assert.deepEqual(lastQuery.sort, { 'name.ar': 1, _id: 1 });
-  for (const query of [{ page: '-1' }, { pageSize: '0' }, { category: 'missing' }, { availability: 'yes' },
+  for (const query of [{ page: '-1' }, { pageSize: '0' }, { availability: 'yes' },
     { featured: 'yes' }, { sortBy: '$where' }, { search: 'x'.repeat(201) }]) {
     assert.equal((await get(query)).status, 400);
   }

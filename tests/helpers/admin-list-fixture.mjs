@@ -5,6 +5,7 @@ export function fieldValue(record, path) {
 export function matchesAdminFilter(record, filter) {
   return Object.entries(filter).every(([key, expected]) => {
     if (key === '$or') return expected.some(branch => matchesAdminFilter(record, branch));
+    if (key === '$and') return expected.every(branch => matchesAdminFilter(record, branch));
     if (key === '$expr') {
       const customer = record.snapshot.customer;
       const expression = expected.$regexMatch;
@@ -13,6 +14,8 @@ export function matchesAdminFilter(record, filter) {
     const value = fieldValue(record, key);
     if (expected instanceof RegExp) return expected.test(value ?? '');
     if (expected && typeof expected === 'object' && '$ne' in expected) return value !== expected.$ne;
+    if (expected && typeof expected === 'object' && '$exists' in expected) return (value !== undefined) === expected.$exists;
+    if (expected && typeof expected === 'object' && '$in' in expected) return expected.$in.some(item => String(item) === String(value));
     return value === expected;
   });
 }
