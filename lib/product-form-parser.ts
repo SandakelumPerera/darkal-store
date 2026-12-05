@@ -1,9 +1,10 @@
 import 'server-only';
 import { scheduleError } from '@/utils/schedule';
 
-import { getAdminCategory } from '@/data/admin-categories';
+
 import { isStoredProductImagePath, maxProductImages, maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { validPercentage, type IOptionDiscount } from '@/utils/option-pricing';
+import { validOptionKey } from '@/lib/option-map';
 
 type SubmittedText = { en?: unknown; ar?: unknown };
 
@@ -62,8 +63,8 @@ export function parseProductForm(formData: FormData) {
   if (typeof raw !== 'string') throw new Error('Product details are missing.');
 
   const body: SubmittedProduct = JSON.parse(raw);
-  const category = typeof body.categorySlug === 'string' ? getAdminCategory(body.categorySlug) : undefined;
-  if (!category) throw new Error('Select a valid category.');
+  const categorySlug = typeof body.categorySlug === 'string' ? body.categorySlug.trim() : '';
+  if (!categorySlug) throw new Error('Select a valid category.');
 
   const options = body.available_options;
   if (!isRecord(options)) {
@@ -71,8 +72,12 @@ export function parseProductForm(formData: FormData) {
   }
 
   const normalizedOptions = Object.fromEntries(
-    Object.entries(options).map(([quantity, price]) => [quantity.trim(), Number(price)]),
+    Object.entries(options).map(([quantity, price]) => {
+      if (!validOptionKey(quantity) || !Number.isSafeInteger(price) || Number(price) < 0) throw new Error('Invalid option or price.');
+      return [quantity, Number(price)];
+    }),
   );
+  if (!Object.keys(normalizedOptions).length) throw new Error('Add at least one quantity and price.');
 
   const images = formData.getAll('images').filter((item): item is File => item instanceof File && item.size > 0);
   const existingImages = Array.isArray(body.existingImages)
@@ -97,7 +102,7 @@ export function parseProductForm(formData: FormData) {
   return {
     sku: typeof body.sku === 'string' ? body.sku.trim().toUpperCase() : undefined,
     skuChangeConfirmed: body.skuChangeConfirmed === true,
-    category,
+    categorySlug,
     images,
     existingImages,
     values: {
@@ -106,7 +111,7 @@ export function parseProductForm(formData: FormData) {
         en: typeof description.en === 'string' ? description.en : '',
         ar: typeof description.ar === 'string' ? description.ar : '',
       },
-      category: category.name,
+
       featured: body.featured === true,
       availability: body.availability !== false,
       ...(body.status === undefined ? {} : { status: body.status !== false }),

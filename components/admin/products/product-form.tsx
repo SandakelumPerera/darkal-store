@@ -26,7 +26,7 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
   const common = useTranslations('admin.common');
   const { register } = useFormContext<ProductFormState>();
   const [preparingImages, setPreparingImages] = useState(false);
-  const waitingForCode = code.generatingCode || code.pendingCategory !== null;
+  const waitingForCode = code.generatingCode;
 
   return (
     <form

@@ -5,7 +5,7 @@ import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
 import { adminProductExists, createAdminProduct, generateSku, listAdminProducts } from '@/lib/admin-product-data';
 import { parseProductForm } from '@/lib/product-form-parser';
-import { getAdminCategory } from '@/data/admin-categories';
+import { getAdminCategory } from '@/lib/category-data';
 import { AdminListQueryError, readAdminListQuery } from '@/lib/admin-list-query';
 
 function unauthorized() {
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     await connectDB();
     const categorySlug = request.nextUrl.searchParams.get('categorySlug');
     if (categorySlug !== null) {
-      const category = getAdminCategory(categorySlug);
+      const category = await getAdminCategory(categorySlug);
       if (!category) return NextResponse.json({ error: 'Select a valid category.' }, { status: 400 });
       const productId = request.nextUrl.searchParams.get('productId') ?? undefined;
       if (productId && !mongoose.isValidObjectId(productId)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });

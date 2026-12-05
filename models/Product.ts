@@ -4,6 +4,8 @@ import {
   isStoredProductImagePath,
   maxProductImages,
 } from '@/data/product-images';
+import { optionMap, storeOptionMap, storeDiscounts, validPrices, validDiscounts } from '@/lib/option-map';
+import type { IOptionDiscount } from '@/utils/option-pricing';
 import mongoose, {
   Schema,
   type HydratedDocument,
@@ -34,28 +36,6 @@ const optionalLocalizedTextSchema = new Schema(
   },
   { _id: false },
 );
-
-const optionDiscountSchema = new Schema(
-  {
-    percentage: {
-      type: Number,
-      required: true,
-      min: 1,
-      max: 99,
-      validate: Number.isInteger,
-    },
-    isActive: { type: Boolean, required: true },
-    expiresAt: { type: Date, default: null },
-    startsAt: { type: Date },
-  },
-  { _id: false },
-);
-
-optionDiscountSchema.pre('validate', function () {
-  if (this.startsAt && this.expiresAt && this.expiresAt <= this.startsAt) {
-    this.invalidate('expiresAt', 'Expiration must be after the start.');
-  }
-});
 
 const productSchema = new Schema(
   {
@@ -94,30 +74,18 @@ const productSchema = new Schema(
 
     // Keys are options such as "5g"; values are prices in minor units.
     available_options: {
-      type: Map,
-      of: {
-        type: Number,
-        required: true,
-        min: 0,
-        validate: {
-          validator: Number.isSafeInteger,
-          message: 'Price must be a safe integer in minor units',
-        },
-      },
+      type: Schema.Types.Mixed,
       required: true,
-      validate: {
-        validator: (options: Map<string, number>) =>
-          options instanceof Map &&
-          options.size > 0 &&
-          [...options.keys()].every((option) => option.trim().length > 0),
-        message: 'Provide at least one option and price',
-      },
+      get: (value: Record<string, number>) => optionMap(value),
+      set: storeOptionMap,
+      validate: { validator: validPrices, message: 'Provide at least one valid option and integer minor-unit price' },
     },
-
     optionDiscounts: {
-      type: Map,
-      of: optionDiscountSchema,
+      type: Schema.Types.Mixed,
       default: undefined,
+      get: (value: Record<string, IOptionDiscount>) => optionMap(value),
+      set: storeDiscounts,
+      validate: { validator: validDiscounts, message: 'Invalid option discount or schedule' },
     },
 
     product_image_urls: {
@@ -145,6 +113,7 @@ const productSchema = new Schema(
       default: undefined,
     },
 
+    categoryId: { type: Schema.Types.ObjectId, ref: 'Category', index: true },
     category: {
       type: localizedTextSchema,
       required: true,
@@ -158,8 +127,8 @@ const productSchema = new Schema(
 );
 
 productSchema.pre('validate', function () {
-  for (const key of this.optionDiscounts?.keys() ?? []) {
-    if (!this.available_options?.has(key))
+  for (const key of optionMap(this.optionDiscounts as Record<string, IOptionDiscount>)?.keys() ?? []) {
+    if (!optionMap(this.available_options as Record<string, number>)?.has(key))
       this.invalidate(
         'optionDiscounts',
         'Discount references an unknown option.',
@@ -176,7 +145,7 @@ export type ProductDocument = HydratedDocument<ProductFields>;
 const cachedProductModel = mongoose.models.Product as
   | Model<ProductFields>
   | undefined;
-if (cachedProductModel && !cachedProductModel.schema.path('optionDiscounts.$*.startsAt')) {
+if (cachedProductModel && (!cachedProductModel.schema.path('categoryId') || cachedProductModel.schema.path('available_options').instance !== 'Mixed')) {
   mongoose.deleteModel('Product');
 }
 

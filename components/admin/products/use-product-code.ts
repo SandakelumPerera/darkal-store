@@ -11,8 +11,6 @@ export function useProductCode({ control, setValue }: UseFormReturn<ProductFormS
   const t = useTranslations('admin.product');
   const categorySlug = useWatch({ control, name: 'categorySlug' });
   const sku = useWatch({ control, name: 'sku' });
-  const [pendingCategory, setPendingCategory] = useState<string | null>(null);
-  const [codeChangeApproved, setCodeChangeApproved] = useState(false);
   const [generatingCode, setGeneratingCode] = useState(false);
   const request = useRef<AbortController | null>(null);
 
@@ -44,19 +42,10 @@ export function useProductCode({ control, setValue }: UseFormReturn<ProductFormS
     }
   }
 
-  function regenerateCode() {
-    if (!pendingCategory || generatingCode) return;
-    setCodeChangeApproved(true);
-    setPendingCategory(null);
-    void generateCode(pendingCategory, true);
-  }
-
   function updateCategory(nextSlug: string) {
     if (nextSlug === categorySlug) return;
     if (productId) {
-      if (!nextSlug || generatingCode) return;
-      if (codeChangeApproved) void generateCode(nextSlug, true);
-      else setPendingCategory(nextSlug);
+      setValue('categorySlug', nextSlug, { shouldDirty: true, shouldValidate: true });
       return;
     }
     setValue('categorySlug', nextSlug, { shouldDirty: true, shouldValidate: true });
@@ -74,5 +63,5 @@ export function useProductCode({ control, setValue }: UseFormReturn<ProductFormS
     if (categorySlug && !sku && !generatingCode) void generateCode(categorySlug, false);
   }
 
-  return { retryCode, categorySlug, sku, pendingCategory, setPendingCategory, generatingCode, regenerateCode, updateCategory };
+  return { retryCode, categorySlug, sku, generatingCode, updateCategory };
 }

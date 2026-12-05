@@ -1,5 +1,8 @@
 import 'server-only';
 
+import ProductSequence from '@/models/ProductSequence';
+import { getAdminCategory, getCategories, resolveProductCategory } from '@/lib/category-data';
+import { optionMap } from '@/lib/option-map';
 import Product, { type ProductDocument } from '@/models/Product';
 import type { ParsedProductForm } from '@/lib/product-form-parser';
 import { saveProductImages } from '@/lib/product-images';
@@ -35,17 +38,26 @@ export async function generateSku(categoryCode: string, excludeProductId?: strin
 export async function listAdminProducts(input: AdminListQuery = {}): Promise<AdminPage<AdminProduct>> {
   const query = normalizeAdminListQuery(input);
   const filter: Record<string, unknown> = { status: { $ne: false } };
-  if (query.category) filter['category.en'] = query.category;
+  const categories = await getCategories();
+  if (query.category) {
+    const category = categories.find(category => category.slug === query.category || category.name.en === query.category);
+    filter.$or = category ? [{ categoryId: category._id }, { categoryId: { $exists: false }, 'category.en': category.name.en }] : [{ 'category.en': query.category }];
+  }
   for (const key of ['availability', 'featured'] as const) if (query[key] !== undefined) filter[key] = query[key];
-  if (query.search) filter.$or = ['sku', 'name.en', 'name.ar', 'description.en', 'description.ar', 'category.en', 'category.ar']
-    .map(key => ({ [key]: literalSearch(query.search) }));
+  if (query.search) {
+    const pattern = literalSearch(query.search);
+    filter.$and = [{ $or: [
+      ...['sku', 'name.en', 'name.ar', 'description.en', 'description.ar', 'category.en', 'category.ar'].map(key => ({ [key]: pattern })),
+      { categoryId: { $in: categories.filter(category => pattern.test(category.name.en) || pattern.test(category.name.ar)).map(category => category._id) } },
+    ] }];
+  }
   const sortFields: Record<string, string> = { product: `name.${query.locale ?? 'en'}`, category: `category.${query.locale ?? 'en'}`,
     availability: 'availability', featured: 'featured', createdAt: 'createdAt' };
   const field = sortFields[query.sortBy ?? 'createdAt'] ?? 'createdAt';
   const direction = query.sortDirection === 'asc' ? 1 : -1;
   const bounds = pageBounds(await Product.countDocuments(filter), query.page, query.pageSize);
   const products = await Product.find(filter).sort({ [field]: direction, _id: direction }).skip(bounds.skip).limit(query.pageSize);
-  return { items: products.map(product => JSON.parse(JSON.stringify(product)) as AdminProduct),
+  return { items: products.map(product => resolveProductCategory(JSON.parse(JSON.stringify(product)) as AdminProduct, categories)),
     total: bounds.total, page: bounds.page, pageCount: bounds.pageCount };
 }
 
@@ -64,6 +76,8 @@ function validateSku(sku: string, categoryCode: string) {
 }
 
 async function saveSubmittedProduct(submitted: ParsedProductForm, sku: string, current?: ProductDocument) {
+  const category = await getAdminCategory(submitted.categorySlug);
+  if (!category || (!category.enabled && String(current?.categoryId) !== category._id)) throw new Error('Select an enabled category.');
   return saveProductImages({
     images: submitted.images,
     sku,
@@ -72,36 +86,58 @@ async function saveSubmittedProduct(submitted: ParsedProductForm, sku: string, c
     previousImages: current?.product_image_urls,
   }, async (imageUrls) => {
     if (current && submitted.values.optionDiscounts === undefined) {
-      for (const key of current.optionDiscounts?.keys() ?? []) {
-        if (!Object.hasOwn(submitted.values.available_options, key)) current.optionDiscounts?.delete(key);
-      }
+      current.set('optionDiscounts', Object.fromEntries([...(optionMap(current.optionDiscounts) ?? [])]
+        .filter(([key]) => Object.hasOwn(submitted.values.available_options, key))));
     }
 
-    const values = { ...submitted.values, sku, product_image_urls: imageUrls };
+    // The localized snapshot remains for legacy checkout/cart presentation readers.
+    // categoryId owns the relationship; reads resolve current names from Category.
+    const values = { ...submitted.values, categoryId: category._id, category: category.name, sku, product_image_urls: imageUrls };
     const product = current ? current.set(values) : new Product(values);
     await product.save();
-    return { product: product.toJSON(), imageUrls: product.product_image_urls };
+    return { product: { ...product.toJSON(), categorySlug: category.slug }, imageUrls: product.product_image_urls };
   });
 }
 
+async function allocateSku(code: string) {
+  // Seed from every historical code (including archived products and old no-dash
+  // codes), then use MongoDB's atomic counter across processes.
+  const preview = await generateSku(code);
+  const highest = Number(preview.slice(-4)) - 1;
+  try { await ProductSequence.updateOne({ _id: code }, { $max: { value: highest } }, { upsert: true }); }
+  catch (error) { if ((error as { code?: number }).code !== 11000) throw error; }
+  const counter = await ProductSequence.findOneAndUpdate({ _id: code, value: { $lt: 9999 } }, { $inc: { value: 1 } }, { new: true });
+  if (!counter) throw new Error('This category has no available four-digit product codes.');
+  return `${code}-${String(counter.value).padStart(4, '0')}`;
+}
+
 export async function createAdminProduct(submitted: ParsedProductForm) {
-  const categoryCode = submitted.category.code;
-  let sku = submitted.sku ?? await generateSku(categoryCode);
-  validateSku(sku, categoryCode);
-  if (await Product.exists({ sku })) sku = await generateSku(categoryCode);
-  return saveSubmittedProduct(submitted, sku);
+  const category = await getAdminCategory(submitted.categorySlug);
+  if (!category?.enabled) throw new Error('Select an enabled category.');
+  // Establish the existing SKU unique index before accepting concurrent writes.
+  await Product.init();
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const sku = await allocateSku(category.code);
+    try { return await saveSubmittedProduct(submitted, sku); }
+    catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+  }
+  throw new Error('Could not allocate a unique product code. Please retry.');
 }
 
 export async function updateAdminProduct(current: ProductDocument, submitted: ParsedProductForm) {
-  let sku = submitted.sku ?? current.sku;
+  const category = await getAdminCategory(submitted.categorySlug);
+  if (!category) throw new Error('Select a valid category.');
+  const sku = submitted.sku ?? current.sku;
   if (sku !== current.sku) {
     if (!submitted.skuChangeConfirmed) {
       throw new Error('Confirm the warning about past orders before changing the product code.');
     }
-    validateSku(sku, submitted.category.code);
+    validateSku(sku, category.code);
   }
   if (await Product.exists({ _id: { $ne: current._id }, sku })) {
-    sku = await generateSku(submitted.category.code, current._id.toString());
+    throw new Error('Product code already exists.');
   }
   return saveSubmittedProduct(submitted, sku, current);
 }

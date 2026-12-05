@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { normalizeDigits } from '@/utils/digits';
-import { categories } from '@/data/categories';
+import { useCategories } from '@/components/shared/category-provider';
 import type { SearchProduct } from '@/data/types';
 
 export function useProductSearch() {
+  const categories = useCategories();
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState<SearchProduct[]>([]);
   const [searching, setSearching] = useState(false);

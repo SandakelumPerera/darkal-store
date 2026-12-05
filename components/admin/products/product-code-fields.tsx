@@ -4,17 +4,16 @@ import { Button } from '@/components/ui/button';
 import { PendingLabel } from '../admin-status';
 import type { ProductFormState } from './product-form-schema';
 import { Input } from '@/components/ui/input';
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
-import { adminCategories } from '@/data/admin-categories';
+import { useAdminCategories } from '@/components/shared/category-provider';
 import type { Locale } from '@/utils/i18n/routing';
 import { Field } from './product-form-fields';
 import type { useProductCode } from './use-product-code';
 
 type Props = ReturnType<typeof useProductCode> & { editing: boolean };
 
-export function ProductCodeFields({ categorySlug, sku, editing, pendingCategory, setPendingCategory, generatingCode, regenerateCode, updateCategory, retryCode }: Props) {
+export function ProductCodeFields({ categorySlug, sku, editing, generatingCode, updateCategory, retryCode }: Props) {
+  const adminCategories = useAdminCategories();
   const t = useTranslations('admin.product');
-  const common = useTranslations('admin.common');
   const { register, formState: { errors } } = useFormContext<ProductFormState>();
   const locale = useLocale() as Locale;
   return (
@@ -31,7 +30,7 @@ export function ProductCodeFields({ categorySlug, sku, editing, pendingCategory,
             className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
           >
             <option value="">{t('chooseCategory')}</option>
-            {adminCategories.map((category) => (
+            {adminCategories.filter(category => category.enabled || category.slug === categorySlug).map((category) => (
               <option key={category.slug} value={category.slug}>
                 {category.name[locale]}
               </option>
@@ -49,18 +48,6 @@ export function ProductCodeFields({ categorySlug, sku, editing, pendingCategory,
           )}
         </Field>
       </div>
-      <AlertDialog open={pendingCategory !== null} onOpenChange={(open) => { if (!open && !generatingCode) setPendingCategory(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t('changeCategoryTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('codeChangeWarning')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={generatingCode}>{common('cancel')}</AlertDialogCancel>
-            <AlertDialogAction disabled={generatingCode} onClick={regenerateCode}>{generatingCode ? t('generatingCode') : t('confirmCodeChange')}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

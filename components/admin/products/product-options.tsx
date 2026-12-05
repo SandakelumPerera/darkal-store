@@ -1,4 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
+import { measuringUnits } from '@/utils/product-units';
 import { parseLocalizedNumber } from '@/utils/digits';
 import { immediateStartValue } from '@/utils/date-time';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
@@ -39,11 +40,18 @@ function ProductOption({ index, remove }: { index: number; remove?: () => void }
   const path = `options.${index}` as const;
   const option = useWatch({ control, name: path });
   const error = errors.options?.[index];
+  const legacy = Boolean(option?.originalQuantity && !option?.unit && !option?.quantity);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
       <div>
-        <Input required aria-label={t('quantity')} placeholder={t('quantityPlaceholder')} aria-invalid={Boolean(error?.quantity)} {...register(`${path}.quantity`)} />
+        {legacy && <p className="text-sm">{t('legacyMeasurement')}: <b>{option.originalQuantity}</b></p>}
+        <Input type="number" min="0" step="any" required={!legacy} aria-label={t('quantity')} placeholder={t('quantityPlaceholder')} aria-invalid={Boolean(error?.quantity)} {...register(`${path}.quantity`)} />
+        <select aria-label={t('measuringUnit')} className="h-9 w-full rounded-md border bg-background px-2.5 text-sm" {...register(`${path}.unit`)}>
+          {legacy && <option value="">{t('keepLegacyMeasurement')}</option>}
+          {option?.unit && !measuringUnits.includes(option.unit as typeof measuringUnits[number]) && <option value={option.unit}>{option.unit}</option>}
+          {measuringUnits.map(unit => <option key={unit} value={unit}>{t(`units.${unit}`)}</option>)}
+        </select>
         <FieldMessage message={error?.quantity?.message} />
       </div>
       <div>

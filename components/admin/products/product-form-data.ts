@@ -1,8 +1,8 @@
 import { maxProductImages } from '@/data/product-images';
 import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput, toLocalDateInput } from '@/utils/local-date-input';
-import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
-import { adminCategories } from '@/data/admin-categories';
+import { parseLocalizedNumber } from '@/utils/digits';
+import { parseMeasurement, serializeMeasurement } from '@/utils/product-units';
 import type { AdminProduct, SerializedDiscount, SerializedDiscountMap } from '@/data/admin-product';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 import type { PriceOption, ProductFormState } from './product-form-schema';
@@ -11,7 +11,9 @@ export function createPriceOption(quantity = '', price = '', discount?: Serializ
   const parsedDate = discount?.expiresAt ? new Date(discount.expiresAt) : null;
   const date = parsedDate && Number.isFinite(parsedDate.getTime()) ? parsedDate : null;
   return {
-    quantity,
+    quantity: parseMeasurement(quantity).amount,
+    unit: quantity ? parseMeasurement(quantity).unit : 'g',
+    originalQuantity: quantity || undefined,
     price,
     enabled: discount?.isActive === true,
     percentage: discount ? String(discount.percentage) : '',
@@ -40,7 +42,7 @@ export function createEmptyProductForm(): ProductFormState {
 }
 
 export function createEditProductForm(product: AdminProduct): ProductFormState {
-  const category = adminCategories.find((item) => item.name.en === product.category.en && item.name.ar === product.category.ar);
+
   const notes = typeof product.additional_notes === 'string'
     ? { en: product.additional_notes, ar: '' }
     : product.additional_notes;
@@ -50,7 +52,7 @@ export function createEditProductForm(product: AdminProduct): ProductFormState {
     nameAr: product.name?.ar ?? product.description.ar,
     descriptionEn: product.description.en,
     descriptionAr: product.description.ar,
-    categorySlug: category?.slug ?? '',
+    categorySlug: product.categorySlug ?? '',
     options: Object.entries(product.available_options).map(([quantity, price]) =>
       createPriceOption(quantity, String(price / 1000), product.optionDiscounts?.[quantity])),
     images: [],
@@ -71,7 +73,9 @@ export function serializeOptions(options: PriceOption[], t: TranslateError) {
   const optionDiscounts: SerializedDiscountMap = {};
   for (const option of options) {
     const priceMinor = parseOptionPriceInput(option.price);
-    const key = normalizeDigits(option.quantity.trim());
+    let key: string;
+    try { key = serializeMeasurement(option.quantity, option.unit ?? '', option.originalQuantity); }
+    catch { throw new Error(t('invalidOption')); }
     if (!key || priceMinor === undefined) throw new Error(t('invalidOption'));
     if (Object.hasOwn(availableOptions, key)) throw new Error(t('duplicateOption'));
     availableOptions[key] = priceMinor;

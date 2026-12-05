@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { CategoryImage as Image } from '@/components/shared/category-image';
 import { useLocale } from 'next-intl';
 import Autoplay from 'embla-carousel-autoplay';
-import { categories } from '@/data/categories';
+import { useCategories } from '@/components/shared/category-provider';
 import { Link } from '@/utils/i18n/routing';
 import {
   Carousel,
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/carousel';
 
 export default function CategoriesCarousel() {
+  const categories = useCategories();
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
   const [autoplay] = useState(() => Autoplay({
@@ -24,6 +25,7 @@ export default function CategoriesCarousel() {
     stopOnFocusIn: true,
   }));
 
+  if (!Object.keys(categories).length) return null;
   return (
     <section className="bg-background py-6 md:py-10" aria-label={locale === 'ar' ? 'تسوق حسب الفئة' : 'Shop by category'}>
       <div className="mx-auto max-w-[1366px] px-6 sm:px-10">

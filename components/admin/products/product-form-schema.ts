@@ -2,14 +2,16 @@ import { z } from 'zod';
 import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput } from '@/utils/local-date-input';
 import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
-import { getAdminCategory } from '@/data/admin-categories';
+import { serializeMeasurement } from '@/utils/product-units';
 import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/data/product-images';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 
 const required = z.string().min(1, 'common.required');
 const requiredName = required.refine((value) => value.trim().length > 0, 'common.required');
 const priceOptionSchema = z.object({
-  quantity: z.string().transform(normalizeDigits).refine((value) => value.trim().length > 0, 'product.invalidOption'),
+  quantity: z.string().transform(normalizeDigits),
+  unit: z.string(),
+  originalQuantity: z.string().optional(),
   price: z.string().transform(normalizeDigits).refine(
     (value) => {
       const price = parseOptionPriceInput(value);
@@ -23,6 +25,8 @@ const priceOptionSchema = z.object({
   expiry: z.string().transform(normalizeDigits),
   startsAt: z.string().transform(normalizeDigits).optional(),
 }).superRefine((option, ctx) => {
+  try { serializeMeasurement(option.quantity, option.unit, option.originalQuantity); }
+  catch { ctx.addIssue({ code: 'custom', path: ['quantity'], message: 'product.invalidOption' }); }
   if (!option.enabled) return;
   if (!validPercentage(Number(option.percentage))) {
     ctx.addIssue({ code: 'custom', path: ['percentage'], message: 'discount.invalidPercentage' });
@@ -46,7 +50,7 @@ export const productFormSchema = z.object({
   nameAr: requiredName,
   descriptionEn: required,
   descriptionAr: required,
-  categorySlug: z.string().refine((slug) => Boolean(getAdminCategory(slug)), 'product.categoryRequired'),
+  categorySlug: z.string().min(1, 'product.categoryRequired'),
   options: z.array(priceOptionSchema).min(1, 'product.invalidOption'),
   images: z.array(z.file().refine(
     (file) => file.size > 0 && productImageTypes.includes(file.type),
@@ -59,8 +63,9 @@ export const productFormSchema = z.object({
   availability: z.boolean(),
 }).superRefine((form, ctx) => {
   const quantities = new Set<string>();
-  form.options.forEach(({ quantity }, index) => {
-    const key = quantity.trim();
+  form.options.forEach((option, index) => {
+    let key: string;
+    try { key = serializeMeasurement(option.quantity, option.unit, option.originalQuantity); } catch { return; }
     if (quantities.has(key)) {
       ctx.addIssue({ code: 'custom', path: ['options', index, 'quantity'], message: 'product.duplicateOption' });
     }

@@ -2,12 +2,14 @@ import 'server-only';
 
 import connectDB from '@/lib/mongodb';
 import ProductModel from '@/models/Product';
-import { adminCategories } from '@/data/admin-categories';
+import { getCategories, resolveProductCategory } from '@/lib/category-data';
 import type { StorefrontProduct } from '@/data/types';
 import { findCatalogSort, type ProductCatalogOptions, type ProductCatalogResult, type SortOrder } from '@/data/product-catalog';
 import { effectiveCatalogOptions } from '@/lib/catalog-option-pricing';
 import { mapStorefrontRecord, type StorefrontRecord } from '@/lib/storefront-product-record';
 import { publicProductVisibility } from '@/lib/public-product-visibility';
+import { Types } from 'mongoose';
+import type { ManagedCategory } from '@/data/category';
 
 export type { StorefrontProduct } from '@/data/types';
 export type { ProductCatalogOptions, ProductCatalogResult } from '@/data/product-catalog';
@@ -33,7 +35,7 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function productSearchFilter(search?: string) {
+function productSearchFilter(search: string | undefined, categories: ManagedCategory[]) {
   const term = search?.trim();
   if (!term) return {};
   const pattern = new RegExp(escapeRegExp(term), 'i');
@@ -42,33 +44,38 @@ function productSearchFilter(search?: string) {
       { 'name.en': pattern }, { 'name.ar': pattern },
       { 'description.en': pattern }, { 'description.ar': pattern },
       { 'category.en': pattern }, { 'category.ar': pattern },
+      { categoryId: { $in: categories.filter(category => pattern.test(category.name.en) || pattern.test(category.name.ar))
+        .map(category => new Types.ObjectId(category._id)) } },
     ],
   };
 }
 
 export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string): Promise<StorefrontProduct[]> {
   await connectDB();
+  const categories = await getCategories();
   const query = ProductModel.find({
     ...publicProductVisibility,
     ...(featuredOnly ? { featured: true } : {}),
-    ...productSearchFilter(search),
+    ...productSearchFilter(search, categories),
   }).sort({ createdAt: -1 });
   if (limit !== undefined) query.limit(limit);
   const records = await query.lean();
-  return records.map((record) => mapStorefrontRecord(record));
+  return records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories)));
 }
 
 export async function getProductCatalog(options: ProductCatalogOptions = {}): Promise<ProductCatalogResult> {
   await connectDB();
   const pageSize = Math.min(48, Math.max(1, options.pageSize ?? 24));
   const requestedPage = Math.max(1, options.page ?? 1);
-  const selectedCategoryNames = (options.categories ?? [])
-    .map((slug) => adminCategories.find((category) => category.slug === slug)?.name.en)
-    .filter((name): name is string => Boolean(name));
+  const categories = await getCategories();
+  const selectedCategories = categories.filter(category => (options.categories ?? []).includes(category.slug));
   const baseMatch = {
     ...publicProductVisibility,
-    ...(selectedCategoryNames.length ? { 'category.en': { $in: selectedCategoryNames } } : {}),
-    ...productSearchFilter(options.search),
+    ...(selectedCategories.length ? { $and: [{ $or: [
+      { categoryId: { $in: selectedCategories.map(category => new Types.ObjectId(category._id)) } },
+      { categoryId: { $exists: false }, 'category.en': { $in: selectedCategories.map(category => category.name.en) } },
+    ] }] } : {}),
+    ...productSearchFilter(options.search, categories),
   };
   const priceMatch = {
     _catalogOptions: {
@@ -103,7 +110,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   return {
-    products: (result?.products ?? []).map((record) => mapStorefrontRecord(record, now.getTime())),
+    products: (result?.products ?? []).map((record) => mapStorefrontRecord(resolveProductCategory(record, categories), now.getTime())),
     total,
     page: Math.min(requestedPage, pageCount),
     pageCount,

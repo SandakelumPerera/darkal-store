@@ -14,8 +14,12 @@ import { maxProductImages, maxProductImageBytes, productImageTypes } from '@/dat
 import { ProductMediaUpload } from '@/components/product-media-upload';
 import { NativeButton } from '@/components/ui/upload';
 import { toast } from '@/components/ui/toast';
+import { CategoryImage } from '@/components/shared/category-image';
 
 type Props = {
+  maxImages?: number;
+  categoryImage?: boolean;
+  imageLimitMessage?: string;
   existingImages: string[];
   onExistingImagesChange: (images: string[]) => void;
   onFilesChange: (files: File[]) => void;
@@ -29,10 +33,13 @@ export function ProductImageUpload({
   onFilesChange,
   onPendingChange,
   disabled = false,
+  maxImages = maxProductImages,
+  categoryImage = false,
+  imageLimitMessage,
 }: Props) {
   const t = useTranslations('admin.product');
   const adapter = useMemo(() => localAdapter(), []);
-  const remaining = Math.max(0, maxProductImages - existingImages.length);
+  const remaining = Math.max(0, maxImages - existingImages.length);
   const uploader = useUploader({
     adapter,
     autoUpload: false,
@@ -42,7 +49,7 @@ export function ProductImageUpload({
     onReject: (image) => {
       const issue = image.issues[0]?.code;
       const description = issue === 'file-too-large' ? t('imageTooLarge')
-        : issue === 'too-many-files' ? t('imageLimit')
+        : issue === 'too-many-files' ? imageLimitMessage ?? t('imageLimit')
         : t('imageInvalidType');
       toast.add({ type: 'error', title: image.name, description });
     },
@@ -64,6 +71,7 @@ export function ProductImageUpload({
     },
     [onFilesChange, onPendingChange],
   );
+  const PreviewImage = categoryImage ? CategoryImage : Image;
 
   return (
     <div inert={disabled} className="space-y-3">
@@ -74,7 +82,7 @@ export function ProductImageUpload({
               key={src}
               className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
             >
-              <Image
+              <PreviewImage
                 unoptimized
                 fill
                 src={src}

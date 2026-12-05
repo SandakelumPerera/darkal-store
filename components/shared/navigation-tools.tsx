@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { CategoryImage } from '@/components/shared/category-image';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ArrowRight,
@@ -14,7 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { Link, useRouter } from '@/utils/i18n/routing';
-import { categories } from '@/data/categories';
+import { useCategories } from '@/components/shared/category-provider';
 import { Button } from '@/components/ui/button';
 import { OptionPrice } from '@/components/products/option-price';
 import { useProductSearch } from './use-product-search';
@@ -93,6 +94,7 @@ export function MobileNavigation({ storeName }: { storeName: string }) {
 }
 
 export function NavigationTools() {
+  const categories = useCategories();
   const t = useTranslations('Header');
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const router = useRouter();
@@ -138,7 +140,7 @@ export function NavigationTools() {
                   onClick={() => setOpen(false)}
                   className="group relative isolate block overflow-hidden rounded-md px-6 py-4 font-medium transition-colors duration-300 hover:text-white focus-visible:text-white"
                 >
-                  <Image
+                  <CategoryImage
                     src={category.image}
                     alt=""
                     fill

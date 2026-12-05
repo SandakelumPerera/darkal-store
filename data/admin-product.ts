@@ -9,6 +9,8 @@ export type AdminProduct = {
   name?: LocalizedText;
   description: LocalizedText;
   category: LocalizedText;
+  categoryId?: string;
+  categorySlug?: string;
   featured: boolean;
   availability: boolean;
   status?: boolean;

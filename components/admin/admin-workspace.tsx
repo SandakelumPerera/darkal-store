@@ -111,6 +111,9 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
             >
               <Package /> {product('products')}
             </Button>
+            <Button nativeButton={false} variant={pathname.startsWith('/admin/categories') ? 'secondary' : 'ghost'} className="justify-start lg:w-full" render={<Link href="/admin/categories" />}>
+              <Tag /> {t('categories')}
+            </Button>
             <Button
               variant={pathname.startsWith(discountCodesPath) ? 'secondary' : 'ghost'}
               nativeButton={false}

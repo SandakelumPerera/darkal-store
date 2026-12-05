@@ -5,7 +5,7 @@ import { ArrowDownAZ, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/shared/product-card';
-import { categories } from '@/data/categories';
+import { useCategories } from '@/components/shared/category-provider';
 import type { StorefrontProduct } from '@/data/types';
 import { catalogSorts, findCatalogSort, type SortOrder } from '@/data/product-catalog';
 import { formatPrice } from '@/utils/money';
@@ -27,8 +27,7 @@ import {
 } from '@/components/ui/pagination';
 import { useRouter } from '@/utils/i18n/routing';
 
-const categoryEntries = Object.entries(categories);
-const allCategorySlugs = categoryEntries.map(([slug]) => slug);
+
 
 export function ProductCatalog({
   products,
@@ -56,6 +55,9 @@ export function ProductCatalog({
   pageCount: number;
   total: number;
 }) {
+  const categories = useCategories();
+  const categoryEntries = Object.entries(categories);
+  const allCategorySlugs = categoryEntries.map(([slug]) => slug);
   const t = useTranslations('Catalog');
   const language = locale === 'ar' ? 'ar' : 'en';
   const router = useRouter();

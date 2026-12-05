@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { adminCategories } from '@/data/admin-categories';
+
 import type { LocalizedText, StorefrontProduct } from '@/data/types';
 import { calculateOptionPrice, type IOptionDiscount } from '@/utils/option-pricing';
 
@@ -14,6 +14,8 @@ export type StorefrontRecord = {
   name?: LocalizedText;
   description: LocalizedText;
   category: LocalizedText;
+  categoryId?: unknown;
+  categorySlug?: string;
   optionDiscounts?: Map<string, IOptionDiscount> | Record<string, IOptionDiscount> | null;
   available_options: Map<string, number> | Record<string, number>;
   product_image_urls: string[];
@@ -40,7 +42,7 @@ export function mapStorefrontRecord(record: StorefrontRecord, now = Date.now()):
     return [key, calculateOptionPrice(price, discount, now)] as const;
   }));
   const first = options[0];
-  const categorySlug = adminCategories.find((category) => category.name.en === record.category.en)?.slug ?? productSlug(record.category.en);
+  const categorySlug = record.categorySlug ?? productSlug(record.category.en);
   return {
     _id: String(record._id),
     sku: record.sku,

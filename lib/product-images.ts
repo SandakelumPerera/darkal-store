@@ -8,6 +8,7 @@ import { isStoredProductImagePath, maxProductImages, maxProductImageBytes, produ
 import { processCatalogImage } from '@/lib/image-processing';
 
 type ImageUpdate = {
+  allowEmpty?: boolean;
   images: File[];
   sku: string;
   existingImages: string[];
@@ -46,12 +47,12 @@ function validateSku(sku: string) {
 // Publish the staged image set around persistence, retaining a rollback copy
 // until the database confirms the new product code and image URLs.
 export async function saveProductImages<T>(
-  { images, sku, existingImages, previousSku, previousImages = [] }: ImageUpdate,
+  { images, sku, existingImages, previousSku, previousImages = [], allowEmpty = false }: ImageUpdate,
   save: (imageUrls: string[]) => Promise<T>,
 ): Promise<T> {
   validateSku(sku);
   if (previousSku) validateSku(previousSku);
-  if (images.length + existingImages.length === 0) throw new Error('Add at least one product image.');
+  if (!allowEmpty && images.length + existingImages.length === 0) throw new Error('Add at least one product image.');
   if (images.length + existingImages.length > maxProductImages) throw new Error('You can add up to three images.');
   if (previousSku && existingImages.some((url) => !previousImages.includes(url))) {
     throw new Error('Retained images must belong to this product.');

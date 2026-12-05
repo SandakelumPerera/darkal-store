@@ -16,6 +16,9 @@ import { routing } from '@/utils/i18n/routing';
 
 import { SiteShell } from '@/components/shared/site-shell';
 import { getSiteConfig } from '@/config/site';
+import { Suspense } from 'react';
+import { CategoryDataProvider } from '@/components/shared/category-data-provider';
+import { RouteLoading } from '@/components/shared/loading-spinner';
 
 import '../globals.css';
 
@@ -39,7 +42,6 @@ export function generateStaticParams() {
 }
 
 export default async function LocaleLayout({ children }: Props) {
-  'use cache';
   const locale = await getRootLocale();
 
   if (!hasLocale(routing.locales, locale)) {
@@ -58,9 +60,9 @@ export default async function LocaleLayout({ children }: Props) {
       <NextIntlClientProvider locale={locale} messages={messages}>
         <DirectionProvider direction={direction}>
           <div lang={locale} dir={direction}>
-            <SiteShell contact={contact} storeName={name} social={social}>
+            <Suspense fallback={<RouteLoading />}><CategoryDataProvider><SiteShell contact={contact} storeName={name} social={social}>
               {children}
-            </SiteShell>
+            </SiteShell></CategoryDataProvider></Suspense>
           </div>
         </DirectionProvider>
       </NextIntlClientProvider>

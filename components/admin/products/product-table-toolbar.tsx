@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { adminCategories } from '@/data/admin-categories';
+import { useAdminCategories } from '@/components/shared/category-provider';
 import type { AdminProduct } from '@/data/admin-product';
 import { Link, type Locale } from '@/utils/i18n/routing';
 import type { DataTableInstance } from '../data-table/use-data-table';
@@ -11,6 +11,7 @@ export function ProductTableToolbar({ table, locale }: {
   table: DataTableInstance<AdminProduct>;
   locale: Locale;
 }) {
+  const adminCategories = useAdminCategories();
   const t = useTranslations('admin.product');
   const category = table.getColumn('category');
   const featured = table.getColumn('featured');
