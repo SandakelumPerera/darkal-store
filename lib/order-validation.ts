@@ -17,13 +17,22 @@ export const jordanMobileSchema = z.string().trim().max(32).transform(normalizeD
   return phone.number;
 });
 
+export const optionalCustomerEmailSchema = z.string().trim().toLowerCase().optional()
+  .transform(value => value || undefined).pipe(z.email().max(254).optional())
+  .refine(email => !email || ![...disposableEmailDomains].some(blocked => {
+    const domain = email.split('@')[1] ?? '';
+    return domain === blocked || domain.endsWith(`.${blocked}`);
+  }), 'disposableEmail');
+
+export function validCustomerEmail(value: string | undefined) {
+  const parsed = optionalCustomerEmailSchema.safeParse(value);
+  return parsed.success && Boolean(parsed.data);
+}
+
 export const orderCustomerSchema = z.strictObject({
   firstName: printable(80),
   lastName: printable(80),
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)).refine((email) => {
-    const domain = email.split('@')[1] ?? '';
-    return ![...disposableEmailDomains].some((blocked) => domain === blocked || domain.endsWith(`.${blocked}`));
-  }, 'disposableEmail'),
+  email: optionalCustomerEmailSchema,
   mobile: jordanMobileSchema,
 });
 
@@ -38,12 +47,17 @@ export const orderNotesSchema = z.string().trim().max(maxOrderNotesLength)
 
 const orderDetailsFields = {
   customer: orderCustomerSchema,
+  emailOrderSummary: z.boolean().optional().default(false),
+  whatsappOrderUpdates: z.boolean().optional().default(false),
   fulfillment: deliverySelectionSchema,
   deliveryAddress: orderAddressSchema.optional(),
   notes: orderNotesSchema.default(''),
 };
 const orderDetailsBase = z.strictObject(orderDetailsFields);
 function validateOrderDetails(value: z.output<typeof orderDetailsBase>, ctx: z.RefinementCtx) {
+  if (value.emailOrderSummary && !value.customer.email) {
+    ctx.addIssue({ code: 'custom', path: ['emailOrderSummary'], message: 'emailPreferenceRequiresEmail' });
+  }
   if (value.fulfillment.method === 'DELIVERY' && !value.deliveryAddress) {
     ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'addressRequired' });
   }

@@ -54,7 +54,7 @@ export function OrderConfirmation({ reference }: { reference: string }) {
             <div><dt className="text-muted-foreground">{t('orderStatus')}</dt><dd>{t(`statuses.${orderStatus}`)}</dd></div>
             <div><dt className="text-muted-foreground">{t('payment')}</dt><dd>{t('cod')} · {t(`statuses.${paymentStatus}`)}</dd></div>
             <div><dt className="text-muted-foreground">{t('customer')}</dt><dd>{snapshot.customer.firstName} {snapshot.customer.lastName}</dd></div>
-            <div><dt className="text-muted-foreground">{t('email')}</dt><dd className="break-all"><bdi>{snapshot.customer.email}</bdi></dd></div>
+            {snapshot.customer.email && <div><dt className="text-muted-foreground">{t('email')}</dt><dd className="break-all"><bdi>{snapshot.customer.email}</bdi></dd></div>}
             <div><dt className="text-muted-foreground">{t('mobile')}</dt><dd><bdi>{snapshot.customer.mobile}</bdi></dd></div>
           </dl>
           <div className="space-y-2 border-t pt-5">

@@ -99,6 +99,7 @@ export async function guestOrderFixture(t) {
     return {
       ...payload, acknowledgment: quoted.body.quotation.acknowledgment.token,
       customer: { firstName: ' Ahmad ', lastName: ' Ali ', email: 'AHMAD@example.com', mobile: '0791234567' },
+      emailOrderSummary: true,
       ...(method === 'DELIVERY' ? { deliveryAddress: { streetAddress: 'Example Street', building: '12' } } : {}),
       notes: ' Please call on arrival. ',
     };

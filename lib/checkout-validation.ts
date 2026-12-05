@@ -6,6 +6,7 @@ import type { PublicDeliveryConfig } from '@/data/delivery';
 
 export const checkoutFormSchema = z.strictObject({
   customer: orderCustomerSchema, method: z.enum(['DELIVERY', 'PICKUP']), cityIdentifier: z.string(),
+  emailOrderSummary: z.boolean().default(false), whatsappOrderUpdates: z.boolean().default(false),
   deliveryAddress: z.strictObject({
     streetAddress: z.string(), building: z.string(), apartment: z.string(), landmark: z.string(),
   }),
@@ -13,6 +14,7 @@ export const checkoutFormSchema = z.strictObject({
 }).transform((fields, ctx) => {
   const parsed = orderDetailsSchema.safeParse({
     customer: fields.customer, notes: fields.notes,
+    emailOrderSummary: fields.emailOrderSummary, whatsappOrderUpdates: fields.whatsappOrderUpdates,
     fulfillment: fields.method === 'PICKUP' ? { method: 'PICKUP' }
       : { method: 'DELIVERY', cityIdentifier: fields.cityIdentifier },
     ...(fields.method === 'DELIVERY' ? { deliveryAddress: fields.deliveryAddress } : {}),
@@ -30,6 +32,7 @@ export type CheckoutDetails = z.output<typeof checkoutFormSchema>;
 export function checkoutDefaults(config: PublicDeliveryConfig): CheckoutFormValues {
   return {
     customer: { firstName: '', lastName: '', email: '', mobile: '' },
+    emailOrderSummary: false, whatsappOrderUpdates: false,
     method: config.cities.length || !config.pickupEnabled ? 'DELIVERY' : 'PICKUP', cityIdentifier: '',
     deliveryAddress: { streetAddress: '', building: '', apartment: '', landmark: '' }, notes: '',
   };

@@ -86,7 +86,7 @@ export async function transitionAdminOrder(reference: string, input: unknown) {
   }, { returnDocument: 'after', runValidators: true, writeConcern: { w: 'majority' } });
   if (!updated) throw new AdminOrderError('conflict', 409);
   const order = serializeOrder(updated);
-  try {
+  if (order.snapshot.emailOrderSummary && order.snapshot.customer.email) try {
     await sendBrevoEmail({
       to: order.snapshot.customer.email,
       ...orderStatusEmail(order, action === 'ACCEPT' ? 'CONFIRMED' : action === 'COMPLETE' ? 'COMPLETED'

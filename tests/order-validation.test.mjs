@@ -1,12 +1,40 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { guestOrderRequestSchema, jordanMobileSchema, orderCustomerSchema } from '../lib/order-validation.ts';
+import { checkoutDefaults, checkoutFormSchema } from '../lib/checkout-validation.ts';
 import { deliveryRequest } from './helpers/cart-delivery-fixture.mjs';
 
 const customer = { firstName: ' Ahmad ', lastName: ' Ali ', email: ' Ahmad@Example.COM ', mobile: '0791234567' };
 const input = () => ({
   ...deliveryRequest(), customer, acknowledgment: 'server-token',
   deliveryAddress: { streetAddress: 'Example street', building: '12' },
+});
+
+test('checkout accepts no email and defaults both communication choices off', () => {
+  const fields = { ...checkoutDefaults({ cities: [], pickupEnabled: true }), method: 'PICKUP',
+    customer: { firstName: 'Ahmad', lastName: 'Ali', email: '', mobile: '0791234567' } };
+  const parsed = checkoutFormSchema.parse(fields);
+  assert.equal(parsed.customer.email, undefined);
+  assert.equal(parsed.customer.mobile, '+962791234567');
+  assert.equal(parsed.emailOrderSummary, false);
+  assert.equal(parsed.whatsappOrderUpdates, false);
+  const order = guestOrderRequestSchema.parse({ ...input(), customer: { ...input().customer, email: undefined } });
+  assert.equal(order.customer.email, undefined);
+  assert.equal(order.emailOrderSummary, false);
+});
+
+test('server rejects a stale email-summary selection after email removal or invalidation', () => {
+  for (const email of ['', 'invalid', 'me@mailinator.com']) {
+    const result = guestOrderRequestSchema.safeParse({ ...input(), customer: { ...input().customer, email }, emailOrderSummary: true });
+    assert.equal(result.success, false);
+  }
+});
+
+test('valid detailed-summary opt-in and separate WhatsApp choice persist in parsed checkout', () => {
+  const parsed = guestOrderRequestSchema.parse({ ...input(), emailOrderSummary: true, whatsappOrderUpdates: true });
+  assert.equal(parsed.customer.email, 'ahmad@example.com');
+  assert.equal(parsed.emailOrderSummary, true);
+  assert.equal(parsed.whatsappOrderUpdates, true);
 });
 
 test('customer contracts normalize names, email and Jordanian mobile numbers using mobile metadata', () => {

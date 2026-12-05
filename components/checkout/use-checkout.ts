@@ -63,7 +63,7 @@ export function useCheckout(config: PublicDeliveryConfig) {
     toast.add({ type: 'error', title: message(error instanceof CheckoutRequestError ? error.code : 'networkError') });
     // Field names are allowlisted; never apply arbitrary paths from a response to the form.
     if (!(error instanceof CheckoutRequestError)) return;
-    const fields = new Set(['customer.firstName', 'customer.lastName', 'customer.email', 'customer.mobile',
+    const fields = new Set(['customer.firstName', 'customer.lastName', 'customer.email', 'customer.mobile', 'emailOrderSummary',
       'deliveryAddress.streetAddress', 'deliveryAddress.building', 'deliveryAddress.apartment', 'deliveryAddress.landmark', 'notes']);
     for (const issue of error.issues) {
       const path = issue.path.join('.');

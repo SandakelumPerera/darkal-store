@@ -70,8 +70,13 @@ export const orderQuotationSnapshotSchema = z.strictObject({
 });
 export const orderSnapshotSchema = z.strictObject({
   customer: orderCustomerSchema, notes: orderNotesSchema,
+  emailOrderSummary: z.boolean().optional().default(false),
+  whatsappOrderUpdates: z.boolean().optional().default(false),
   deliveryAddress: orderAddressSchema.optional(), quotation: orderQuotationSnapshotSchema,
 }).superRefine((value, ctx) => {
+  if (value.emailOrderSummary && !value.customer.email) {
+    ctx.addIssue({ code: 'custom', path: ['emailOrderSummary'], message: 'emailPreferenceRequiresEmail' });
+  }
   if ((value.quotation.fulfillment.method === 'DELIVERY') !== Boolean(value.deliveryAddress)) {
     ctx.addIssue({ code: 'custom', path: ['deliveryAddress'], message: 'snapshotAddressInvalid' });
   }

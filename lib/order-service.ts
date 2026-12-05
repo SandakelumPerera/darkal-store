@@ -22,8 +22,9 @@ function quotationInput(input: GuestOrderRequest) {
 
 function intentFingerprint(input: GuestOrderRequest) {
   // Bind normalized commercial intent, not the renewable acknowledgment.
-  const { items, discountCode, fulfillment, customer, deliveryAddress, notes } = input;
-  return guestHash('intent', JSON.stringify({ items, discountCode, fulfillment, customer, deliveryAddress, notes }));
+  const { items, discountCode, fulfillment, customer, emailOrderSummary, whatsappOrderUpdates, deliveryAddress, notes } = input;
+  return guestHash('intent', JSON.stringify({ items, discountCode, fulfillment, customer,
+    emailOrderSummary, whatsappOrderUpdates, deliveryAddress, notes }));
 }
 
 export async function createGuestOrder(raw: unknown, guestId: string, idempotencyKey: string, locale: OrderEmailLocale = 'en') {
@@ -40,14 +41,16 @@ export async function createGuestOrder(raw: unknown, guestId: string, idempotenc
     const quotation = await quoteCart(quotationInput(input));
     if (!('fulfillment' in quotation)) throw new Error('Fulfillment quotation required.');
     await consumeGuestLimit('orders-mobile', input.customer.mobile, 3, 60 * 60 * 1000);
-    await consumeGuestLimit('orders-email', input.customer.email, 5, 60 * 60 * 1000);
+    if (input.customer.email) await consumeGuestLimit('orders-email', input.customer.email, 5, 60 * 60 * 1000);
     const pricing = Object.fromEntries(Object.entries(quotation).filter(([key]) => key !== 'acknowledgment'));
     const snapshot = orderSnapshotSchema.parse({
-      customer: input.customer, notes: input.notes, deliveryAddress: input.deliveryAddress, quotation: pricing,
+      customer: input.customer, emailOrderSummary: input.emailOrderSummary,
+      whatsappOrderUpdates: input.whatsappOrderUpdates,
+      notes: input.notes, deliveryAddress: input.deliveryAddress, quotation: pricing,
     });
     readQuoteAcknowledgment(input.acknowledgment); // Do not persist a token that expired during admission checks.
     const result = await insertGuestOrder(identity, snapshot, locale);
-    if (!result.replayed) {
+    if (!result.replayed && result.order.snapshot.emailOrderSummary && result.order.snapshot.customer.email) {
       try {
         await sendBrevoEmail({ to: result.order.snapshot.customer.email, ...orderPlacedEmail(result.order, locale) });
       } catch (error) {

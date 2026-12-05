@@ -39,6 +39,13 @@ test('new order sends once after persistence and replays preserve the original e
   assert.equal(f.orders.get(created.body.order.reference).customerLocale, 'ar');
   assert.equal((await f.post(input, { key, headers: { 'x-locale': 'en' } })).status, 200);
   assert.equal(f.emails.length, 1);
+  const noEmail = { ...await f.input(), emailOrderSummary: false,
+    customer: { ...input.customer, email: '' } };
+  const silent = await f.post(noEmail, { key: randomUUID() });
+  assert.equal(silent.status, 201);
+  assert.equal(silent.body.order.snapshot.emailOrderSummary, false);
+  assert.equal(silent.body.order.snapshot.customer.email, undefined);
+  assert.equal(f.emails.length, 1);
 });
 
 test('concurrent idempotent inserts send exactly one placement email', async (t) => {
