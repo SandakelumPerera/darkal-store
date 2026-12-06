@@ -54,6 +54,15 @@ export function DiscountCodeForm({ entry, form, onSubmit, submitting }: Props) {
             spellCheck={false} className="uppercase" aria-invalid={Boolean(errors.code)} {...register('code')} />
         </FormField>
 
+        <FormField label={t('descriptionEn')} error={message(errors.description?.en?.message)}>
+          <Input required dir="ltr" maxLength={400} aria-invalid={Boolean(errors.description?.en)}
+            {...register('description.en')} />
+        </FormField>
+        <FormField label={t('descriptionAr')} error={message(errors.description?.ar?.message)}>
+          <Input required dir="rtl" maxLength={400} aria-invalid={Boolean(errors.description?.ar)}
+            {...register('description.ar')} />
+        </FormField>
+
         <FormField label={t('type')} error={message(errors.type?.message)}>
           <select className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
             {...register('type', { onChange: () => setValue('value', '', { shouldDirty: true }) })}>
@@ -101,6 +110,10 @@ export function DiscountCodeForm({ entry, form, onSubmit, submitting }: Props) {
         <label className="flex items-start gap-3 self-start rounded-lg border p-3 text-sm font-medium">
           <input className="mt-0.5 size-4 accent-primary" type="checkbox" {...register('isActive')} />
           {t('active')}
+        </label>
+        <label className="flex items-start gap-3 self-start rounded-lg border p-3 text-sm font-medium">
+          <input className="mt-0.5 size-4 accent-primary" type="checkbox" {...register('showInOrderReceipt')} />
+          {t('showInOrderReceipt')}
         </label>
       </fieldset>
 

@@ -31,6 +31,16 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
       cell: ({ row }) => <bdi className="font-semibold">{row.original.code}</bdi>,
     },
     {
+      id: 'description',
+      header: t('description'),
+      cell: ({ row: { original: entry } }) => (
+        <div className="max-w-64 text-sm">
+          <div dir="ltr">{entry.description.en}</div>
+          <div dir="rtl">{entry.description.ar}</div>
+        </div>
+      ),
+    },
+    {
       accessorKey: 'type',
       header: t('type'),
       filterFn: 'equals',
@@ -62,6 +72,12 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
           {t(!entry.isActive ? 'inactive' : entry.startsAt && Date.parse(entry.startsAt) > now ? 'scheduled' : 'active')}
         </span>
       ),
+    },
+    {
+      accessorKey: 'showInOrderReceipt',
+      header: t('receiptPromotion'),
+      filterFn: 'equals',
+      cell: ({ row }) => t(row.original.showInOrderReceipt ? 'shownInReceipt' : 'notShownInReceipt'),
     },
     {
       id: 'expiresAt',

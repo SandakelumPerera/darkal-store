@@ -12,6 +12,11 @@ export { toLocalDateInput as toLocalDiscountExpiry };
 
 const formFields = z.object({
   code: z.string(),
+  description: z.object({
+    en: z.string().trim().min(1, 'descriptionRequired').max(400, 'descriptionTooLong'),
+    ar: z.string().trim().min(1, 'descriptionRequired').max(400, 'descriptionTooLong'),
+  }),
+  showInOrderReceipt: z.boolean(),
   type: z.enum(discountCodeTypes, { error: 'invalidRequest' }),
   value: z.string(),
   minimumSubtotal: z.string(),
@@ -50,7 +55,8 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
       return z.NEVER;
     }
 
-    return { code: code.data, type: fields.type, value, minimumSubtotalFils, isActive: fields.isActive, expiresAt: expiresAt.toISOString(),
+    return { code: code.data, description: fields.description, showInOrderReceipt: fields.showInOrderReceipt,
+      type: fields.type, value, minimumSubtotalFils, isActive: fields.isActive, expiresAt: expiresAt.toISOString(),
       ...(fields.startsAt !== undefined ? { startsAt: startsAt?.toISOString() ?? null } : {}) };
   });
 }
@@ -58,6 +64,8 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
 export function discountCodeDefaults(entry?: AdminDiscountCode): DiscountCodeFormValues {
   return {
     code: entry?.code ?? '',
+    description: entry?.description ?? { en: '', ar: '' },
+    showInOrderReceipt: entry?.showInOrderReceipt ?? false,
     type: entry?.type ?? 'percentage',
     value: entry ? (entry.type === 'fixed' ? formatJodInput(entry.value) : String(entry.value)) : '',
     minimumSubtotal: entry ? formatJodInput(entry.minimumSubtotalFils) : '0',

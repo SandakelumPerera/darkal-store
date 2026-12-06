@@ -6,14 +6,76 @@ import { ADMIN_COOKIE, adminSessionToken } from '../lib/admin-auth.ts';
 import { adminIdentity, adminUserFixture } from './helpers/admin-user-fixture.mjs';
 import { parseDiscountCode } from '../lib/discount-code-validation.ts';
 import DiscountCode from '../models/DiscountCode.ts';
+import { selectReceiptPromotion } from '../lib/discount-receipt-promotion.ts';
+import { orderPlacedEmail } from '../lib/email/order-templates.ts';
 import { maximumDiscountExpiry } from '../utils/discount-code.ts';
 import {
   discountCodeDefaults, discountCodeFormSchema, toLocalDiscountExpiry,
 } from '../components/admin/discount-codes/discount-code-form-schema.ts';
 
 function submission(changes = {}) {
-  return { code: ' save7 ', type: 'percentage', value: 7, minimumSubtotalFils: 0, isActive: true, ...changes };
+  return { code: ' save7 ', description: { en: 'Get 7% off your next order.', ar: 'احصل على خصم ٧٪ من طلبك القادم.' },
+    showInOrderReceipt: false, type: 'percentage', value: 7, minimumSubtotalFils: 0, isActive: true, ...changes };
 }
+
+test('discount descriptions are required in both languages on client and server', async () => {
+  const now = new Date('2026-01-31T12:30:00Z');
+  const missing = submission();
+  delete missing.description;
+  assert.throws(() => parseDiscountCode(missing, now, now), /descriptionRequired/);
+  for (const description of [{ en: 'English', ar: ' ' }, { en: '', ar: 'عربي' }]) {
+    assert.throws(() => parseDiscountCode(submission({ description }), now, now), /descriptionRequired/);
+    assert.equal(discountCodeFormSchema(undefined, () => now).safeParse({ ...discountCodeDefaults(),
+      code: 'SAVE7', value: '7', description }).success, false);
+    await assert.rejects(new DiscountCode({ ...submission({ description }), createdAt: now }).validate());
+  }
+});
+
+test('receipt promotion chooses one enabled, current code deterministically', async (t) => {
+  const now = new Date('2026-02-01T12:00:00Z');
+  const candidates = [
+    { ...submission({ code: 'OLD', showInOrderReceipt: true }), createdAt: new Date('2026-01-30'), expiresAt: new Date('2026-02-05') },
+    { ...submission({ code: 'LATE', showInOrderReceipt: true }), createdAt: new Date('2026-01-31'), startsAt: new Date('2026-02-02'), expiresAt: new Date('2026-02-05') },
+    { ...submission({ code: 'HIDDEN' }), createdAt: new Date('2026-01-31'), expiresAt: new Date('2026-02-05') },
+    { ...submission({ code: 'DISABLED', showInOrderReceipt: true, isActive: false }), createdAt: new Date('2026-01-31'), expiresAt: new Date('2026-02-05') },
+    { ...submission({ code: 'EXPIRED', showInOrderReceipt: true }), createdAt: new Date('2026-01-31'), expiresAt: now },
+    { ...submission({ code: 'BEST', showInOrderReceipt: true }), createdAt: new Date('2026-01-31'), expiresAt: new Date('2026-02-05') },
+  ];
+  t.mock.method(DiscountCode, 'findOne', (filter) => ({ sort: async (order) => {
+    assert.deepEqual(order, { createdAt: -1, code: 1 });
+    return candidates.filter(item => item.showInOrderReceipt === filter.showInOrderReceipt
+      && item.isActive === filter.isActive && item.expiresAt > filter.expiresAt.$gt
+      && (!item.startsAt || item.startsAt <= now))
+      .sort((a, b) => b.createdAt - a.createdAt || a.code.localeCompare(b.code))[0] ?? null;
+  } }));
+  assert.equal((await selectReceiptPromotion(now)).code, 'BEST');
+  candidates.length = 0;
+  assert.equal(await selectReceiptPromotion(now), null);
+});
+
+test('receipt promotion renders localized descriptions without changing totals', (t) => {
+  const previous = process.env.APP_ORIGIN;
+  process.env.APP_ORIGIN = 'https://example.com';
+  t.after(() => { if (previous === undefined) delete process.env.APP_ORIGIN; else process.env.APP_ORIGIN = previous; });
+  const order = { reference: 'CS-20260201-ABCDEF123456', snapshot: {
+    customer: { firstName: 'A', lastName: 'B' },
+    quotation: { items: [], originalMerchandiseTotalFils: 5000, merchandiseSubtotalFils: 5000,
+      finalMerchandiseTotalFils: 5000, fulfillment: { method: 'PICKUP', deliveryFeeFils: 0,
+        pickupLocation: { name: { en: 'Store', ar: 'المتجر' }, address: { en: 'Amman', ar: 'عمّان' },
+          instructions: { en: '', ar: '' } } }, finalPayableTotalFils: 5000 },
+  } };
+  const promotion = { code: 'CODE20', description: { en: 'Get 20% off your next order.', ar: 'خصم ٢٠٪ على طلبك القادم.' },
+    expiresAt: new Date('2026-02-05T12:00:00Z'), minimumSubtotalFils: 3000 };
+  const en = orderPlacedEmail(order, 'en', promotion);
+  const ar = orderPlacedEmail(order, 'ar', promotion);
+  assert.match(en.text, /CODE20\nGet 20% off your next order/);
+  assert.match(ar.text, /CODE20\nخصم ٢٠٪ على طلبك القادم/);
+  assert.doesNotMatch(en.text, /Use CODE20 to use CODE20/);
+  assert.match(en.text, /Minimum order subtotal: JOD\s*3\.00/);
+  assert.match(en.text, /Valid until:/);
+  assert.match(en.html, /Total \(cash on delivery\)/);
+  assert.doesNotMatch(orderPlacedEmail(order, 'en').text, /CODE20/);
+});
 
 test('discount validity uses seven days by default and one calendar month from creation', () => {
   const createdAt = new Date('2026-01-31T12:30:00.000Z');
@@ -42,7 +104,7 @@ test('discount edits preserve the original expiry window and reject past expiry 
 test('discount form converts JOD to integer fils and preserves exact stored expiry on edit', () => {
   const now = new Date('2026-01-31T12:30:00Z');
   const input = {
-    ...discountCodeDefaults(), code: ' save7 ', type: 'fixed', value: '2.375',
+    ...discountCodeDefaults(), code: ' save7 ', description: submission().description, type: 'fixed', value: '2.375',
     minimumSubtotal: '10.001', expiresAt: toLocalDiscountExpiry(new Date('2026-02-07T12:30:00.123Z')),
   };
   const schema = discountCodeFormSchema(undefined, () => now);

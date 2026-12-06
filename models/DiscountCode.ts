@@ -24,6 +24,11 @@ const discountCodeSchema = new Schema(
       uppercase: true,
       maxlength: discountCodeMaxLength,
     },
+    description: { type: new Schema({
+      en: { type: String, required: true, trim: true, maxlength: 400 },
+      ar: { type: String, required: true, trim: true, maxlength: 400 },
+    }, { _id: false }), required: true },
+    showInOrderReceipt: { type: Boolean, required: true, default: false },
     type: { type: String, required: true, enum: discountCodeTypes },
     value: { type: Number, required: true },
     minimumSubtotalFils: {
@@ -69,7 +74,7 @@ discountCodeSchema.pre('validate', function () {
 type DiscountCodeFields = InferSchemaType<typeof discountCodeSchema>;
 export type DiscountCodeDocument = HydratedDocument<DiscountCodeFields>;
 
-if (mongoose.models.DiscountCode && !mongoose.models.DiscountCode.schema.path('startsAt')) mongoose.deleteModel('DiscountCode');
+if (mongoose.models.DiscountCode && !mongoose.models.DiscountCode.schema.path('showInOrderReceipt')) mongoose.deleteModel('DiscountCode');
 
 const DiscountCode =
   (mongoose.models.DiscountCode as Model<DiscountCodeFields> | undefined) ??

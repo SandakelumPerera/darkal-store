@@ -5,6 +5,7 @@ import OrderNotification, { type NotificationEvent, type NotificationRecord } fr
 import Order from '@/models/Order';
 import { BrevoEmailError, sendBrevoEmail } from '@/lib/email/brevo';
 import { orderPlacedEmail, orderStatusEmail } from '@/lib/email/order-templates';
+import { selectReceiptPromotion } from '@/lib/discount-receipt-promotion';
 import { buildWhatsAppTemplate, sendWhatsApp, WhatsAppProviderError } from '@/lib/notifications/whatsapp';
 import type { OrderSnapshot } from '@/lib/order-snapshot-validation';
 
@@ -71,7 +72,12 @@ export async function processOrderNotifications(order: OrderView, locale: 'en' |
         const payload = buildWhatsAppTemplate(claimed.destination, claimed.event, order.reference, order.snapshot, locale, claimed.recipientType);
         providerMessageId = await sendWhatsApp(payload);
       } else {
-        let email = claimed.event === 'RECEIVED' ? orderPlacedEmail(order, locale)
+        let promotion = null;
+        if (claimed.event === 'RECEIVED' && claimed.recipientType === 'customer') {
+          try { promotion = await selectReceiptPromotion(); }
+          catch (error) { console.error('Receipt promotion lookup failed.', error); }
+        }
+        let email = claimed.event === 'RECEIVED' ? orderPlacedEmail(order, locale, promotion)
           : orderStatusEmail(order, claimed.event === 'ACCEPTED' ? 'CONFIRMED' : claimed.event, locale);
         if (claimed.recipientType === 'admin') {
           const contact = `${order.snapshot.customer.firstName} ${order.snapshot.customer.lastName}\n${order.snapshot.customer.mobile}\n${order.snapshot.customer.email ?? ''}`;

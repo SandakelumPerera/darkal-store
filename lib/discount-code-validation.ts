@@ -8,6 +8,11 @@ export const discountCodeText = z.string({ error: 'codeInvalid' }).trim().toUppe
 
 const requestSchema = z.strictObject({
   code: discountCodeText,
+  description: z.strictObject({
+    en: z.string({ error: 'descriptionRequired' }).trim().min(1, 'descriptionRequired').max(400, 'descriptionTooLong'),
+    ar: z.string({ error: 'descriptionRequired' }).trim().min(1, 'descriptionRequired').max(400, 'descriptionTooLong'),
+  }),
+  showInOrderReceipt: z.boolean({ error: 'invalidRequest' }).default(false),
   type: z.enum(discountCodeTypes, { error: 'invalidRequest' }),
   value: z.number({ error: 'invalidRequest' }),
   minimumSubtotalFils: z.number({ error: 'subtotalInvalid' }).refine(validMinimumSubtotal, 'subtotalInvalid'),
@@ -40,6 +45,9 @@ export function parseDiscountCode(
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
+    if (issue.path[0] === 'description' && !['descriptionRequired', 'descriptionTooLong'].includes(issue.message)) {
+      throw new DiscountCodeError('descriptionRequired');
+    }
     throw new DiscountCodeError(issue.code === 'custom' || issue.path.length ? issue.message : 'invalidRequest');
   }
 

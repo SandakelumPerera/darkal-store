@@ -5,6 +5,8 @@ export type DiscountCodeType = (typeof discountCodeTypes)[number];
 
 export type DiscountCodeValues = {
   code: string;
+  description: { en: string; ar: string };
+  showInOrderReceipt: boolean;
   type: DiscountCodeType;
   // Percentage points for percentage codes, JOD fils for fixed codes.
   value: number;

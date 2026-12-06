@@ -8,6 +8,8 @@ function serializeDiscountCode(entry: DiscountCodeDocument): AdminDiscountCode {
   return {
     _id: entry._id.toString(),
     code: entry.code,
+    description: { en: entry.description.en, ar: entry.description.ar },
+    showInOrderReceipt: entry.showInOrderReceipt,
     type: entry.type,
     value: entry.value,
     minimumSubtotalFils: entry.minimumSubtotalFils,
