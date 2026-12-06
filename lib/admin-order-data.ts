@@ -3,8 +3,7 @@ import Order, { type OrderDocument } from '@/models/Order';
 import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { AdminOrderError, adminOrderMutationSchema } from '@/lib/admin-order-validation';
 import { orderActionTarget, type AdminOrder, type AdminOrderRow } from '@/data/admin-order';
-import { BrevoEmailError, sendBrevoEmail } from '@/lib/email/brevo';
-import { orderStatusEmail } from '@/lib/email/order-templates';
+import { enqueueOrderNotifications, processOrderNotifications } from '@/lib/notifications/service';
 import type { AdminListQuery, AdminPage } from '@/data/admin-page';
 import { literalSearch, normalizeAdminListQuery, pageBounds } from '@/lib/admin-list-query';
 
@@ -86,15 +85,12 @@ export async function transitionAdminOrder(reference: string, input: unknown) {
   }, { returnDocument: 'after', runValidators: true, writeConcern: { w: 'majority' } });
   if (!updated) throw new AdminOrderError('conflict', 409);
   const order = serializeOrder(updated);
-  if (order.snapshot.emailOrderSummary && order.snapshot.customer.email) try {
-    await sendBrevoEmail({
-      to: order.snapshot.customer.email,
-      ...orderStatusEmail(order, action === 'ACCEPT' ? 'CONFIRMED' : action === 'COMPLETE' ? 'COMPLETED'
-        : action === 'CANCEL' ? 'CANCELLED' : 'SHIPPED',
-        updated.customerLocale === 'ar' ? 'ar' : 'en'),
-    });
-  } catch (error) {
-    console.error('Order status email failed.', error instanceof BrevoEmailError ? error.code : 'emailBuildFailed');
-  }
+  try {
+    const event = action === 'ACCEPT' ? 'ACCEPTED' : action === 'CANCEL' ? 'CANCELLED'
+      : action === 'COMPLETE' ? 'COMPLETED' : 'SHIPPED';
+    const locale = updated.customerLocale === 'ar' ? 'ar' : 'en';
+    await enqueueOrderNotifications(order, event, locale);
+    await processOrderNotifications(order, locale);
+  } catch (error) { console.error('Order notification queue unavailable.', error); }
   return order;
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NextRequest } from 'next/server.js';
 import Order from '../../models/Order.ts';
+import OrderNotification from '../../models/OrderNotification.ts';
 import GuestRateLimit from '../../models/GuestRateLimit.ts';
 import { guestCheckoutCookie, issueGuestSession } from '../../lib/guest-checkout-security.ts';
 import { cartDeliveryFixture, deliveryRequest } from './cart-delivery-fixture.mjs';
@@ -33,6 +34,23 @@ export async function guestOrderFixture(t) {
   const confirmation = await import('../../app/api/orders/[reference]/route.ts');
   const bootstrap = await import('../../app/api/checkout/session/route.ts');
   state.orders = new Map();
+  state.notifications = new Map();
+  t.mock.method(OrderNotification, 'init', async () => OrderNotification);
+  t.mock.method(OrderNotification, 'updateOne', async (filter, update) => {
+    const old = state.notifications.get(filter.key);
+    if (update.$setOnInsert && !old) state.notifications.set(filter.key, { ...update.$setOnInsert });
+    else if (old) state.notifications.set(filter.key, { ...old, ...update.$set });
+    return { acknowledged: true };
+  });
+  t.mock.method(OrderNotification, 'find', filter => ({ limit: async () => [...state.notifications.values()]
+    .filter(item => item.reference === filter.reference && item.status === filter.status) }));
+  t.mock.method(OrderNotification, 'findOneAndUpdate', async (filter, update) => {
+    const old = state.notifications.get(filter.key);
+    if (!old || old.status !== filter.status) return null;
+    const next = { ...old, ...update.$set, attempts: old.attempts + (update.$inc?.attempts ?? 0) };
+    state.notifications.set(filter.key, next);
+    return next;
+  });
   state.limits = new Map();
   state.session = issueGuestSession();
   state.saveCount = 0;

@@ -27,6 +27,7 @@ const orderSchema = new Schema({
   fulfillmentStatus: { type: String, enum: fulfillmentStatuses, default: 'UNFULFILLED', required: true },
   paymentStatus: { type: String, enum: paymentStatuses, default: 'UNPAID', required: true },
   statusHistory: { type: [historySchema], required: true },
+  queuedNotificationEvents: { type: [String], default: [] },
 }, { timestamps: true, optimisticConcurrency: true });
 
 orderSchema.index({ guestSessionHash: 1, idempotencyKeyHash: 1 }, { unique: true });

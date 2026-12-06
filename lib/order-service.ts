@@ -9,8 +9,7 @@ import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { OrderApiError } from '@/lib/order-errors';
 import connectDB from '@/lib/mongodb';
 import { readQuoteAcknowledgment } from '@/lib/cart-quote-acknowledgment';
-import { sendBrevoEmail, BrevoEmailError } from '@/lib/email/brevo';
-import { orderPlacedEmail } from '@/lib/email/order-templates';
+import { enqueueOrderNotifications, processOrderNotifications } from '@/lib/notifications/service';
 import type { OrderEmailLocale } from '@/lib/email/order-locale';
 
 function quotationInput(input: GuestOrderRequest) {
@@ -36,7 +35,13 @@ export async function createGuestOrder(raw: unknown, guestId: string, idempotenc
   };
   await connectDB();
   const replay = await findIdempotentOrder(identity);
-  if (replay) return replay; // Completed orders replay even after quote expiry or catalog changes.
+  if (replay) {
+    try {
+      await enqueueOrderNotifications(replay.order, 'RECEIVED', replay.locale);
+      await processOrderNotifications(replay.order, replay.locale);
+    } catch (error) { console.error('Order notification queue unavailable on replay.', error); }
+    return replay; // Completed orders replay even after quote expiry or catalog changes.
+  }
   try {
     const quotation = await quoteCart(quotationInput(input));
     if (!('fulfillment' in quotation)) throw new Error('Fulfillment quotation required.');
@@ -50,11 +55,12 @@ export async function createGuestOrder(raw: unknown, guestId: string, idempotenc
     });
     readQuoteAcknowledgment(input.acknowledgment); // Do not persist a token that expired during admission checks.
     const result = await insertGuestOrder(identity, snapshot, locale);
-    if (!result.replayed && result.order.snapshot.emailOrderSummary && result.order.snapshot.customer.email) {
+    if (!result.replayed) {
       try {
-        await sendBrevoEmail({ to: result.order.snapshot.customer.email, ...orderPlacedEmail(result.order, locale) });
+        await enqueueOrderNotifications(result.order, 'RECEIVED', locale);
+        await processOrderNotifications(result.order, locale);
       } catch (error) {
-        console.error('Order placement email failed.', error instanceof BrevoEmailError ? error.code : 'emailBuildFailed');
+        console.error('Order notification queue unavailable.', error);
       }
     }
     return result;

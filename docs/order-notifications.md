@@ -1,0 +1,17 @@
+# Order notifications
+
+Set `ORDER_ADMIN_EMAIL` for the operations inbox. If unset, the existing `CONTACT_RECIPIENT_EMAIL` is used. Set `WHATSAPP_ADMIN_RECIPIENT` to an E.164 number distinct from `WHATSAPP_SENDER_NUMBER`. Both destinations are independent of customer consent. Missing destinations are logged as configuration errors; a persisted order is never rolled back by a notification failure.
+
+`WHATSAPP_ENABLED=false` is the default. WhatsApp notification rows are recorded as `skipped` with `WHATSAPP_DISABLED` and are never retried automatically. To enable Cloud API sends, set `WHATSAPP_ENABLED=true`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, the admin recipient, and the relevant approved utility template names. The configured templates must have **two text body placeholders**, in this order: order reference and bill/status text. Configure Arabic and English variants with matching parameter structure. `WHATSAPP_BUSINESS_ACCOUNT_ID` is available for template management, not needed for sending. Verify the admin recipient is permitted by the sender before enabling. Meta acceptance is logged as `accepted`; this is not a delivery receipt.
+
+Customer order-received WhatsApp acknowledgments are optional and default off. Set `WHATSAPP_ORDER_RECEIVED_ENABLED=true` and configure `WHATSAPP_TEMPLATE_CUSTOMER_RECEIVED` to enable them. The accepted-order message is sent only after the actual acceptance transition.
+
+The accepted-order customer template receives a bill assembled from the immutable order snapshot. If it exceeds the parameter budget, the customer receives a private order-detail link requiring their original guest browser session. An oversized admin WhatsApp bill fails with a clear error; the full admin email remains available. Do not approve a template that turns order details into marketing content.
+
+The customer receives a detailed order email only when the saved email preference is affirmative. Later accepted, shipped, cancelled, and completed emails carry a brief status update and private order link without repeating the itemized bill.
+
+The protected `POST /api/admin/notifications/process` route processes due records in bounded batches. Schedule it with Hostinger Cron Jobs using a `curl` POST and `Authorization: Bearer <NOTIFICATION_WORKER_SECRET>` header; the app loads its own environment. Run it every minute or at the shortest supported interval. Failed attempts use bounded backoff and stop after five attempts. A notification stuck in `sending` is **not** automatically resent because the provider may have accepted it before the database update; inspect it and explicitly `POST /api/admin/notifications/{key}` with an authenticated admin session to retry. This may resend an accepted message, so check provider logs first. No always-running worker is needed.
+
+Set `NOTIFICATION_CUTOVER_AT` to the UTC deployment timestamp (ISO 8601). The worker then recovers notification rows for orders and status transitions saved after that time, including a crash between the order write and the outbox write. It never backfills historical orders before the cutover. Provider timeouts and network failures remain terminal for operator review because acceptance may have occurred; explicit HTTP 429 and 5xx rejections retry up to five times.
+
+For Meta's test sender, configure its allowlisted recipient explicitly as `WHATSAPP_ADMIN_RECIPIENT` in a development environment. Customer recipients always come from their saved order snapshot; no test number overrides a customer's real number in production.

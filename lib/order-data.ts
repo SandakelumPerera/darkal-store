@@ -21,7 +21,7 @@ function replayOrder(entry: OrderDocument, identity: OrderIdentity) {
   if (entry.requestHash !== identity.requestHash) {
     throw new OrderApiError('idempotencyConflict', 'This idempotency key was already used for a different order request.', 409);
   }
-  return { order: serializeGuestOrder(entry), replayed: true };
+  return { order: serializeGuestOrder(entry), replayed: true, locale: entry.customerLocale === 'ar' ? 'ar' as const : 'en' as const };
 }
 
 export async function findIdempotentOrder(identity: OrderIdentity) {

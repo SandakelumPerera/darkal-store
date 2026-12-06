@@ -117,5 +117,17 @@ export function orderStatusEmail(order: EmailOrder, statusEvent: StatusEvent, lo
     throw new Error('Unsupported order email status.');
   }
   const key = status as OrderEmailStatus;
-  return orderEmail(order, locale, copy[locale][key], copy[locale].statusText[key]);
+  const t = copy[locale];
+  const storeName = getSiteConfig().name;
+  const title = t[key];
+  const message = t.statusText[key].replace('{storeName}', storeName);
+  const reference = order.reference;
+  const origin = new URL(process.env.APP_ORIGIN ?? '');
+  if (!['https:', 'http:'].includes(origin.protocol) || origin.username || origin.password) {
+    throw new Error('A valid APP_ORIGIN is required for order email links.');
+  }
+  const url = new URL(`/${locale}/orders/${encodeURIComponent(reference)}`, origin.origin).href;
+  const text = [storeName, title, message, `${t.reference}: ${reference}`, `${t.view}: ${url}`, t.access].join('\n');
+  const html = `<!doctype html><html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#faf9f6;color:#242024;font-family:Arial,sans-serif"><div style="max-width:640px;margin:24px auto;background:#fff;padding:28px;border-radius:12px"><p style="color:#6b1d42;font-size:20px;font-weight:bold">${escapeHtml(storeName)}</p><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><p>${escapeHtml(t.reference)}: <bdi>${escapeHtml(reference)}</bdi></p><p><a href="${escapeHtml(url)}">${escapeHtml(t.view)}</a></p><p style="font-size:13px;color:#666">${escapeHtml(t.access)}</p></div></body></html>`;
+  return { subject: `${title} | ${reference} | ${storeName}`, html, text };
 }
