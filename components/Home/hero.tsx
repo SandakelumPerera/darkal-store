@@ -79,7 +79,8 @@ export default function Hero({ storeName }: { storeName: string }) {
               className="relative min-h-[50vh] h-full w-full shrink-0 bg-red-600"
             >
               {/* Image background */}
-              <Image src={slide.image} alt="" fill className="object-cover" />
+              <Image src={slide.image} alt="" fill priority={index === 0}
+                sizes="100vw" className="object-cover" />
 
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent rtl:bg-gradient-to-l" />

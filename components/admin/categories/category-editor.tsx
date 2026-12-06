@@ -14,7 +14,7 @@ import { toast } from '@/components/ui/toast';
 import { ProductImageUpload } from '@/components/admin/products/product-image-upload';
 import { Field } from '@/components/admin/products/product-form-fields';
 import { adminRequest } from '@/components/admin/admin-api';
-import { AdminStatus } from '@/components/admin/admin-status';
+import { AdminStatus, PendingLabel } from '@/components/admin/admin-status';
 import { Link, useRouter } from '@/utils/i18n/routing';
 
 const schema = z.object({
@@ -82,6 +82,6 @@ function CategoryForm({ category, onSaved }: { category?: ManagedCategory; onSav
       <ProductImageUpload categoryImage maxImages={1} imageLimitMessage={t('oneImage')} existingImages={retained} onExistingImagesChange={setRetained} onFilesChange={setImages} onPendingChange={setPreparing} disabled={isSubmitting} />
     </fieldset>
     {error && <p role="alert" className="text-destructive">{t.has(error) ? t(error) : t('saveFailed')}</p>}
-    <div className="flex gap-2"><Button disabled={isSubmitting || preparing} type="submit">{t('save')}</Button><Button variant="outline" nativeButton={false} disabled={isSubmitting} render={<Link href="/admin/categories" replace />}>{t('cancel')}</Button></div>
+    <div className="flex gap-2"><Button disabled={isSubmitting || preparing} type="submit">{isSubmitting ? <PendingLabel>{t('save')}</PendingLabel> : t('save')}</Button><Button variant="outline" nativeButton={false} disabled={isSubmitting} render={<Link href="/admin/categories" replace />}>{t('cancel')}</Button></div>
   </form>;
 }

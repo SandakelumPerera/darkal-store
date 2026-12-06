@@ -34,7 +34,7 @@ export default function ProductCard({
       <CardContent className="gap-0 p-2.5">
         <div className="relative aspect-square overflow-hidden bg-muted">
           {product.image ? (
-            <Image unoptimized src={product.image} alt={product.name[language]} fill
+            <Image src={product.image} alt={product.name[language]} fill
               sizes="(min-width: 1366px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className={`object-cover transition-transform duration-300 ease-in-out group-hover:scale-105 group-focus-visible:scale-105 ${product.availability ? '' : 'grayscale opacity-70'}`} />
           ) : <div className="grid size-full place-items-center text-muted-foreground"><Package className="size-12" /></div>}

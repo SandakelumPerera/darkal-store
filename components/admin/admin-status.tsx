@@ -1,9 +1,9 @@
-import { LoaderCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 export function PendingLabel({ children }: { children: ReactNode }) {
-  return <><LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" /> {children}</>;
+  return <><Spinner aria-hidden="true" data-icon="inline-start" /> {children}</>;
 }
 
 export function AdminStatus({ kind, children }: { kind: 'loading' | 'error'; children: ReactNode }) {

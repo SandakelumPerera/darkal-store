@@ -5,6 +5,7 @@ import { ArrowDownAZ, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/shared/product-card';
+import { ProductImageDisclaimer } from '@/components/shared/product-image-disclaimer';
 import { useCategories } from '@/components/shared/category-provider';
 import type { StorefrontProduct } from '@/data/types';
 import { catalogSorts, findCatalogSort, type SortOrder } from '@/data/product-catalog';
@@ -253,6 +254,7 @@ export function ProductCatalog({
             </div>
           </div>
 
+          <ProductImageDisclaimer className="mb-4" />
           {products.length ? (
             <ul className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
               {products.map((product) => (

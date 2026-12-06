@@ -8,6 +8,7 @@ import Product from '../models/Product.ts';
 import { updateAdminProduct } from '../lib/admin-product-data.ts';
 import { parseProductForm } from '../lib/product-form-parser.ts';
 import { saveProductImages } from '../lib/product-images.ts';
+import { processCatalogImage } from '../lib/image-processing.ts';
 
 const sku = 'SPC-0001';
 const nextSku = 'SPC-0002';
@@ -17,6 +18,16 @@ const imageUrl = (code, index) => `/uploads/products/${code}/${filename(code, in
 const png = async (color) => new File([await sharp({
   create: { width: 8, height: 8, channels: 3, background: color },
 }).png().toBuffer()], 'product.png', { type: 'image/png' });
+
+test('WebP uploads honor the catalog size limit and image orientation', async () => {
+  const input = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: 'red' } })
+    .withMetadata({ orientation: 6 }).jpeg().toBuffer();
+  const output = await processCatalogImage(new File([input], 'large.jpg', { type: 'image/jpeg' }), 'webp');
+  const metadata = await sharp(output).metadata();
+  assert.equal(metadata.format, 'webp');
+  assert.ok(Math.max(metadata.width, metadata.height) <= 2000);
+  assert.equal(metadata.orientation, undefined);
+});
 
 async function fixture(t, code = sku) {
   const temporaryRoot = path.resolve(tmpdir());

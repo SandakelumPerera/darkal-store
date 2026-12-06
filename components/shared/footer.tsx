@@ -2,6 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { Link } from '@/utils/i18n/routing';
 import type { SiteConfig } from '@/config/site';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 import Logo from '../../public/logo-01-low-web.png';
 import Image from 'next/image';
@@ -76,10 +77,10 @@ export function Footer({ storeName, contact, social }: FooterProps) {
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const address = contact.address[locale];
   const socialLinks = [
-    { label: 'Instagram', url: social.instagram, icon: InstagramIcon },
-    { label: 'Facebook', url: social.facebook, icon: FacebookIcon },
-    { label: 'YouTube', url: social.youtube, icon: YouTubeIcon },
-    { label: 'TikTok', url: social.tiktok, icon: TikTokIcon },
+    { label: t('instagram'), url: social.instagram, icon: InstagramIcon },
+    { label: t('facebook'), url: social.facebook, icon: FacebookIcon },
+    { label: t('youtube'), url: social.youtube, icon: YouTubeIcon },
+    { label: t('tiktok'), url: social.tiktok, icon: TikTokIcon },
   ];
 
   return (
@@ -87,9 +88,10 @@ export function Footer({ storeName, contact, social }: FooterProps) {
       <div className="mx-auto max-w-7xl px-6 py-12 sm:py-14">
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-6">
           <div className="space-y-3 lg:col-span-2">
-            <Image src={Logo} alt="logo" />
-            {/* <Link href="/" className="inline-block text-xl font-semibold tracking-tight hover:text-brand-readable">{storeName}</Link>
-            <p className="max-w-xs text-sm leading-6 text-muted-foreground">{t('tagline')}</p> */}
+            <Link href="/" aria-label={storeName} className="inline-block">
+              <Image src={Logo} alt={storeName} width={150} height={75} className="h-auto w-[150px]" />
+            </Link>
+            <p className="max-w-xs text-sm leading-6 text-muted-foreground">{t('tagline')}</p>
           </div>
 
           <nav aria-label={t('shopGroup')} className="space-y-3">
@@ -168,30 +170,20 @@ export function Footer({ storeName, contact, social }: FooterProps) {
               )}
               {address && <p className="leading-6">{address}</p>}
             </div>
+            {socialLinks.some(({ url }) => url) && <TooltipProvider>
+              <div className="flex flex-wrap items-center gap-2 pt-2" aria-label={t('socialGroup')}>
+                {socialLinks.filter(({ url }) => url).map(({ label, url, icon: Icon }) =>
+                  <Tooltip key={label}>
+                    <TooltipTrigger render={<Link href={url} target="_blank" rel="noopener noreferrer"
+                      aria-label={label} className="rounded-full border p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" />}>
+                      <Icon />
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>)}
+              </div>
+            </TooltipProvider>}
           </div>
         </div>
-
-        {socialLinks.some(({ url }) => url) && (
-          <div className="mt-10 flex flex-wrap items-center gap-4 border-t pt-6">
-            <h2 className="text-sm font-semibold">{t('socialGroup')}</h2>
-            <div className="flex items-center gap-2">
-              {socialLinks
-                .filter(({ url }) => url)
-                .map(({ label, url, icon: Icon }) => (
-                  <Link
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    className="rounded-full border p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <Icon />
-                  </Link>
-                ))}
-            </div>
-          </div>
-        )}
 
         <div className="mt-10 border-t pt-6 text-xs text-muted-foreground text-center">
           © {new Date().getFullYear()} {storeName}. {t('copyright')}

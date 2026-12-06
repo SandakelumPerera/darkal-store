@@ -8,6 +8,9 @@
     "aria-label": "Chat on WhatsApp",
     "message": "Hi, I have a question about your products"
   },
+  "ProductImages": {
+    "disclaimer": "Product images are for illustrative purposes. The actual product may differ from the images shown."
+  },
   "Checkout": {
     "title": "Checkout",
     "guest": "Guest checkout",
@@ -895,6 +898,10 @@
     "legalGroup": "Legal",
     "contactGroup": "Contact",
     "socialGroup": "Social",
+    "instagram": "Follow us on Instagram",
+    "facebook": "Follow us on Facebook",
+    "youtube": "Watch us on YouTube",
+    "tiktok": "Watch us on TikTok",
     "socialUnavailable": "Link unavailable",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",

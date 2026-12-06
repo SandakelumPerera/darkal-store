@@ -5,6 +5,7 @@ import { getPageMetadata } from '@/lib/page-metadata';
 import { ShieldCheck } from 'lucide-react';
 import { getPublicDeliveryConfig } from '@/lib/delivery-config';
 import { CheckoutContent } from '@/components/checkout/checkout-content';
+import { ProductImageDisclaimer } from '@/components/shared/product-image-disclaimer';
 import { CheckoutLoading, CheckoutUnavailable } from '@/components/checkout/checkout-status';
 
 export function generateMetadata() {
@@ -23,6 +24,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
         </div>
         <p className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck aria-hidden className="size-5 text-brand-readable" />{t('codOnly')}</p>
       </header>
+      <ProductImageDisclaimer className="mb-6" />
       <Suspense fallback={<CheckoutLoading />}><CheckoutConfiguration /></Suspense>
     </div>
   );

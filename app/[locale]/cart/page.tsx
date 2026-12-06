@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CartContent } from '@/components/cart/cart-content';
+import { ProductImageDisclaimer } from '@/components/shared/product-image-disclaimer';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/utils/i18n/routing';
 
@@ -14,6 +15,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
         <Link href="/products" className={buttonVariants({ variant: 'outline', className: 'min-h-11 rounded-full' })}>{t('continue')}</Link>
       </div>
       <CartContent full />
+      <ProductImageDisclaimer className="mt-6" />
     </div>
   );
 }

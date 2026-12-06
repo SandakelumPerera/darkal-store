@@ -56,7 +56,6 @@ export function CartItem({
             src={image}
             alt={name}
             fill
-            unoptimized
             sizes="80px"
             className="object-cover"
           />
