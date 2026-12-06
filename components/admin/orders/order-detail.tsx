@@ -12,6 +12,7 @@ import { getOrder, orderErrorCode, ordersPath } from './order-api';
 import { OrderInformation } from './order-information';
 import { OrderLifecycle } from './order-timeline';
 import { OrderActions } from './order-actions';
+import { OrderNotificationStatus } from './order-notification-status';
 
 export function OrderDetail({ reference }: { reference: string }) {
   const t = useTranslations('admin.orders');
@@ -43,6 +44,7 @@ export function OrderDetail({ reference }: { reference: string }) {
           <div className="min-w-0 space-y-5">
             <OrderLifecycle order={order} />
             <OrderInformation order={order} />
+            <OrderNotificationStatus key={order.revision} reference={reference} />
             <OrderActions order={order} onUpdate={(updated) => updateData(() => updated)} onConflict={retry} />
           </div>
           <aside className="min-w-0"><OrderSummary quotation={order.snapshot.quotation} /></aside>

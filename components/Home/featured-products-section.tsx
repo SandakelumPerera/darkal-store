@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
 import ProductCard from '@/components/shared/product-card';
-import { getStorefrontProducts } from '@/lib/storefront-products';
+import { cachedStorefrontProducts } from '@/lib/cached-storefront-data';
 import { connection } from 'next/server';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -23,7 +23,7 @@ export default async function FeaturedProductsSection({
   const [t, locale, products] = await Promise.all([
     getTranslations('Featured'),
     getLocale(),
-    getStorefrontProducts(featuredOnly, limit, search),
+    cachedStorefrontProducts(featuredOnly, limit, search),
   ]);
 
   return (

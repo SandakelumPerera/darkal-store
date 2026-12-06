@@ -1,6 +1,6 @@
 import { connection } from 'next/server';
 import { ProductCatalog } from '@/components/products/product-catalog';
-import { getProductCatalog } from '@/lib/storefront-products';
+import { cachedProductCatalog } from '@/lib/cached-storefront-data';
 import { parseCatalogQuery, type CatalogQuery } from '@/data/product-catalog';
 
 type Props = {
@@ -13,7 +13,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const query = parseCatalogQuery(await searchParams);
   const { categories, minimumPrice, maximumPrice, sort } = query;
-  const result = await getProductCatalog({ ...query, pageSize: 10 });
+  const result = await cachedProductCatalog({ ...query, pageSize: 10 });
   const catalogKey = [
     categories.join(','),
     query.search,

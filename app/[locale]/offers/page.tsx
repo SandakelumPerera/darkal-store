@@ -1,7 +1,7 @@
 import { getPageMetadata } from '@/lib/page-metadata';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { getOffers } from '@/data/offers';
+import { cachedOffers } from '@/lib/cached-storefront-data';
 import OfferCard from '@/components/Home/offer-card';
 
 type Props = {
@@ -19,7 +19,7 @@ export default async function OffersPage({
   const { locale } = await params;
   const [t, offers] = await Promise.all([
     getTranslations({ locale, namespace: 'Promotions' }),
-    getOffers(),
+    cachedOffers(),
   ]);
   return (
     <main className="mx-auto w-full max-w-7xl space-y-12 px-4 py-10 sm:px-6">

@@ -1,6 +1,6 @@
 import 'server-only';
 import type { PublicDeliverySettings, DeliverySettingsValues } from '@/data/delivery';
-import { loadPublicDeliveryData } from '@/lib/delivery-data';
+import { cachedPublicDeliveryData } from '@/lib/cached-storefront-data';
 
 export function publicDeliverySettings(settings: DeliverySettingsValues): PublicDeliverySettings {
   return {
@@ -12,6 +12,6 @@ export function publicDeliverySettings(settings: DeliverySettingsValues): Public
 }
 
 export async function getPublicDeliveryConfig() {
-  const { cities, settings } = await loadPublicDeliveryData();
+  const { cities, settings } = await cachedPublicDeliveryData();
   return { cities, ...publicDeliverySettings(settings) };
 }

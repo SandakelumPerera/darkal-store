@@ -1,5 +1,6 @@
 import type { AdminListQuery } from '@/data/admin-page';
 import { orderStatuses, paymentStatuses } from '@/data/order';
+import { orderDateBounds } from '@/lib/admin-order-dates';
 
 
 export class AdminListQueryError extends Error {}
@@ -46,6 +47,17 @@ export function readAdminListQuery(params: URLSearchParams, kind: 'orders' | 'pr
       if (!['true', 'false'].includes(value)) throw new AdminListQueryError('Invalid filter.');
       input[key] = value === 'true';
     }
+  }
+  if (kind === 'orders') {
+    const dateMode = params.get('dateMode') ?? 'all';
+    if (!['all', 'today', 'week', 'custom'].includes(dateMode)) throw new AdminListQueryError('Invalid date filter.');
+    input.dateMode = dateMode as AdminListQuery['dateMode'];
+    input.startDate = params.get('startDate') ?? undefined;
+    input.endDate = params.get('endDate') ?? undefined;
+    if (dateMode === 'custom') {
+      try { orderDateBounds('custom', input.startDate, input.endDate); }
+      catch { throw new AdminListQueryError('Invalid date range.'); }
+    } else if (input.startDate || input.endDate) throw new AdminListQueryError('Unexpected date range.');
   }
   return normalizeAdminListQuery(input);
 }

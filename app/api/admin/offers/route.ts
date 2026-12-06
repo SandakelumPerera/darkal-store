@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { createBundleOffer, listBundleOffers } from '@/lib/admin-bundle-offer-data';
+import { createBundleOffer } from '@/lib/admin-bundle-offer-data';
+import { cachedAdminOffers } from '@/lib/cached-admin-lists';
 import { offerAdminResponse, readOfferForm } from '@/lib/admin-bundle-offer-http';
 import { BundleOfferError } from '@/lib/bundle-offer-validation';
 import connectDB from '@/lib/mongodb';
+import { adminCacheScope, invalidateCache } from '@/lib/cache-tags';
 
 export function GET(request: NextRequest) {
   return offerAdminResponse(request, async () => {
     await connectDB();
-    return NextResponse.json({ offers: await listBundleOffers() });
+    return NextResponse.json({ offers: await cachedAdminOffers(adminCacheScope(request)) });
   });
 }
 
@@ -16,6 +18,8 @@ export function POST(request: NextRequest) {
     const { values, image } = await readOfferForm(request);
     if (!image) throw new BundleOfferError('imageRequired');
     await connectDB();
-    return NextResponse.json({ offer: await createBundleOffer(values, image) }, { status: 201 });
+    const offer = await createBundleOffer(values, image);
+    invalidateCache('offer');
+    return NextResponse.json({ offer }, { status: 201 });
   });
 }

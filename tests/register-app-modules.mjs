@@ -9,6 +9,9 @@ registerHooks({
     if (specifier === 'next/server') {
       return nextResolve('next/server.js', context);
     }
+    if (specifier === 'next/cache') {
+      return nextResolve(new URL('./helpers/next-cache.mjs', import.meta.url).href, context);
+    }
     if (specifier.startsWith('@/')) {
       const path = specifier.slice(2);
       const url = new URL('../' + (path.endsWith('.webp') ? path : path + '.ts'), import.meta.url);

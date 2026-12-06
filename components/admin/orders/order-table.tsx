@@ -22,9 +22,17 @@ const empty: AdminOrderRow[] = [];
 export function OrderTable({
   query,
   error,
+  dateMode,
+  startDate,
+  endDate,
+  onDateChange,
 }: {
   query: ReturnType<typeof useServerTable<AdminOrderRow>>;
   error?: string;
+  dateMode: 'all' | 'today' | 'week' | 'custom';
+  startDate: string;
+  endDate: string;
+  onDateChange: (mode: 'all' | 'today' | 'week' | 'custom', start?: string, end?: string) => void;
 }) {
   const { data: page, retry } = query;
   const data = page?.items;
@@ -108,6 +116,26 @@ export function OrderTable({
           value={table.state.globalFilter ?? ''}
           onChange={(event) => table.setGlobalFilter(event.target.value)}
         />
+        <select aria-label={t('dateFilter')} value={dateMode}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+          onChange={event => onDateChange(event.target.value as typeof dateMode, startDate, endDate)}>
+          <option value="all">{t('dateAll')}</option>
+          <option value="today">{t('dateToday')}</option>
+          <option value="week">{t('dateWeek')}</option>
+          <option value="custom">{t('dateCustom')}</option>
+        </select>
+        {dateMode === 'custom' && <>
+          <Input type="date" aria-label={t('dateStart')} value={startDate} max={endDate || undefined}
+            onChange={event => {
+              const start = event.target.value;
+              onDateChange('custom', start, endDate && start > endDate ? start : endDate);
+            }} />
+          <Input type="date" aria-label={t('dateEnd')} value={endDate} min={startDate || undefined}
+            onChange={event => {
+              const end = event.target.value;
+              onDateChange('custom', startDate && end < startDate ? end : startDate, end);
+            }} />
+        </>}
         {(
           [
             ['orderStatus', orderStatuses],
@@ -165,7 +193,7 @@ export function OrderTable({
               className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground"
             >
               {t(
-                query.tableOptions.state.globalFilter ||
+                dateMode !== 'all' || query.tableOptions.state.globalFilter ||
                   query.tableOptions.state.columnFilters.length
                   ? 'noMatches'
                   : 'empty',

@@ -20,7 +20,7 @@ export async function adminOrderResponse(request: NextRequest, action: () => Pro
     }
     return NextResponse.json(await action(), { headers: orderResponseHeaders });
   } catch (error) {
-    if (error instanceof AdminListQueryError) return fail('invalidRequest', 400);
+    if (error instanceof AdminListQueryError) return fail(/date/i.test(error.message) ? 'invalidDateRange' : 'invalidRequest', 400);
     return error instanceof AdminOrderError ? fail(error.code, error.status) : fail('requestFailed', 500);
   }
 }

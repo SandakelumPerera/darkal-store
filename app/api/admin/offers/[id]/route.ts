@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { deleteBundleOffer, getBundleOffer, updateBundleOffer } from '@/lib/admin-bundle-offer-data';
 import { offerAdminResponse, readOfferForm, validateOfferId } from '@/lib/admin-bundle-offer-http';
 import connectDB from '@/lib/mongodb';
+import { invalidateCache } from '@/lib/cache-tags';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -20,7 +21,9 @@ export function PUT(request: NextRequest, { params }: Context) {
     validateOfferId(id);
     const { values, image } = await readOfferForm(request);
     await connectDB();
-    return NextResponse.json({ offer: await updateBundleOffer(id, values, image) });
+    const offer = await updateBundleOffer(id, values, image);
+    invalidateCache('offer');
+    return NextResponse.json({ offer });
   });
 }
 
@@ -30,6 +33,7 @@ export function DELETE(request: NextRequest, { params }: Context) {
     validateOfferId(id);
     await connectDB();
     await deleteBundleOffer(id);
+    invalidateCache('offer');
     return NextResponse.json({ deleted: true });
   });
 }

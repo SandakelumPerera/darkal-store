@@ -6,6 +6,7 @@ import { orderActionTarget, type AdminOrder, type AdminOrderRow } from '@/data/a
 import { enqueueOrderNotifications, processOrderNotifications } from '@/lib/notifications/service';
 import type { AdminListQuery, AdminPage } from '@/data/admin-page';
 import { literalSearch, normalizeAdminListQuery, pageBounds } from '@/lib/admin-list-query';
+import { orderDateBounds } from '@/lib/admin-order-dates';
 
 function serializeRow(entry: OrderDocument): AdminOrderRow {
   const snapshot = entry.snapshot as AdminOrder['snapshot'];
@@ -34,6 +35,8 @@ export async function listAdminOrders(input: AdminListQuery = {}): Promise<Admin
   const filter: Record<string, unknown> = {};
   for (const key of ['orderStatus', 'paymentStatus'] as const) if (query[key]) filter[key] = query[key];
   if (query.method) filter['snapshot.quotation.fulfillment.method'] = query.method;
+  const date = orderDateBounds(query.dateMode ?? 'all', query.startDate, query.endDate);
+  if (date) filter.createdAt = date;
   if (query.search) {
     const pattern = literalSearch(query.search);
     filter.$or = ['reference', 'snapshot.customer.firstName', 'snapshot.customer.lastName'].map(key => ({ [key]: pattern }));
