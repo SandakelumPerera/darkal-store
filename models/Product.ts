@@ -1,4 +1,5 @@
 import 'server-only';
+import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength } from '@/data/product-limits';
 
 import {
   isStoredProductImagePath,
@@ -13,17 +14,19 @@ import mongoose, {
   type Model,
 } from 'mongoose';
 
-const localizedTextSchema = new Schema(
+const localizedText = (maxlength: number) => new Schema(
   {
     en: {
       type: String,
       required: true,
       trim: true,
+      maxlength,
     },
     ar: {
       type: String,
       required: true,
       trim: true,
+      maxlength,
     },
   },
   { _id: false },
@@ -31,8 +34,8 @@ const localizedTextSchema = new Schema(
 
 const optionalLocalizedTextSchema = new Schema(
   {
-    en: { type: String, trim: true, default: '' },
-    ar: { type: String, trim: true, default: '' },
+    en: { type: String, trim: true, maxlength: maxProductNotesLength, default: '' },
+    ar: { type: String, trim: true, maxlength: maxProductNotesLength, default: '' },
   },
   { _id: false },
 );
@@ -40,7 +43,7 @@ const optionalLocalizedTextSchema = new Schema(
 const productSchema = new Schema(
   {
     name: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductNameLength),
       required: true,
     },
 
@@ -54,7 +57,7 @@ const productSchema = new Schema(
     },
 
     description: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductDescriptionLength),
       required: true,
     },
 
@@ -115,7 +118,7 @@ const productSchema = new Schema(
 
     categoryId: { type: Schema.Types.ObjectId, ref: 'Category', index: true },
     category: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductNameLength),
       required: true,
     },
   },

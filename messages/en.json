@@ -1,4 +1,7 @@
 {
+  "Forms": {
+    "characterCount": "{count} / {max} characters"
+  },
   "Metadata": {
     "storeDescription": "Shop products and offers at {storeName}.",
     "orderTitle": "Order",
@@ -256,6 +259,8 @@
   "OptionPrice": { "badge": "{percentage}% OFF", "cardBadge": "-{percentage}%" },
   "admin": {
     "categories": {
+      "rateLimited": "Too many upload attempts. Please try again later.",
+
       "imageColumn": "Image",
       "editCategory": "Edit {name}",
       "deleteCategory": "Delete {name}",
@@ -289,7 +294,7 @@
       "invalidCode": "Enter 2–16 letters/digits starting with a letter.",
       "invalidName": "Enter both category names (up to 150 characters).",
       "invalidStatus": "Select a valid category status.",
-      "invalidOrder": "Enter a whole sort order.",
+      "invalidOrder": "Enter a whole sort order from 0 to 9999.",
       "notFound": "Category not found.",
       "oneImage": "Choose at most one image.",
       "saveFailed": "Could not save categories. Check the fields and image, then retry."
@@ -433,6 +438,7 @@
       "mismatch": "The new passwords do not match."
     },
     "auth": {
+      "rateLimited": "Too many sign-in attempts. Please try again later.",
       "privateArea": "Private area",
       "signInTitle": "Admin sign in",
       "signInDescription": "Enter your administrator details to manage products.",
@@ -443,6 +449,8 @@
       "signingIn": "Signing in…"
     },
     "offers": {
+      "rateLimited": "Too many upload attempts. Please try again later.",
+
       "offers": "Offers",
       "create": "Add bundle offer",
       "edit": "Edit bundle offer",
@@ -599,6 +607,14 @@
       }
     },
     "product": {
+      "rateLimited": "Too many upload attempts. Please try again later.",
+      "invalidRequest": "Check the field limits, product options and image files, then try again.",
+
+      "nameTooLong": "Use at most 150 characters for the product name.",
+      "descriptionTooLong": "Use at most 2,000 characters for the product description.",
+      "notesTooLong": "Use at most 1,000 characters for product notes.",
+      "optionLimit": "Add at most 50 product options.",
+
       "measuringUnit": "Measuring unit",
       "legacyMeasurement": "Original measurement",
       "keepLegacyMeasurement": "Keep original value",

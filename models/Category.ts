@@ -12,7 +12,7 @@ const schema = new Schema({
   code: { type: String, required: true, unique: true, set: normalizeCategoryCode },
   image: { type: String, default: '' },
   enabled: { type: Boolean, default: true },
-  sortOrder: { type: Number, default: 0, validate: Number.isSafeInteger },
+  sortOrder: { type: Number, default: 0, min: 0, max: 9999, validate: Number.isSafeInteger },
   deleted: { type: Boolean, default: false },
 }, { timestamps: true, optimisticConcurrency: true });
 

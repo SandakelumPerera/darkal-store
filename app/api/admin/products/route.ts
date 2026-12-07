@@ -1,3 +1,4 @@
+import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 
@@ -34,12 +35,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!await isAdminRequest(request)) return unauthorized();
+  const rejected = await adminUploadGuard(request);
+  if (rejected) return rejected;
   try {
     await connectDB();
-    const submitted = parseProductForm(await request.formData());
+    const submitted = parseProductForm(await readAdminUploadForm(request));
     return NextResponse.json(await createAdminProduct(submitted), { status: 201 });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not create product.';
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch {
+    return NextResponse.json({ code: 'invalidRequest', error: 'invalidRequest' }, { status: 400 });
   }
 }

@@ -1,3 +1,4 @@
+import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength, maxProductOptions } from '@/data/product-limits';
 import { z } from 'zod';
 import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput } from '@/utils/local-date-input';
@@ -7,7 +8,7 @@ import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/dat
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 
 const required = z.string().min(1, 'common.required');
-const requiredName = required.refine((value) => value.trim().length > 0, 'common.required');
+const requiredName = required.max(maxProductNameLength, 'product.nameTooLong').refine((value) => value.trim().length > 0, 'common.required');
 const priceOptionSchema = z.object({
   quantity: z.string().transform(normalizeDigits),
   unit: z.string(),
@@ -48,17 +49,17 @@ export const productFormSchema = z.object({
   skuChangeConfirmed: z.boolean().optional(),
   nameEn: requiredName,
   nameAr: requiredName,
-  descriptionEn: required,
-  descriptionAr: required,
+  descriptionEn: required.max(maxProductDescriptionLength, 'product.descriptionTooLong'),
+  descriptionAr: required.max(maxProductDescriptionLength, 'product.descriptionTooLong'),
   categorySlug: z.string().min(1, 'product.categoryRequired'),
-  options: z.array(priceOptionSchema).min(1, 'product.invalidOption'),
+  options: z.array(priceOptionSchema).min(1, 'product.invalidOption').max(maxProductOptions, 'product.optionLimit'),
   images: z.array(z.file().refine(
     (file) => file.size > 0 && productImageTypes.includes(file.type),
     'product.imageInvalidType',
   ).max(maxProductImageBytes, 'product.imageTooLarge')),
   existingImages: z.array(z.string()),
-  notesEn: z.string(),
-  notesAr: z.string(),
+  notesEn: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
+  notesAr: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
   featured: z.boolean(),
   availability: z.boolean(),
 }).superRefine((form, ctx) => {

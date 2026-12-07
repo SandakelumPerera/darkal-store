@@ -1,5 +1,7 @@
+import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
@@ -16,15 +18,16 @@ export async function PUT(request: NextRequest, { params }: Context) {
   if (!await isAdminRequest(request)) return unauthorized();
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
+  const rejected = await adminUploadGuard(request);
+  if (rejected) return rejected;
   try {
     await connectDB();
     const current = await findAdminProduct(id);
     if (!current) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
-    const submitted = parseProductForm(await request.formData());
+    const submitted = parseProductForm(await readAdminUploadForm(request));
     return NextResponse.json(await updateAdminProduct(current, submitted));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not update product.';
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch {
+    return NextResponse.json({ code: 'invalidRequest', error: 'invalidRequest' }, { status: 400 });
   }
 }
 
@@ -33,10 +36,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {
-    const body = await request.json() as { availability?: unknown };
-    if (typeof body.availability !== 'boolean') return NextResponse.json({ error: 'Availability must be a boolean.' }, { status: 400 });
+    const parsed = z.object({ availability: z.boolean() }).safeParse(await request.json());
+    if (!parsed.success) return NextResponse.json({ error: 'Availability must be a boolean.' }, { status: 400 });
     await connectDB();
-    const product = await setProductAvailability(id, body.availability);
+    const product = await setProductAvailability(id, parsed.data.availability);
     if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     return NextResponse.json({ product: product.toJSON() });
   } catch {

@@ -1,3 +1,5 @@
+import { CharacterCount } from '@/components/shared/character-count';
+import { maxProductNotesLength } from '@/data/product-limits';
 import { useState, type FormEventHandler } from 'react';
 import { normalizeInputDigits } from '@/utils/input-digits';
 import { useTranslations } from 'next-intl';
@@ -24,7 +26,8 @@ type Props = {
 export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
   const t = useTranslations('admin.product');
   const common = useTranslations('admin.common');
-  const { register } = useFormContext<ProductFormState>();
+  const { register, control, formState: { errors } } = useFormContext<ProductFormState>();
+  const [notesEn, notesAr] = useWatch({ control, name: ['notesEn', 'notesAr'] });
   const [preparingImages, setPreparingImages] = useState(false);
   const waitingForCode = code.generatingCode;
 
@@ -67,22 +70,26 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
 
           <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
             <legend className="px-2 font-semibold">{t('notes')}</legend>
-            <Field label={common('english')}>
+            <Field label={common('english')} error={errors.notesEn?.message}>
               <textarea
                 onInputCapture={normalizeInputDigits}
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesEnglishPlaceholder')}
+                maxLength={maxProductNotesLength} aria-describedby="product-notes-en-count" aria-invalid={Boolean(errors.notesEn)}
                 {...register('notesEn')}
               />
+              <CharacterCount id="product-notes-en-count" count={(notesEn ?? '').length} max={maxProductNotesLength} />
             </Field>
-            <Field label={common('arabic')}>
+            <Field label={common('arabic')} error={errors.notesAr?.message}>
               <textarea
                 onInputCapture={normalizeInputDigits}
                 dir="rtl"
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesArabicPlaceholder')}
+                maxLength={maxProductNotesLength} aria-describedby="product-notes-ar-count" aria-invalid={Boolean(errors.notesAr)}
                 {...register('notesAr')}
               />
+              <CharacterCount id="product-notes-ar-count" count={(notesAr ?? '').length} max={maxProductNotesLength} />
             </Field>
           </fieldset>
         </div>

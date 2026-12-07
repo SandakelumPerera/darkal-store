@@ -4,17 +4,20 @@ import Category from '@/models/Category';
 import Product from '@/models/Product';
 import { normalizeCategoryCode } from '@/utils/category-code';
 import { saveProductImages } from '@/lib/product-images';
+import { categoryInputSchema } from '@/lib/category-validation';
 
 export async function saveAdminCategory(data: FormData, id?: string) {
   const current = id ? await Category.findById(id) : null;
   if (id && (!current || current.deleted)) throw new Error('notFound');
-  const body = JSON.parse(String(data.get('category') ?? '{}'));
+  const parsed = categoryInputSchema.safeParse(JSON.parse(String(data.get('category') ?? '{}')));
+  if (!parsed.success) throw new Error('invalidRequest');
+  const body = parsed.data;
   const code = normalizeCategoryCode(String(body.code ?? ''));
   const name = { en: String(body.name?.en ?? '').trim(), ar: String(body.name?.ar ?? '').trim() };
   if (!name.en || !name.ar || name.en.length > 150 || name.ar.length > 150) throw new Error('invalidName');
   if (typeof body.enabled !== 'boolean') throw new Error('invalidStatus');
   const sortOrder = Number(body.sortOrder ?? 0);
-  if (!Number.isSafeInteger(sortOrder)) throw new Error('invalidOrder');
+  if (!Number.isSafeInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) throw new Error('invalidOrder');
   await Category.init();
   if (await Category.exists({ code, ...(id ? { _id: { $ne: id } } : {}) })) throw new Error('duplicateCode');
   // Backfill legacy links before a rename, including archived products.

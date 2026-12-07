@@ -1,4 +1,5 @@
 import type { IOptionDiscount } from '@/utils/option-pricing';
+import { maxProductOptions } from '@/data/product-limits';
 
 // BSON objects already store option keys. Mongoose's Map wrapper rejects decimal
 // points in keys, so use Mixed persistence with Map getters and explicit validation.
@@ -13,7 +14,7 @@ export function validOptionKey(key: string) {
 }
 export function validPrices(value: Map<string, number> | Record<string, number>) {
   const entries = optionMap(value);
-  return Boolean(entries?.size) && [...(entries ?? [])].every(([key, price]) => validOptionKey(key) && Number.isSafeInteger(price) && price >= 0);
+  return Boolean(entries && entries.size > 0 && entries.size <= maxProductOptions && [...entries].every(([key, price]) => validOptionKey(key) && Number.isSafeInteger(price) && price >= 0));
 }
 export function storeDiscounts(value: Map<string, IOptionDiscount> | Record<string, IOptionDiscount> | undefined) {
   const entries = optionMap(value);

@@ -1,4 +1,5 @@
 import 'server-only';
+import { productInputSchema } from '@/lib/product-input-validation';
 import { scheduleError } from '@/utils/schedule';
 
 
@@ -62,7 +63,9 @@ export function parseProductForm(formData: FormData) {
   const raw = formData.get('product');
   if (typeof raw !== 'string') throw new Error('Product details are missing.');
 
-  const body: SubmittedProduct = JSON.parse(raw);
+  const parsed = productInputSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error('Invalid product details.');
+  const body: SubmittedProduct = parsed.data;
   const categorySlug = typeof body.categorySlug === 'string' ? body.categorySlug.trim() : '';
   if (!categorySlug) throw new Error('Select a valid category.');
 

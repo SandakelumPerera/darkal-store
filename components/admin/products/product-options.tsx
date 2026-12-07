@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { measuringUnits } from '@/utils/product-units';
+import { maxProductOptions } from '@/data/product-limits';
 import { parseLocalizedNumber } from '@/utils/digits';
 import { immediateStartValue } from '@/utils/date-time';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
@@ -25,7 +26,7 @@ export function ProductOptions() {
       {fields.map((field, index) => (
         <ProductOption key={field.id} index={index} remove={fields.length > 1 ? () => remove(index) : undefined} />
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => append(createPriceOption())}>
+      <Button type="button" variant="outline" size="sm" disabled={fields.length >= maxProductOptions} onClick={() => append(createPriceOption())}>
         <Plus /> {t('addOption')}
       </Button>
     </fieldset>

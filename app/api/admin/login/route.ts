@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
 
 import { ADMIN_COOKIE, ADMIN_SESSION_TTL, adminSessionToken } from '@/lib/admin-auth';
 import { authenticateAdmin } from '@/lib/admin-user-auth';
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
   }
   let body: { username?: unknown; password?: unknown };
   try {
-    body = await request.json();
+    body = z.object({ username: z.string().max(128), password: z.string().max(1024) }).parse(await request.json());
   } catch {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
   }

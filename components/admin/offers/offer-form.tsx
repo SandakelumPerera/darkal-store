@@ -1,3 +1,4 @@
+import { CharacterCount } from '@/components/shared/character-count';
 import type { FormEventHandler } from 'react';
 import { immediateStartValue } from '@/utils/date-time';
 import { normalizeInputDigits } from '@/utils/input-digits';
@@ -30,6 +31,7 @@ export function OfferForm({ offer, products, pricingProducts, submitting, onSubm
   const common = useTranslations('admin.common');
   const period = useTranslations('ValidityPeriod');
   const { register, control, setValue, formState: { errors } } = useFormContext<OfferFormValues>();
+  const descriptions = useWatch({ control, name: ['description.en', 'description.ar'] });
   const startsAt = useWatch({ control, name: 'startsAt' });
   const serverError = errors.root?.server?.message;
 
@@ -49,7 +51,8 @@ export function OfferForm({ offer, products, pricingProducts, submitting, onSubm
             <OfferField key={language} label={t(language === 'en' ? 'descriptionEn' : 'descriptionAr')} error={errors.description?.[language]?.message}>
               <textarea required dir={language === 'ar' ? 'rtl' : 'ltr'} maxLength={4000} className={notesClass}
                 onInputCapture={normalizeInputDigits}
-                aria-invalid={Boolean(errors.description?.[language])} {...register(`description.${language}`)} />
+                aria-describedby={`offer-description-${language}-count`} aria-invalid={Boolean(errors.description?.[language])} {...register(`description.${language}`)} />
+              <CharacterCount id={`offer-description-${language}-count`} count={(descriptions[language === 'en' ? 0 : 1] ?? '').length} max={4000} />
             </OfferField>
           ))}
         </div>

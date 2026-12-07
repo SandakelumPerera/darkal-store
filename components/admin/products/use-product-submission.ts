@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { AdminRequestError } from '../admin-api';
 import { toast } from '@/components/ui/toast';
 import { useRouter } from '@/utils/i18n/routing';
 import { useAdminProducts } from './admin-products-provider';
@@ -31,7 +32,7 @@ export function useProductSubmission(id?: string) {
       toast.add({
         type: 'error',
         title: id ? t('updateFailed') : t('addFailed'),
-        description: caught instanceof Error ? caught.message : undefined,
+        description: caught instanceof AdminRequestError && caught.code && t.has(caught.code) ? t(caught.code) : t('saveFailed'),
       });
       return false;
     }

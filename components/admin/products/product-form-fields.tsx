@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
+import { maxProductNameLength, maxProductDescriptionLength } from '@/data/product-limits';
 import { Input } from '@/components/ui/input';
 import type { ProductFormState } from './product-form-schema';
 
@@ -17,10 +18,10 @@ export function LocalizedFields({ legend, name, placeholders }: {
     <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
       <legend className="px-2 font-semibold">{legend}</legend>
       <Field label={t('english')} error={errors[`${name}En`]?.message}>
-        <Input {...register(`${name}En`)} required placeholder={placeholders.en} aria-invalid={Boolean(errors[`${name}En`])} />
+        <Input maxLength={name === 'name' ? maxProductNameLength : maxProductDescriptionLength} {...register(`${name}En`)} required placeholder={placeholders.en} aria-invalid={Boolean(errors[`${name}En`])} />
       </Field>
       <Field label={t('arabic')} error={errors[`${name}Ar`]?.message}>
-        <Input {...register(`${name}Ar`)} required dir="rtl" placeholder={placeholders.ar} aria-invalid={Boolean(errors[`${name}Ar`])} />
+        <Input maxLength={name === 'name' ? maxProductNameLength : maxProductDescriptionLength} {...register(`${name}Ar`)} required dir="rtl" placeholder={placeholders.ar} aria-invalid={Boolean(errors[`${name}Ar`])} />
       </Field>
     </fieldset>
   );

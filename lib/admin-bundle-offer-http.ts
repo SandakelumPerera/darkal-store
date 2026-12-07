@@ -3,6 +3,7 @@ import 'server-only';
 import mongoose from 'mongoose';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminRequest } from '@/lib/admin-user-auth';
+import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { BundleOfferError, bundleOfferSchema, offerImageSchema, validateOfferSchedule } from '@/lib/bundle-offer-validation';
 
 function failure(code: string, status: number) {
@@ -11,6 +12,10 @@ function failure(code: string, status: number) {
 
 export async function offerAdminResponse(request: NextRequest, action: () => Promise<NextResponse>) {
   if (!await isAdminRequest(request)) return failure('unauthorized', 401);
+  if (request.method === 'POST' || request.method === 'PUT') {
+    const rejected = await adminUploadGuard(request);
+    if (rejected) return rejected;
+  }
   try {
     return await action();
   } catch (error) {
@@ -26,7 +31,7 @@ export async function readOfferForm(request: NextRequest) {
   let data: FormData;
   let input: unknown;
   try {
-    data = await request.formData();
+    data = await readAdminUploadForm(request);
     const raw = data.get('offer');
     if (typeof raw !== 'string') throw new Error();
     input = JSON.parse(raw);

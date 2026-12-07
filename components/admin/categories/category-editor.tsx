@@ -20,7 +20,7 @@ import { Link, useRouter } from '@/utils/i18n/routing';
 const schema = z.object({
   nameEn: z.string().trim().min(1).max(150), nameAr: z.string().trim().min(1).max(150),
   code: z.string().refine(value => { try { normalizeCategoryCode(value); return true; } catch { return false; } }),
-  sortOrder: z.string().refine(value => Number.isSafeInteger(Number(value))), enabled: z.boolean(),
+  sortOrder: z.string().refine(value => value.trim() !== '' && Number.isSafeInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 9999), enabled: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
 
@@ -74,7 +74,7 @@ function CategoryForm({ category, onSaved }: { category?: ManagedCategory; onSav
   return <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
     <fieldset disabled={isSubmitting} className="flex flex-col gap-4">
       {(['nameEn', 'nameAr', 'code', 'sortOrder'] as const).map(name => <Field key={name} label={t(name)} error={errors[name] ? 'common.invalidField' : undefined}>
-        <Input {...register(name)} dir={name === 'nameAr' ? 'rtl' : undefined} aria-invalid={Boolean(errors[name])} type={name === 'sortOrder' ? 'number' : 'text'} required />
+        <Input {...register(name)} dir={name === 'nameAr' ? 'rtl' : undefined} aria-invalid={Boolean(errors[name])} type={name === 'sortOrder' ? 'number' : 'text'} min={name === 'sortOrder' ? 0 : undefined} max={name === 'sortOrder' ? 9999 : undefined} step={name === 'sortOrder' ? 1 : undefined} maxLength={name.startsWith('name') ? 150 : name === 'code' ? 100 : undefined} required />
       </Field>)}
       <label className="flex items-center gap-2"><input type="checkbox" {...register('enabled')} />{t('enabled')}</label>
       <p className="text-sm text-muted-foreground">{t('codeHelp')}</p>

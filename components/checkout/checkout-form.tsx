@@ -1,3 +1,5 @@
+import { useWatch } from 'react-hook-form';
+import { CharacterCount } from '@/components/shared/character-count';
 import { useTranslations } from 'next-intl';
 import { normalizeInputDigits } from '@/utils/input-digits';
 import { Banknote, NotebookPen } from 'lucide-react';
@@ -12,6 +14,7 @@ export function CheckoutForm({ form, config, submit, disabled }: {
   form: CheckoutFormReturn; config: PublicDeliveryConfig; submit: FormEventHandler<HTMLFormElement>; disabled: boolean;
 }) {
   const t = useTranslations('Checkout');
+  const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
   const error = form.formState.errors.notes?.message;
   return (
     <form id="guest-checkout" noValidate onSubmit={submit} aria-busy={form.formState.isSubmitting} className="min-w-0">
@@ -26,7 +29,8 @@ export function CheckoutForm({ form, config, submit, disabled }: {
               onInputCapture={normalizeInputDigits}
               className="w-full resize-y rounded-xl border border-input bg-transparent p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
               placeholder={t('notesPlaceholder')} aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'checkout-notes-error' : undefined} {...form.register('notes')} />
+              aria-describedby={error ? 'checkout-notes-count checkout-notes-error' : 'checkout-notes-count'} {...form.register('notes')} />
+            <CharacterCount id="checkout-notes-count" count={notes.length} max={maxOrderNotesLength} />
           </CheckoutField>
         </section>
         <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7" aria-labelledby="payment-heading">
