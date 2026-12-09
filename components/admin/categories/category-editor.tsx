@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,10 +11,11 @@ import { useAdminCategories } from '@/components/shared/category-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
-import { ProductImageUpload } from '@/components/admin/products/product-image-upload';
+import { CatalogImageField } from '@/components/admin/catalog-image-field';
 import { Field } from '@/components/admin/products/product-form-fields';
 import { adminRequest } from '@/components/admin/admin-api';
-import { AdminStatus } from '@/components/admin/admin-status';
+import { prepareCatalogUpload } from '../prepare-catalog-upload';
+import { AdminStatus, PendingLabel } from '@/components/admin/admin-status';
 import { Link, useRouter } from '@/utils/i18n/routing';
 
 const schema = z.object({
@@ -55,23 +56,36 @@ export function CategoryEditor({ category }: { category?: ManagedCategory }) {
 
 function CategoryForm({ category, onSaved }: { category?: ManagedCategory; onSaved: () => void }) {
   const t = useTranslations('admin.categories');
-  const [images, setImages] = useState<File[]>([]);
-  const [retained, setRetained] = useState(category?.image ? [category.image] : []);
+  const [image, setImage] = useState<File>();
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState('');
+  const saving = useRef(false);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: {
     nameEn: category?.name.en ?? '', nameAr: category?.name.ar ?? '', code: category?.code ?? '', sortOrder: String(category?.sortOrder ?? 0), enabled: category?.enabled ?? true,
   } });
   async function submit(values: Values) {
+    if (saving.current || preparing) return;
+    if (!image && !category?.image) {
+      setError('imageRequired');
+      return;
+    }
+    saving.current = true;
     setError('');
     const data = new FormData();
     data.set('category', JSON.stringify({ name: { en: values.nameEn, ar: values.nameAr }, code: values.code,
-      sortOrder: Number(values.sortOrder), enabled: values.enabled, keepImage: retained.length > 0 }));
-    images.forEach(image => data.append('images', image));
-    try { await adminRequest(category ? `/api/admin/categories/${category._id}` : '/api/admin/categories', { method: category ? 'PUT' : 'POST', body: data }); onSaved(); }
-    catch (error) { setError(error instanceof Error ? error.message : 'saveFailed'); }
+      sortOrder: Number(values.sortOrder), enabled: values.enabled }));
+    if (image) data.set('image', image);
+    try {
+      await prepareCatalogUpload(data, 'image');
+      await adminRequest(category ? `/api/admin/categories/${category._id}` : '/api/admin/categories', { method: category ? 'PUT' : 'POST', body: data });
+      onSaved();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'saveFailed');
+    } finally {
+      saving.current = false;
+    }
   }
-  return <form onSubmit={handleSubmit(submit)} className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
+  return <form onSubmit={(event) => void handleSubmit(submit)(event)} className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
     <fieldset disabled={isSubmitting} className="flex flex-col gap-4">
       {(['nameEn', 'nameAr', 'code', 'sortOrder'] as const).map(name => <Field key={name} label={t(name)} error={errors[name] ? 'common.invalidField' : undefined}>
         <Input {...register(name)} dir={name === 'nameAr' ? 'rtl' : undefined} aria-invalid={Boolean(errors[name])} type={name === 'sortOrder' ? 'number' : 'text'} min={name === 'sortOrder' ? 0 : undefined} max={name === 'sortOrder' ? 9999 : undefined} step={name === 'sortOrder' ? 1 : undefined} maxLength={name.startsWith('name') ? 150 : name === 'code' ? 100 : undefined} required />
@@ -79,9 +93,15 @@ function CategoryForm({ category, onSaved }: { category?: ManagedCategory; onSav
       <label className="flex items-center gap-2"><input type="checkbox" {...register('enabled')} />{t('enabled')}</label>
       <p className="text-sm text-muted-foreground">{t('codeHelp')}</p>
       <p>{t('image')}</p>
-      <ProductImageUpload categoryImage maxImages={1} imageLimitMessage={t('oneImage')} existingImages={retained} onExistingImagesChange={setRetained} onFilesChange={setImages} onPendingChange={setPreparing} disabled={isSubmitting} />
+      <CatalogImageField file={image} savedSrc={category?.image} blurDataURL={category?.imageBlurDataURL} invalid={error === 'imageRequired'}
+        onChange={(file) => { setImage(file); setError(''); }} onPendingChange={setPreparing} disabled={isSubmitting} />
     </fieldset>
     {error && <p role="alert" className="text-destructive">{t.has(error) ? t(error) : t('saveFailed')}</p>}
-    <div className="flex gap-2"><Button disabled={isSubmitting || preparing} type="submit">{t('save')}</Button><Button variant="outline" nativeButton={false} disabled={isSubmitting} render={<Link href="/admin/categories" replace />}>{t('cancel')}</Button></div>
+    <div className="flex gap-2">
+      <Button disabled={isSubmitting || preparing} type="submit">
+        {isSubmitting ? <PendingLabel>{t('saving')}</PendingLabel> : t('save')}
+      </Button>
+      <Button variant="outline" nativeButton={false} disabled={isSubmitting} render={<Link href="/admin/categories" replace />}>{t('cancel')}</Button>
+    </div>
   </form>;
 }

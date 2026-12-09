@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { catalogImage } from './helpers/catalog-image-fixture.mjs';
 import test from 'node:test';
 import { readOfferForm } from '../lib/admin-bundle-offer-http.ts';
 import { parseProductForm } from '../lib/product-form-parser.ts';
@@ -85,7 +86,7 @@ test('client forms reject past dates and reversed ranges before submission', () 
   assert.equal(codes.safeParse({ ...fields, startsAt: toLocalDateInput(new Date(past)) }).success, false);
   assert.equal(codes.safeParse({ ...fields, startsAt: fields.expiresAt, expiresAt: fields.startsAt }).success, false);
   const product = { ...createEmptyProductForm(), nameEn: 'Spices', nameAr: 'توابل', descriptionEn: 'Spices',
-    descriptionAr: 'توابل', sku: 'SPC-0001', categorySlug: 'spices', existingImages: ['https://example.com/spice.jpg'],
+    descriptionAr: 'توابل', sku: 'SPC-0001', categorySlug: 'spices', savedImage: 'https://example.com/spice.jpg',
     options: [{ ...createPriceOption('small', '1'), enabled: true, percentage: '10', indefinite: false,
       startsAt: toLocalDateInput(new Date(future)), expiry: toLocalDateInput(new Date(later)) }] };
   assert.equal(productFormSchema.safeParse(product).success, true);
@@ -123,7 +124,7 @@ test('database schemas store validity per product option, offer and code, enforc
   assert.equal(Product.schema.path('optionDiscounts.$*.expiresAt').instance, 'Date');
   assert.equal(Product.schema.path('startsAt'), undefined);
   const product = new Product({ sku: 'SPC-0001', name: text, description: text, category: text,
-    available_options: { small: 1000, large: 2000 }, product_image_urls: ['https://example.com/spice.jpg'],
+    available_options: { small: 1000, large: 2000 }, image: catalogImage('https://example.com/spice.jpg'),
     optionDiscounts: {
       small: { percentage: 10, isActive: true, startsAt: future, expiresAt: later },
       large: { percentage: 20, isActive: true, startsAt: later, expiresAt: '2099-01-03T12:00:00.000Z' },
@@ -137,7 +138,7 @@ test('database schemas store validity per product option, offer and code, enforc
     assert.equal(Model.schema.path('expiresAt').instance, 'Date');
   }
   const bundle = new BundleOffer({ ...offer, startsAt: future, code: 'OFF-0001',
-    imageUrl: '/uploads/offers/OFF-0001-img.jpg', imageBytes: Buffer.from('image') });
+    image: catalogImage('https://catalogfixture.ufs.sh/f/bundle') });
   await bundle.validate();
   bundle.expiresAt = new Date(future);
   await assert.rejects(bundle.validate(), (error) => Boolean(error.errors.expiresAt));

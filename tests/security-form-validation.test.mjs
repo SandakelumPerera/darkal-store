@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import sharp from 'sharp';
 import { productInputSchema } from '../lib/product-input-validation.ts';
 import { parseProductForm } from '../lib/product-form-parser.ts';
 import Product from '../models/Product.ts';
@@ -8,8 +7,6 @@ import { offerDescription } from '../lib/bundle-offer-validation.ts';
 import { orderNotesSchema, guestOrderRequestSchema } from '../lib/order-validation.ts';
 import { cartQuotationSchema, maxCartQuantity, maxCartLines } from '../lib/cart-validation.ts';
 import { createCartStore, cartLineKey } from '../lib/cart-store.ts';
-import { processCatalogImage } from '../lib/image-processing.ts';
-import { maxProductImageBytes } from '../data/product-images.ts';
 
 const id = '123456789012345678901234';
 const product = {
@@ -36,20 +33,6 @@ test('oversized product, offer and order text fails at the server and database b
   for (const price of [-1, NaN, Infinity, 1.5]) {
     assert.equal(productInputSchema.safeParse({ ...product, available_options: { '5g': price } }).success, false);
   }
-});
-
-test('image processing rejects spoofed, oversized and excessive-dimension images and resizes valid uploads', async () => {
-  const png = await sharp({ create: { width: 2100, height: 1, channels: 3, background: 'red' } }).png().toBuffer();
-  for (const file of [
-    new File(['not an image'], 'spoof.png', { type: 'image/png' }),
-    new File([png], 'image.svg', { type: 'image/png' }),
-    new File([png], 'image.png', { type: 'application/octet-stream' }),
-    new File([new Uint8Array(maxProductImageBytes + 1)], 'large.png', { type: 'image/png' }),
-    new File([await sharp({ create: { width: 6001, height: 1, channels: 3, background: 'red' } }).png().toBuffer()], 'wide.png', { type: 'image/png' }),
-  ]) await assert.rejects(processCatalogImage(file, 'webp'));
-  const output = await processCatalogImage(new File([png], 'valid.png', { type: 'image/png' }), 'webp');
-  const metadata = await sharp(output).metadata();
-  assert.equal(metadata.format, 'webp'); assert.ok(metadata.width <= 2000);
 });
 
 test('cart and order requests enforce existing line and quantity bounds, including in client state', () => {

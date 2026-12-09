@@ -9,29 +9,29 @@ function validForm() {
     sku: 'SPC-0001', categorySlug: 'spices',
     nameEn: 'Cumin', nameAr: 'كمون', descriptionEn: 'Ground cumin', descriptionAr: 'كمون مطحون',
     options: [createPriceOption('50g', '1.235')],
-    images: [new File(['photo'], 'cumin.png', { type: 'image/png' })],
+    image: new File(['photo'], 'cumin.png', { type: 'image/png' }),
   };
 }
 
 test('product images are required for validation and submission', () => {
   const form = validForm();
-  form.images = [];
+  form.image = undefined;
   const result = productFormSchema.safeParse(form);
   assert.equal(result.success, false);
   assert.deepEqual(result.error.issues.map(({ path, message }) => ({ path, message })), [
-    { path: ['images', 'root'], message: 'product.imageRequired' },
+    { path: ['image'], message: 'product.imageRequired' },
   ]);
   assert.throws(() => createProductFormData(form, key => key), /imageRequired/);
 });
 
-test('a new image or a retained image satisfies the requirement, but removing the last image does not', () => {
+test('canceling a replacement keeps the saved product image', () => {
   const form = validForm();
   assert.equal(productFormSchema.safeParse(form).success, true);
-  form.images = [];
-  form.existingImages = ['https://example.com/cumin.webp'];
+  form.image = undefined;
+  form.savedImage = 'https://example.com/cumin.webp';
   assert.equal(productFormSchema.safeParse(form).success, true);
-  assert.equal(createProductFormData(form, key => key).getAll('images').length, 0);
-  form.existingImages = [];
+  assert.equal(createProductFormData(form, key => key).getAll('image').length, 0);
+  form.savedImage = undefined;
   assert.equal(productFormSchema.safeParse(form).success, false);
 });
 
@@ -51,20 +51,18 @@ test('editor schema associates localized errors with the relevant product and op
   assert.equal(errors['options.1.expiry'], 'discount.invalidExpiry');
 });
 
-test('editor schema keeps replacement files and counts retained images against the shared limit', () => {
+test('editor sends one replacement file and keeps the saved URL out of the payload', () => {
   const form = validForm();
-  form.images = [new File(['photo'], 'replacement.png', { type: 'image/png' })];
-  form.existingImages = ['https://example.com/one.webp', 'https://example.com/two.webp'];
+  form.image = new File(['photo'], 'replacement.png', { type: 'image/png' });
+  form.savedImage = 'https://example.com/one.webp';
   const formData = createProductFormData(productFormSchema.parse(form), (key) => key);
-  assert.deepEqual(JSON.parse(formData.get('product')).existingImages, form.existingImages);
-  assert.equal(formData.get('images').name, 'replacement.png');
+  assert.equal(Object.hasOwn(JSON.parse(formData.get('product')), 'savedImage'), false);
+  assert.equal(formData.get('image').name, 'replacement.png');
 
-  form.images.push(new File(['photo'], 'unsupported.avif', { type: 'image/avif' }));
+  form.image = new File(['photo'], 'unsupported.avif', { type: 'image/avif' });
   const result = productFormSchema.safeParse(form);
   assert.equal(result.success, false);
-  assert.deepEqual(result.error.issues.map(({ message }) => message).sort(), [
-    'product.imageInvalidType', 'product.imageLimit',
-  ]);
+  assert.deepEqual(result.error.issues.map(({ message }) => message), ['product.imageInvalidType']);
 });
 
 test('inactive discounts retain valid settings, invalid inactive drafts are omitted', () => {
@@ -93,22 +91,22 @@ test('enabled invalid discounts and duplicate trimmed options produce localized 
   assert.throws(() => serialize([{ ...option, price: '-1' }]), /invalidOption/);
 });
 
-test('editing a legacy product preserves names, notes, fils, image order and multipart keys', () => {
+test('editing a legacy product preserves names, notes, fils and the replacement multipart key', () => {
   const product = {
     _id: 'one', sku: 'SPC-0001', category: { en: 'Spices', ar: 'بهارات' },
     description: { en: 'Cumin', ar: 'كمون' }, additional_notes: 'legacy',
     featured: false, availability: true, available_options: { '50g': 1235 },
-    product_image_urls: ['https://example.com/one.webp'],
+    image: { url: 'https://example.com/one.webp' },
   };
   const form = createEditProductForm(product);
-  form.images.push(new File(['photo'], 'two.png', { type: 'image/png' }));
+  form.image = new File(['photo'], 'two.png', { type: 'image/png' });
   const data = createProductFormData(form, key => key);
-  assert.deepEqual([...data.keys()], ['product', 'images']);
-  assert.equal(data.get('images').name, 'two.png');
+  assert.deepEqual([...data.keys()], ['product', 'image']);
+  assert.equal(data.get('image').name, 'two.png');
   assert.deepEqual(JSON.parse(data.get('product')), {
     sku: product.sku, skuChangeConfirmed: false, name: product.description, description: product.description,
     categorySlug: 'spices', featured: false, availability: true, status: true,
     available_options: product.available_options, optionDiscounts: {},
-    additional_notes: { en: 'legacy', ar: '' }, existingImages: product.product_image_urls,
+    additional_notes: { en: 'legacy', ar: '' },
   });
 });

@@ -1,4 +1,4 @@
-import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
+import { adminUploadFailure, adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
@@ -17,6 +17,6 @@ export async function POST(request: NextRequest) {
     await connectDB();
     return NextResponse.json({ category: await saveAdminCategory(await readAdminUploadForm(request)) }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed' }, { status: 400 });
+    return adminUploadFailure(error, error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed');
   }
 }

@@ -1,11 +1,11 @@
 import 'server-only';
 
-import { maxOfferImageBytes, offerImageUrl, type AdminBundleOffer, type BundleItem, type BundleOfferValues, type BundlePricing, type BundlePricingProduct } from '@/data/bundle-offer';
+import type { AdminBundleOffer, BundleItem, BundleOfferValues, BundlePricing, BundlePricingProduct } from '@/data/bundle-offer';
 import BundleOffer, { type BundleOfferDocument } from '@/models/BundleOffer';
 import Product from '@/models/Product';
 import { calculateBundlePrice } from '@/utils/bundle-pricing';
 import { BundleOfferError } from '@/lib/bundle-offer-validation';
-import { processCatalogImage } from '@/lib/image-processing';
+import { saveCatalogImages } from '@/lib/catalog-image-storage';
 import { allocateOfferCode, isDuplicateKey } from '@/lib/offer-code';
 
 function readItems(entry: BundleOfferDocument): BundleItem[] {
@@ -37,7 +37,7 @@ function serialize(entry: BundleOfferDocument, items: BundleItem[], pricing: Bun
     expiresAt: entry.expiresAt?.toISOString() ?? null,
     startsAt: entry.startsAt?.toISOString() ?? null,
     isActive: entry.isActive,
-    imageUrl: entry.imageUrl,
+    imageUrl: entry.image.url,
     updatedAt: entry.updatedAt.toISOString(),
     pricing,
   };
@@ -68,43 +68,36 @@ async function validatePricing(values: BundleOfferValues) {
   return pricing;
 }
 
-async function processOfferImage(image: File) {
-  const bytes = await processCatalogImage(image, 'jpeg').catch(() => { throw new BundleOfferError('imageInvalid'); });
-  if (bytes.length > maxOfferImageBytes) throw new BundleOfferError('imageTooLarge');
-  return bytes;
-}
-
-export async function createBundleOffer(values: BundleOfferValues, image: File) {
+export async function createBundleOffer(values: BundleOfferValues, image: File, createId?: string) {
+  if (createId && await BundleOffer.exists({ _id: createId })) return getBundleOffer(createId);
   const pricing = await validatePricing(values);
-  const imageBytes = await processOfferImage(image);
   await BundleOffer.init();
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const code = await allocateOfferCode();
-    const entry = new BundleOffer({ ...values, code, imageUrl: offerImageUrl(code), imageBytes });
-    try {
-      await entry.save();
-      return serialize(entry, values.items, pricing);
-    } catch (error) {
-      if (!isDuplicateKey(error)) throw error;
+  let code = await allocateOfferCode();
+  return saveCatalogImages({ files: [image] }, async ([stored]) => {
+    for (let attempt = 0; ; attempt++) {
+      const entry = new BundleOffer({ ...values, code, image: stored, ...(createId && { _id: createId }) });
+      try {
+        await entry.save();
+        return serialize(entry, values.items, pricing);
+      } catch (error) {
+        if (!isDuplicateKey(error) || (error as { keyPattern?: { _id?: number } }).keyPattern?._id || attempt === 2) throw error;
+        code = await allocateOfferCode();
+      }
     }
-  }
-  throw new BundleOfferError('conflict', 409);
+  });
 }
 
 export async function updateBundleOffer(id: string, values: BundleOfferValues, image?: File) {
   const entry = await findBundleOffer(id);
   const pricing = await validatePricing(values);
-  entry.set(values);
-  if (image) entry.imageBytes = await processOfferImage(image);
-  await entry.save();
-  return serialize(entry, values.items, pricing);
+  return saveCatalogImages({ files: image ? [image] : [], current: [entry.image],
+    retained: image ? [] : [entry.image.url] }, async ([stored]) => {
+    entry.set({ ...values, image: stored });
+    await entry.save();
+    return serialize(entry, values.items, pricing);
+  });
 }
 
 export async function deleteBundleOffer(id: string) {
   if (!await BundleOffer.findByIdAndDelete(id)) throw new BundleOfferError('notFound', 404);
-}
-
-export async function getBundleOfferImage(code: string) {
-  const entry = await BundleOffer.findOne({ code }).select('code +imageBytes');
-  return entry?.imageBytes;
 }

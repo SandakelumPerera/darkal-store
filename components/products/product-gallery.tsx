@@ -1,15 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
-import Image from 'next/image';
-import Autoplay from 'embla-carousel-autoplay';
-import { Package, Share2 } from 'lucide-react';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { useTranslations } from 'next-intl';
+import { Share2 } from 'lucide-react';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 
-export function ProductGallery({ images, name, arabic }: { images: string[]; name: string; arabic: boolean }) {
-  const autoplay = useMemo(() => Autoplay({ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }), []);
+export function ProductGallery({ image, blurDataURL, name, arabic }: { image: string; blurDataURL?: string; name: string; arabic: boolean }) {
+  const t = useTranslations('product');
 
   async function shareProduct() {
     try {
@@ -27,23 +25,11 @@ export function ProductGallery({ images, name, arabic }: { images: string[]; nam
 
   return (
     <div className="min-w-0">
-      <div className="relative overflow-hidden rounded-3xl border bg-white">
-        {images.length > 0 ? (
-          <Carousel opts={{ loop: true }} plugins={images.length > 1 ? [autoplay] : []} className="w-full" aria-label={arabic ? 'صور المنتج' : 'Product images'}>
-            <CarouselContent>
-              {images.map((src, index) => (
-                <CarouselItem key={src}>
-                  <div className="relative aspect-square">
-                    <Image unoptimized fill priority={index === 0} src={src} alt={`${name} ${index + 1}`} sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain p-7 sm:p-12" />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            {images.length > 1 && <><CarouselPrevious className="left-3" /><CarouselNext className="right-3" /></>}
-          </Carousel>
-        ) : <div className="grid aspect-square place-items-center text-muted-foreground"><Package className="size-16" /></div>}
-        <Button onClick={shareProduct} className="absolute bottom-4 right-4 rounded-xl bg-brand text-white hover:bg-brand-hover"><Share2 />{arabic ? 'مشاركة المنتج' : 'Share product'}</Button>
+      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-white">
+        <CatalogImage src={image} blurDataURL={blurDataURL} alt={name} preload sizes="(min-width: 1366px) 620px, (min-width: 1024px) 50vw, 100vw" className="object-contain p-7 sm:p-12" />
+        <Button onClick={shareProduct} className="absolute bottom-4 end-4 rounded-xl bg-brand text-white hover:bg-brand-hover"><Share2 data-icon="inline-start" />{arabic ? 'مشاركة المنتج' : 'Share product'}</Button>
       </div>
+      <p className="mt-2 text-sm text-muted-foreground">{t('imageDisclaimer')}</p>
     </div>
   );
 }

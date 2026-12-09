@@ -1,4 +1,5 @@
 import 'server-only';
+import { productImage } from '@/data/product-images';
 
 import connectDB from '@/lib/mongodb';
 import BundleOffer from '@/models/BundleOffer';
@@ -17,7 +18,7 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
   const ids = [...new Set(entries.flatMap(entry => entry.items.map(item => item.productId.toString())))];
   if (!ids.length) return [];
   const records = await ProductModel.find({ _id: { $in: ids } })
-    .select('name availability status available_options product_image_urls');
+    .select('name availability status available_options image images');
   const products = new Map(records.map(product => [product._id.toString(), product]));
   const pricingProducts = new Map(records.map(product => [product._id.toString(), {
     availability: product.availability,
@@ -37,7 +38,8 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
       type: 'bundle' as const,
       title: { en: entry.title.en, ar: entry.title.ar },
       description: { en: entry.description.en, ar: entry.description.ar },
-      productImage: entry.imageUrl,
+      productImage: entry.image.url,
+      imageBlurDataURL: entry.image.blurDataURL,
       expiresAt: entry.expiresAt?.toISOString() ?? null,
       originalPriceMinor: pricing.regularFils,
       reducedPriceMinor: pricing.finalFils,
@@ -50,7 +52,7 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
           product: {
             _id: productId,
             name: { en: product.name.en, ar: product.name.ar },
-            image: product.product_image_urls[0] ?? entry.imageUrl,
+            image: productImage(product)?.url ?? entry.image.url,
             priceMinor: product.available_options.get(optionKey)!,
             currency: 'JOD' as const,
           },

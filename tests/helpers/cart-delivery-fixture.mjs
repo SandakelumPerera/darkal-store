@@ -29,7 +29,7 @@ export function cartDeliveryFixture(t) {
     product: {
       _id: id(1), availability: true, status: true, available_options: { small: 2001 },
       optionDiscounts: { small: { percentage: 25, isActive: true, expiresAt: new Date(now + 3600000) } },
-      name: { en: 'Pepper', ar: 'فلفل' }, product_image_urls: [], privateField: 'never-expose',
+      name: { en: 'Pepper', ar: 'فلفل' }, images: [], privateField: 'never-expose',
     },
     offer: {
       _id: id(2), items: [{ productId: id(1), optionKey: 'small', quantity: 2 }],

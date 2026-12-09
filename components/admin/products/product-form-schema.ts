@@ -4,7 +4,7 @@ import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput } from '@/utils/local-date-input';
 import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
 import { serializeMeasurement } from '@/utils/product-units';
-import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/data/product-images';
+import { maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 
 const required = z.string().min(1, 'common.required');
@@ -53,11 +53,11 @@ export const productFormSchema = z.object({
   descriptionAr: required.max(maxProductDescriptionLength, 'product.descriptionTooLong'),
   categorySlug: z.string().min(1, 'product.categoryRequired'),
   options: z.array(priceOptionSchema).min(1, 'product.invalidOption').max(maxProductOptions, 'product.optionLimit'),
-  images: z.array(z.file().refine(
+  image: z.file().max(maxProductImageBytes, 'product.imageTooLarge').refine(
     (file) => file.size > 0 && productImageTypes.includes(file.type),
     'product.imageInvalidType',
-  ).max(maxProductImageBytes, 'product.imageTooLarge')),
-  existingImages: z.array(z.string()),
+  ).optional(),
+  savedImage: z.string().optional(),
   notesEn: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
   notesAr: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
   featured: z.boolean(),
@@ -72,12 +72,8 @@ export const productFormSchema = z.object({
     }
     quantities.add(key);
   });
-  const imageCount = form.images.length + form.existingImages.length;
-  if (imageCount === 0) {
-    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageRequired' });
-  }
-  if (imageCount > maxProductImages) {
-    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageLimit' });
+  if (!form.image && !form.savedImage) {
+    ctx.addIssue({ code: 'custom', path: ['image'], message: 'product.imageRequired' });
   }
 });
 

@@ -5,10 +5,11 @@ import Product from '../models/Product.ts';
 import { saveAdminCategory } from '../lib/admin-category-data.ts';
 import { normalizeCategoryCode } from '../utils/category-code.ts';
 import { parseMeasurement, serializeMeasurement } from '../utils/product-units.ts';
+import { catalogImage } from './helpers/catalog-image-fixture.mjs';
 
 test('category codes normalize before the database unique index', async () => {
-  const first = new Category({ name: { en: 'One', ar: 'واحد' }, slug: 'one', code: ' spc ' });
-  const second = new Category({ name: { en: 'Two', ar: 'اثنان' }, slug: 'two', code: 'ＳＰＣ' });
+  const first = new Category({ name: { en: 'One', ar: 'واحد' }, slug: 'one', code: ' spc ', image: catalogImage('/one.webp') });
+  const second = new Category({ name: { en: 'Two', ar: 'اثنان' }, slug: 'two', code: 'ＳＰＣ', image: catalogImage('/two.webp') });
   await first.validate(); await second.validate();
   assert.equal(first.code, second.code);
   assert.equal(normalizeCategoryCode(' spc '), 'SPC');
@@ -42,7 +43,7 @@ test('new and edited measurements serialize consistently without changing untouc
   for (const amount of ['-1', '0', 'NaN', '1e3', '']) assert.throws(() => serializeMeasurement(amount, 'g'));
   const key = serializeMeasurement('0.5', 'L');
   const product = new Product({ sku: 'OIL-0001', name: { en: 'Oil', ar: 'زيت' }, description: { en: 'Oil', ar: 'زيت' },
-    category: { en: 'Oils', ar: 'زيوت' }, available_options: { [key]: 1250, '250g': 500 },
+    category: { en: 'Oils', ar: 'زيوت' }, image: catalogImage('/oil.webp'), available_options: { [key]: 1250, '250g': 500 },
     optionDiscounts: { [key]: { percentage: 10, isActive: true, expiresAt: null } } });
   await product.validate();
   assert.equal(product.available_options.get(key), 1250);

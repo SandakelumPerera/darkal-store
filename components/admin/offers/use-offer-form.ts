@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type FormEventHandler } from 'react';
+import { catalogCreateAttempt, type CatalogCreateAttempt } from '../prepare-catalog-upload';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -17,6 +18,7 @@ export function useOfferForm(products: ReadonlyMap<string, BundlePricingProduct>
   const router = useRouter();
   const [defaultValues] = useState(() => offerDefaults(offer));
   const lock = useRef(false);
+  const attempt = useRef<CatalogCreateAttempt | null>(null);
   const form = useForm({ defaultValues, resolver: zodResolver(makeOfferFormSchema(products, offer)) });
 
   const submit: FormEventHandler<HTMLFormElement> = async (event) => {
@@ -26,7 +28,8 @@ export function useOfferForm(products: ReadonlyMap<string, BundlePricingProduct>
     try {
       await form.handleSubmit(async ({ values, image }) => {
         try {
-          await saveOffer(values, image, offer?._id);
+          if (!offer) attempt.current = catalogCreateAttempt(attempt.current, JSON.stringify(values), image ? [image] : []);
+          await saveOffer(values, image, offer?._id, attempt.current?.key);
           toast.add({ type: 'success', title: t('saved') });
           router.replace(offersPath);
         } catch (error) {

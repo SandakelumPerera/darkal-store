@@ -1,6 +1,6 @@
-import Image from 'next/image';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import Link from 'next/link';
-import { Heart, Package } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ProductCardCart } from '@/components/products/product-card-cart';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -33,11 +33,9 @@ export default function ProductCard({
     <Link href={`/${locale}/${product.categorySlug}/${product.slug}`} className="block rounded-t-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <CardContent className="gap-0 p-2.5">
         <div className="relative aspect-square overflow-hidden bg-muted">
-          {product.image ? (
-            <Image unoptimized src={product.image} alt={product.name[language]} fill
+            <CatalogImage src={product.image} alt={product.name[language]} blurDataURL={product.imageBlurDataURL}
               sizes="(min-width: 1366px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className={`object-cover transition-transform duration-300 ease-in-out group-hover:scale-105 group-focus-visible:scale-105 ${product.availability ? '' : 'grayscale opacity-70'}`} />
-          ) : <div className="grid size-full place-items-center text-muted-foreground"><Package className="size-12" /></div>}
           <span aria-hidden="true" className="absolute start-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-card/95 text-brand-readable shadow-sm">
             <Heart className="size-4" strokeWidth={1.5} />
           </span>

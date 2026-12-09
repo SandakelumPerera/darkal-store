@@ -1,4 +1,4 @@
-import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
+import { adminUploadFailure, adminUploadGuard, catalogCreateId, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 
@@ -40,8 +40,8 @@ export async function POST(request: NextRequest) {
   try {
     await connectDB();
     const submitted = parseProductForm(await readAdminUploadForm(request));
-    return NextResponse.json(await createAdminProduct(submitted), { status: 201 });
-  } catch {
-    return NextResponse.json({ code: 'invalidRequest', error: 'invalidRequest' }, { status: 400 });
+    return NextResponse.json(await createAdminProduct(submitted, await catalogCreateId(request, 'product')), { status: 201 });
+  } catch (error) {
+    return adminUploadFailure(error, 'invalidRequest');
   }
 }

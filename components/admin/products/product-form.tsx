@@ -6,12 +6,16 @@ import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { maxProductImages } from '@/data/product-images';
 import { Link } from '@/utils/i18n/routing';
 import { PendingLabel } from '../admin-status';
 import { ProductCodeFields } from './product-code-fields';
-import { Field, FieldMessage, LocalizedFields, ProductCheckbox } from './product-form-fields';
-import { ProductImageUpload } from './product-image-upload';
+import {
+  Field,
+  FieldMessage,
+  LocalizedFields,
+  ProductCheckbox,
+} from './product-form-fields';
+import { CatalogImageField } from '@/components/admin/catalog-image-field';
 import { ProductOptions } from './product-options';
 import type { ProductFormState } from './product-form-schema';
 import type { useProductCode } from './use-product-code';
@@ -26,8 +30,15 @@ type Props = {
 export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
   const t = useTranslations('admin.product');
   const common = useTranslations('admin.common');
-  const { register, control, formState: { errors } } = useFormContext<ProductFormState>();
-  const [notesEn, notesAr] = useWatch({ control, name: ['notesEn', 'notesAr'] });
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = useFormContext<ProductFormState>();
+  const [notesEn, notesAr] = useWatch({
+    control,
+    name: ['notesEn', 'notesAr'],
+  });
   const [preparingImages, setPreparingImages] = useState(false);
   const waitingForCode = code.generatingCode;
 
@@ -44,10 +55,18 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
       <div className="mb-7 flex items-center justify-between">
         <div>
           <p className="text-sm text-brand-readable">{t('productDetails')}</p>
-          <h2 className="text-xl font-semibold">{editing ? t('editProduct') : t('addProduct')}</h2>
+          <h2 className="text-xl font-semibold">
+            {editing ? t('editProduct') : t('addProduct')}
+          </h2>
         </div>
-        <Button variant="ghost" size="icon" aria-label={common('close')} nativeButton={false}
-          render={<Link href="/admin/products" replace />}>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={submitting}
+          aria-label={common('close')}
+          nativeButton={false}
+          render={<Link href="/admin/products" replace />}
+        >
           <X />
         </Button>
       </div>
@@ -57,16 +76,25 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
           <LocalizedFields
             legend={t('productName')}
             name="name"
-            placeholders={{ en: t('nameEnglishPlaceholder'), ar: t('nameArabicPlaceholder') }}
+            placeholders={{
+              en: t('nameEnglishPlaceholder'),
+              ar: t('nameArabicPlaceholder'),
+            }}
           />
           <LocalizedFields
             legend={t('description')}
             name="description"
-            placeholders={{ en: t('descriptionEnglishPlaceholder'), ar: t('descriptionArabicPlaceholder') }}
+            placeholders={{
+              en: t('descriptionEnglishPlaceholder'),
+              ar: t('descriptionArabicPlaceholder'),
+            }}
           />
           <ProductCodeFields {...code} editing={editing} />
           <ProductOptions />
-          <ProductImages disabled={submitting} onPendingChange={setPreparingImages} />
+          <ProductImage
+            disabled={submitting}
+            onPendingChange={setPreparingImages}
+          />
 
           <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
             <legend className="px-2 font-semibold">{t('notes')}</legend>
@@ -75,10 +103,16 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
                 onInputCapture={normalizeInputDigits}
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesEnglishPlaceholder')}
-                maxLength={maxProductNotesLength} aria-describedby="product-notes-en-count" aria-invalid={Boolean(errors.notesEn)}
+                maxLength={maxProductNotesLength}
+                aria-describedby="product-notes-en-count"
+                aria-invalid={Boolean(errors.notesEn)}
                 {...register('notesEn')}
               />
-              <CharacterCount id="product-notes-en-count" count={(notesEn ?? '').length} max={maxProductNotesLength} />
+              <CharacterCount
+                id="product-notes-en-count"
+                count={(notesEn ?? '').length}
+                max={maxProductNotesLength}
+              />
             </Field>
             <Field label={common('arabic')} error={errors.notesAr?.message}>
               <textarea
@@ -86,25 +120,50 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
                 dir="rtl"
                 className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
                 placeholder={t('notesArabicPlaceholder')}
-                maxLength={maxProductNotesLength} aria-describedby="product-notes-ar-count" aria-invalid={Boolean(errors.notesAr)}
+                maxLength={maxProductNotesLength}
+                aria-describedby="product-notes-ar-count"
+                aria-invalid={Boolean(errors.notesAr)}
                 {...register('notesAr')}
               />
-              <CharacterCount id="product-notes-ar-count" count={(notesAr ?? '').length} max={maxProductNotesLength} />
+              <CharacterCount
+                id="product-notes-ar-count"
+                count={(notesAr ?? '').length}
+                max={maxProductNotesLength}
+              />
             </Field>
           </fieldset>
         </div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           <ProductCheckbox name="availability" label={t('availableQuestion')} />
-          <ProductCheckbox name="featured" label={t('featuredQuestion')} hint={t('featuredHelp')} />
+          <ProductCheckbox
+            name="featured"
+            label={t('featuredQuestion')}
+            hint={t('featuredHelp')}
+          />
         </div>
       </fieldset>
 
       <div className="mt-7 flex gap-2">
-        <Button type="submit" disabled={submitting || waitingForCode || preparingImages} className="bg-brand hover:bg-brand-hover">
-          {submitting || preparingImages ? <PendingLabel>{t(submitting ? 'saving' : 'preparingImages')}</PendingLabel> : t('save')}
+        <Button
+          type="submit"
+          disabled={submitting || waitingForCode || preparingImages}
+          className="bg-brand hover:bg-brand-hover"
+        >
+          {submitting || preparingImages ? (
+            <PendingLabel>
+              {t(submitting ? 'saving' : 'preparingImages')}
+            </PendingLabel>
+          ) : (
+            t('save')
+          )}
         </Button>
-        <Button variant="outline" nativeButton={false} render={<Link href="/admin/products" replace />}>
+        <Button
+          variant="outline"
+          disabled={submitting}
+          nativeButton={false}
+          render={<Link href="/admin/products" replace />}
+        >
           {common('cancel')}
         </Button>
       </div>
@@ -112,24 +171,30 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
   );
 }
 
-function ProductImages({ disabled, onPendingChange }: { disabled: boolean; onPendingChange: (pending: boolean) => void }) {
+function ProductImage({
+  disabled,
+  onPendingChange,
+}: {
+  disabled: boolean;
+  onPendingChange: (pending: boolean) => void;
+}) {
   const t = useTranslations('admin.product');
-  const { control, setValue, trigger, formState: { errors } } = useFormContext<ProductFormState>();
-  const existingImages = useWatch({ control, name: 'existingImages' });
-  const imageError = errors.images?.root?.message ?? errors.images?.message ??
-    Array.from({ length: maxProductImages }, (_, index) => errors.images?.[index]?.message).find(Boolean);
+  const {
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<ProductFormState>();
+  const [file, savedImage] = useWatch({ control, name: ['image', 'savedImage'] });
+  const imageError = errors.image?.message;
 
   return (
     <fieldset className="min-w-0 rounded-xl border p-4">
       <legend className="px-2 font-semibold">{t('images')}</legend>
-      <p className="mb-3 text-sm text-muted-foreground">{t('imagesHelp')}</p>
-      <ProductImageUpload
-        existingImages={existingImages}
-        onExistingImagesChange={(images) => {
-          setValue('existingImages', images, { shouldDirty: true });
-          void trigger('images');
-        }}
-        onFilesChange={(files) => setValue('images', files, { shouldDirty: true, shouldValidate: true })}
+      <CatalogImageField
+        file={file}
+        savedSrc={savedImage}
+        invalid={Boolean(imageError)}
+        onChange={(image) => setValue('image', image, { shouldDirty: true, shouldValidate: true })}
         onPendingChange={onPendingChange}
         disabled={disabled}
       />

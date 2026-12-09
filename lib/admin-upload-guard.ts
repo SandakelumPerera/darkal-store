@@ -1,10 +1,25 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { readAdminSession } from '@/lib/admin-auth';
 import { consumeGuestLimit } from '@/lib/guest-order-rate-limit';
 import { OrderApiError } from '@/lib/order-errors';
+import { CatalogImageError } from '@/lib/image-processing';
 
 const maxUploadBodyBytes = 16 * 1024 * 1024;
+
+export function adminUploadFailure(error: unknown, fallback: string) {
+  const code = error instanceof CatalogImageError ? error.code : fallback;
+  return NextResponse.json({ code, error: code }, { status: code === 'imageStorageFailed' ? 503 : 400 });
+}
+
+export async function catalogCreateId(request: NextRequest, kind: 'product' | 'offer') {
+  const key = request.headers.get('idempotency-key');
+  if (!key || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(key)) return undefined;
+  const session = await readAdminSession(request);
+  if (!session) return undefined;
+  return createHash('sha256').update(`${kind}:${session.id}:${key.toLowerCase()}`).digest('hex').slice(0, 24);
+}
 
 export async function readAdminUploadForm(request: NextRequest) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('multipart/form-data;') || !request.body) {

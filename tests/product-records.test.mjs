@@ -14,17 +14,16 @@ function parse(product) {
   return parseProductForm(form);
 }
 
-test('server requires a new or valid retained product image', () => {
-  for (const existingImages of [undefined, [], [''], ['/invalid-image']]) {
-    assert.throws(() => parse({ ...base, existingImages }), /at least one product image/);
-  }
-  assert.deepEqual(parse(base).existingImages, base.existingImages);
+test('server parses an optional replacement and accepts only a single file', () => {
+  assert.equal(parse(base).image, undefined);
   const form = new FormData();
   form.set('product', JSON.stringify({ ...base, existingImages: [] }));
   form.append('images', new File([], 'empty.png', { type: 'image/png' }));
-  assert.throws(() => parseProductForm(form), /at least one product image/);
+  assert.throws(() => parseProductForm(form), /imageInvalid/);
   form.set('images', new File(['photo'], 'cumin.png', { type: 'image/png' }));
-  assert.equal(parseProductForm(form).images.length, 1);
+  assert.equal(parseProductForm(form).image.name, 'cumin.png');
+  form.append('image', new File(['photo'], 'replacement.png', { type: 'image/png' }));
+  assert.throws(() => parseProductForm(form), /imageLimit/);
 });
 
 test('server parsing keeps omitted and explicitly cleared discounts distinct', () => {
@@ -49,7 +48,7 @@ test('Mongoose maps and plain records produce identical localized option snapsho
   const record = {
     _id: 'one', sku: 'SPC-0001', description: name, category: { en: 'Spices', ar: 'بهارات' },
     featured: true, availability: true, available_options: { '25g': 101, '50g': 250 },
-    optionDiscounts: { '25g': { ...discount, expiresAt: null } }, product_image_urls: ['/first', '/second'],
+    optionDiscounts: { '25g': { ...discount, expiresAt: null } }, images: [{ url: '/first' }, { url: '/second' }],
   };
   const result = mapStorefrontRecord(record, 0);
   assert.deepEqual(result, mapStorefrontRecord({

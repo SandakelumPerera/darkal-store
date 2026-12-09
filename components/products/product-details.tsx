@@ -27,7 +27,7 @@ export function ProductDetails({ product, locale }: { product: StorefrontProduct
 
   return (
     <article className="mx-auto my-6 grid w-full max-w-[1366px] gap-8 rounded-3xl border bg-card p-4 sm:p-7 lg:grid-cols-2 lg:gap-12" dir="ltr">
-      <ProductGallery images={product.images} name={product.name[language]} arabic={ar} />
+      <ProductGallery image={product.image} blurDataURL={product.imageBlurDataURL} name={product.name[language]} arabic={ar} />
 
       <div className="flex min-w-0 flex-col gap-6 py-1" dir={ar ? 'rtl' : 'ltr'}>
         <nav aria-label={ar ? 'مسار التنقل' : 'Breadcrumb'} className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">

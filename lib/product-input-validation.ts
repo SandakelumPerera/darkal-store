@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength, maxProductOptions } from '@/data/product-limits';
-import { maxProductImages } from '@/data/product-images';
 import { validOptionKey } from '@/lib/option-map';
 
 const localized = (max: number, required = false) => z.object({
@@ -23,5 +22,4 @@ export const productInputSchema = z.object({
     expiresAt: z.string().nullable().optional(), startsAt: z.string().nullable().optional(),
   })).optional(),
   additional_notes: localized(maxProductNotesLength).optional(),
-  existingImages: z.array(z.string().max(2048)).max(maxProductImages).optional(),
 });

@@ -1,4 +1,5 @@
 import 'server-only';
+import { catalogImageSchema } from '@/models/catalog-image';
 
 import mongoose, {
   Schema,
@@ -8,9 +9,7 @@ import mongoose, {
 } from 'mongoose';
 import {
   maxBundleLines,
-  maxOfferImageBytes,
   offerCodePattern,
-  offerImageUrl,
 } from '@/data/bundle-offer';
 import {
   validBundleDiscount,
@@ -58,14 +57,7 @@ const bundleOfferSchema = new Schema(
       required: true,
       validate: validBundleDiscount,
     },
-    imageUrl: { type: String, required: true, immutable: true },
-    imageBytes: {
-      type: Buffer,
-      required: true,
-      select: false,
-      validate: (value: Buffer) =>
-        value.length > 0 && value.length <= maxOfferImageBytes,
-    },
+    image: { type: catalogImageSchema, required: true },
     expiresAt: { type: Date, default: null },
     startsAt: { type: Date, default: null },
     isActive: { type: Boolean, required: true, default: true },
@@ -77,8 +69,6 @@ bundleOfferSchema.pre('validate', function () {
   if (this.startsAt && this.expiresAt && this.expiresAt <= this.startsAt) {
     this.invalidate('expiresAt', 'Expiration must be after the start.');
   }
-  if (this.imageUrl !== offerImageUrl(this.code))
-    this.invalidate('imageUrl', 'Image URL must match the offer code.');
 });
 
 type BundleOfferFields = InferSchemaType<typeof bundleOfferSchema>;

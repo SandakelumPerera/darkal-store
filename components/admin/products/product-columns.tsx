@@ -1,5 +1,5 @@
-import Image from 'next/image';
-import { Package, Pencil, Trash2 } from 'lucide-react';
+import { CatalogImage } from '@/components/shared/catalog-image';
+import { Pencil, Trash2 } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,11 +46,9 @@ export function productColumns({ t, actionsLabel, locale, money, loading, onDele
       sortFn: (a, b) => collator.compare(name(a.original), name(b.original)),
       cell: ({ row: { original: product } }) => (
         <div className="flex items-center gap-3">
-          {product.product_image_urls[0] ? (
-            <Image unoptimized width={44} height={44} src={product.product_image_urls[0]} alt="" className="size-11 rounded-md border object-cover" />
-          ) : (
-            <div className="grid size-11 place-items-center rounded-md bg-muted"><Package className="size-5" /></div>
-          )}
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-md border bg-muted">
+            <CatalogImage src={product.image?.url} blurDataURL={product.image?.blurDataURL} alt="" sizes="44px" className="object-cover" />
+          </div>
           <div>
             <p className="font-medium">{name(product)}</p>
             <p className="text-xs text-muted-foreground">{product.sku}</p>

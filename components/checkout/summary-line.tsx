@@ -1,5 +1,4 @@
-import Image from 'next/image';
-import { Package } from 'lucide-react';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import { useLocale, useTranslations } from 'next-intl';
 import type { QuotedLine } from '@/data/cart-quotation';
 import { formatPrice } from '@/utils/money';
@@ -12,8 +11,7 @@ export function SummaryLine({ line }: { line: QuotedLine }) {
   return (
     <li className="grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)] gap-3 py-4">
       <div className="relative size-14 overflow-hidden rounded-xl bg-muted">
-        {line.presentation?.image ? <Image src={line.presentation.image} alt={name} fill unoptimized sizes="56px" className="object-cover" />
-          : <Package aria-hidden className="m-4 size-6 text-muted-foreground" />}
+        <CatalogImage src={line.presentation?.image} alt={name} sizes="56px" className="object-cover" />
       </div>
       <div className="min-w-0 space-y-1.5">
         <div className="flex items-start justify-between gap-2">

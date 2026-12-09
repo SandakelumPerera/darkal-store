@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import mongoose from 'mongoose';
-import { adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
+import { adminUploadFailure, adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
 import { deleteAdminCategory, saveAdminCategory } from '@/lib/admin-category-data';
@@ -17,7 +17,7 @@ async function mutate(request: NextRequest, context: Context, remove: boolean) {
     if (rejected) return rejected;
     return NextResponse.json({ category: await saveAdminCategory(await readAdminUploadForm(request), id) });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed' }, { status: 400 });
+    return adminUploadFailure(error, error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed');
   }
 }
 export const PUT = (request: NextRequest, context: Context) => mutate(request, context, false);

@@ -8,6 +8,7 @@ export type ManagedCategory = {
   code: string;
   name: LocalizedText;
   image: string;
+  imageBlurDataURL?: string;
   enabled: boolean;
   sortOrder: number;
 };

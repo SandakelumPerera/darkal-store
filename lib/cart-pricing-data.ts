@@ -1,4 +1,5 @@
 import 'server-only';
+import { productImage } from '@/data/product-images';
 
 import type { CartOffer, CartPricingData, CartProduct, CartQuotationRequest } from '@/data/cart-quotation';
 import { connectDB } from '@/lib/mongodb';
@@ -11,7 +12,7 @@ export async function loadCartPricingData(request: CartQuotationRequest): Promis
   const offerIds = [...new Set(request.items.flatMap((item) => item.type === 'bundle' ? [item.offerId] : []))];
   const [entries, code] = await Promise.all([
     offerIds.length ? BundleOffer.find({ _id: { $in: offerIds } })
-      .select('items discountFils isActive startsAt expiresAt title imageUrl') : [],
+      .select('items discountFils isActive startsAt expiresAt title image') : [],
     request.discountCode ? DiscountCode.findOne({ code: request.discountCode })
       .select('code type value minimumSubtotalFils isActive startsAt expiresAt') : null,
   ]);
@@ -22,7 +23,7 @@ export async function loadCartPricingData(request: CartQuotationRequest): Promis
       })),
       discountFils: entry.discountFils, isActive: entry.isActive, startsAt: entry.startsAt ?? null, expiresAt: entry.expiresAt ?? null,
       presentation: {
-        name: entry.title ? { en: entry.title.en, ar: entry.title.ar } : undefined, image: entry.imageUrl,
+        name: entry.title ? { en: entry.title.en, ar: entry.title.ar } : undefined, image: entry.image.url,
       },
     },
   ]));
@@ -31,14 +32,14 @@ export async function loadCartPricingData(request: CartQuotationRequest): Promis
     ...[...offers.values()].flatMap((offer) => offer.items.map((item) => item.productId)),
   ])];
   const records = productIds.length ? await Product.find({ _id: { $in: productIds } })
-    .select('availability status available_options optionDiscounts name product_image_urls category') : [];
+    .select('availability status available_options optionDiscounts name image images category') : [];
   const products = new Map<string, CartProduct>(records.map((entry) => [
     entry._id.toString(), {
       availability: entry.availability, status: entry.status,
       available_options: Object.fromEntries(entry.available_options ?? []),
       optionDiscounts: Object.fromEntries(entry.optionDiscounts ?? []),
       presentation: {
-        name: entry.name ? { en: entry.name.en, ar: entry.name.ar } : undefined, image: entry.product_image_urls[0],
+        name: entry.name ? { en: entry.name.en, ar: entry.name.ar } : undefined, image: productImage(entry)?.url,
         category: entry.category ? { en: entry.category.en, ar: entry.category.ar } : undefined,
       },
     },

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import Link from 'next/link';
 import { Tag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -52,10 +52,10 @@ export default function OfferCard({
       )}
         <CardContent className="grid h-full gap-0 p-0 md:grid-cols-[2fr_3fr]">
           <div className="relative min-h-64 overflow-hidden bg-muted sm:min-h-80 md:min-h-[390px]">
-            <Image
+            <CatalogImage
               src={offer.productImage}
               alt={offer.title[language]}
-              fill
+              blurDataURL={offer.imageBlurDataURL}
               sizes="(min-width: 1366px) 515px, (min-width: 768px) 40vw, 100vw"
               className="object-cover"
             />

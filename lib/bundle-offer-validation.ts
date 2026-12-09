@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { scheduleError } from '@/utils/schedule';
-import { maxBundleLines, maxOfferImageBytes } from '@/data/bundle-offer';
-import { productImageTypes } from '@/data/product-images';
+import { maxBundleLines } from '@/data/bundle-offer';
+import { maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { validBundleDiscount, validBundleQuantity } from '@/utils/bundle-pricing';
 
 export const offerTitle = z.string().trim().min(1, 'required').max(200, 'titleTooLong');
@@ -33,7 +33,7 @@ export function validateOfferSchedule(values: { startsAt?: string | null; expire
 
 export const offerImageSchema = z.file()
   .min(1, 'imageInvalid')
-  .max(maxOfferImageBytes, 'imageTooLarge')
+  .max(maxProductImageBytes, 'imageTooLarge')
   .refine((file) => productImageTypes.includes(file.type), 'imageInvalid');
 
 export class BundleOfferError extends Error {

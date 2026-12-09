@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { catalogImage } from './helpers/catalog-image-fixture.mjs';
 import test from 'node:test';
 import mongoose from 'mongoose';
 import Product from '../models/Product.ts';
@@ -16,13 +17,13 @@ test('public quotation API validates before DB, batches live reads, projects fie
   const records = new Map([[id(1), {
     _id: id(1), availability: true, status: true, available_options: { small: 1000 },
     optionDiscounts: { small: { percentage: 25, isActive: true } }, sku: 'SECRET-SKU',
-    name: { en: 'Pepper', ar: 'فلفل' }, product_image_urls: ['/pepper.jpg'],
+    name: { en: 'Pepper', ar: 'فلفل' }, images: [catalogImage('/pepper.jpg')],
     category: { en: 'Spices', ar: 'توابل' },
   }]]);
   const offers = new Map([[id(2), {
     _id: id(2), items: [{ productId: id(1), optionKey: 'small', quantity: 2 }],
-    discountFils: 500, isActive: true, expiresAt: null, imageBytes: Buffer.from('secret'),
-    title: { en: 'Spice box', ar: 'باقة توابل' }, imageUrl: '/bundle.jpg',
+    discountFils: 500, isActive: true, expiresAt: null,
+    title: { en: 'Spice box', ar: 'باقة توابل' }, image: catalogImage('/bundle.jpg'),
   }]]);
   let code = { code: 'SAVE', type: 'fixed', value: 100, minimumSubtotalFils: 0,
     isActive: true, expiresAt: new Date('2099-01-01') };
@@ -37,8 +38,8 @@ test('public quotation API validates before DB, batches live reads, projects fie
       },
     }));
   }
-  const products = find(Product, records, 'availability status available_options optionDiscounts name product_image_urls category');
-  find(BundleOffer, offers, 'items discountFils isActive startsAt expiresAt title imageUrl');
+  const products = find(Product, records, 'availability status available_options optionDiscounts name image images category');
+  find(BundleOffer, offers, 'items discountFils isActive startsAt expiresAt title image');
   t.mock.method(DiscountCode, 'findOne', (filter) => ({
     select: async (projection) => {
       assert.equal(filter.code, 'SAVE');
@@ -70,7 +71,7 @@ test('public quotation API validates before DB, batches live reads, projects fie
   assert.equal(result.body.quotation.items[1].presentation.category.ar, 'توابل');
   assert.equal(result.body.quotation.items[1].options[0].name.en, 'Pepper');
   assert.equal(JSON.stringify(result.body).includes('SECRET'), false);
-  assert.equal(JSON.stringify(result.body).includes('imageBytes'), false);
+  assert.equal(JSON.stringify(result.body).includes('sha256'), false);
   assert.deepEqual(queries, [{ model: 'BundleOffer', ids: [id(2)] }, { model: 'Product', ids: [id(1)] }]);
 
   code.minimumSubtotalFils = 3300;
