@@ -1,7 +1,4 @@
-import { CharacterCount } from '@/components/shared/character-count';
-import { maxProductNotesLength } from '@/data/product-limits';
 import { useState, type FormEventHandler } from 'react';
-import { normalizeInputDigits } from '@/utils/input-digits';
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { X } from 'lucide-react';
@@ -10,7 +7,6 @@ import { Link } from '@/utils/i18n/routing';
 import { PendingLabel } from '../admin-status';
 import { ProductCodeFields } from './product-code-fields';
 import {
-  Field,
   FieldMessage,
   LocalizedFields,
   ProductCheckbox,
@@ -30,15 +26,6 @@ type Props = {
 export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
   const t = useTranslations('admin.product');
   const common = useTranslations('admin.common');
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<ProductFormState>();
-  const [notesEn, notesAr] = useWatch({
-    control,
-    name: ['notesEn', 'notesAr'],
-  });
   const [preparingImages, setPreparingImages] = useState(false);
   const waitingForCode = code.generatingCode;
 
@@ -96,42 +83,11 @@ export function ProductForm({ code, editing, submitting, onSubmit }: Props) {
             onPendingChange={setPreparingImages}
           />
 
-          <fieldset className="grid gap-4 rounded-xl border p-4 md:grid-cols-2">
-            <legend className="px-2 font-semibold">{t('notes')}</legend>
-            <Field label={common('english')} error={errors.notesEn?.message}>
-              <textarea
-                onInputCapture={normalizeInputDigits}
-                className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
-                placeholder={t('notesEnglishPlaceholder')}
-                maxLength={maxProductNotesLength}
-                aria-describedby="product-notes-en-count"
-                aria-invalid={Boolean(errors.notesEn)}
-                {...register('notesEn')}
-              />
-              <CharacterCount
-                id="product-notes-en-count"
-                count={(notesEn ?? '').length}
-                max={maxProductNotesLength}
-              />
-            </Field>
-            <Field label={common('arabic')} error={errors.notesAr?.message}>
-              <textarea
-                onInputCapture={normalizeInputDigits}
-                dir="rtl"
-                className="min-h-24 w-full rounded-md border bg-transparent p-2.5 text-sm"
-                placeholder={t('notesArabicPlaceholder')}
-                maxLength={maxProductNotesLength}
-                aria-describedby="product-notes-ar-count"
-                aria-invalid={Boolean(errors.notesAr)}
-                {...register('notesAr')}
-              />
-              <CharacterCount
-                id="product-notes-ar-count"
-                count={(notesAr ?? '').length}
-                max={maxProductNotesLength}
-              />
-            </Field>
-          </fieldset>
+          <LocalizedFields
+            legend={t('notes')}
+            name="notes"
+            placeholders={{ en: t('notesEnglishPlaceholder'), ar: t('notesArabicPlaceholder') }}
+          />
         </div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-2">

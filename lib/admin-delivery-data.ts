@@ -6,19 +6,19 @@ import { DeliveryError, deliveryCitySchema, deliverySettingsSchema, parseDeliver
 
 function serializeCity(entry: InstanceType<typeof DeliveryCity>): AdminDeliveryCity {
   return {
-    _id: entry._id.toString(), identifier: entry.identifier,
+    _id: entry._id.toString(),
     name: { en: entry.name!.en, ar: entry.name!.ar },
-    feeFils: entry.feeFils, isActive: entry.isActive,
+    feeFils: entry.feeFils,
   };
 }
 
 export async function listDeliveryCities() {
-  return (await DeliveryCity.find().sort({ identifier: 1 })).map(serializeCity);
+  return (await DeliveryCity.find({ isActive: true }).sort({ 'name.en': 1, _id: 1 })).map(serializeCity);
 }
 
 async function findCity(id: string) {
   const city = await DeliveryCity.findById(id);
-  if (!city) throw new DeliveryError('notFound', 404);
+  if (!city?.isActive) throw new DeliveryError('notFound', 404);
   return city;
 }
 
@@ -35,13 +35,14 @@ export async function createDeliveryCity(input: unknown) {
 export async function updateDeliveryCity(id: string, input: unknown) {
   const values = parseDelivery(deliveryCitySchema, input);
   const entry = await findCity(id);
-  if (values.identifier !== entry.identifier) throw new DeliveryError('identifierImmutable');
   entry.set(values);
   return serializeCity(await entry.save());
 }
 
 export async function deleteDeliveryCity(id: string) {
-  if (!await DeliveryCity.findByIdAndDelete(id)) throw new DeliveryError('notFound', 404);
+  const entry = await findCity(id);
+  entry.isActive = false;
+  await entry.save();
 }
 
 export async function saveDeliverySettings(input: unknown) {

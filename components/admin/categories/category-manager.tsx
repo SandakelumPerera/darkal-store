@@ -7,7 +7,7 @@ import { useAdminCategories } from '@/components/shared/category-provider';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { Link } from '@/utils/i18n/routing';
-import { adminRequest } from '@/components/admin/admin-api';
+import { AdminRequestError, adminRequest } from '@/components/admin/admin-api';
 import { toast } from '@/components/ui/toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { PendingLabel } from '../admin-status';
@@ -18,6 +18,7 @@ export function CategoryManager() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ManagedCategory | null>(null);
+  const [productCount, setProductCount] = useState<number>();
   const mutationPending = useRef(false);
   const t = useTranslations('admin.categories');
   const router = useRouter();
@@ -31,6 +32,11 @@ export function CategoryManager() {
       toast.add({ type: 'success', title: t('deleted') });
       router.refresh();
     } catch (error) {
+      const count = error instanceof AdminRequestError ? error.details?.productCount : undefined;
+      if (error instanceof AdminRequestError && error.code === 'referenced' && typeof count === 'number') {
+        setProductCount(count);
+        return;
+      }
       const code = error instanceof Error ? error.message : 'saveFailed';
       setError(code);
       toast.add({ type: 'error', title: t.has(code) ? t(code) : t('saveFailed') });
@@ -40,18 +46,20 @@ export function CategoryManager() {
     <header className="flex items-center justify-between gap-3"><h1 className="text-3xl font-semibold">{t('title')}</h1><Button nativeButton={false} render={<Link href="/admin/categories/new" />}><Plus data-icon="inline-start" />{t('add')}</Button></header>
     <p className="text-sm text-muted-foreground">{t('help')}</p>
     {error && <p role="alert">{t.has(error) ? t(error) : t('saveFailed')}</p>}
-    <CategoryTable categories={categories} busy={busy} onDelete={setDeleteTarget} />
+    <CategoryTable categories={categories} busy={busy} onDelete={category => { setProductCount(undefined); setDeleteTarget(category); }} />
     <AlertDialog open={deleteTarget !== null} onOpenChange={open => { if (!open && !busy) setDeleteTarget(null); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('deleteWarning')}</AlertDialogDescription>
+          <AlertDialogDescription aria-live="polite">
+            {productCount === undefined ? t('deleteWarning') : t('referenced', { count: productCount })}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>{t('cancel')}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" className="bg-destructive text-white hover:bg-destructive/90" disabled={busy} onClick={confirmDelete}>
+          {productCount === undefined && <AlertDialogAction variant="destructive" className="bg-destructive text-white hover:bg-destructive/90" disabled={busy} onClick={confirmDelete}>
             {busy ? <PendingLabel>{t('deleting')}</PendingLabel> : t('delete')}
-          </AlertDialogAction>
+          </AlertDialogAction>}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

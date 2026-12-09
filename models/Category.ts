@@ -10,10 +10,9 @@ const schema = new Schema({
   },
   // Slugs are immutable public query values; changing names/codes keeps links valid.
   slug: { type: String, required: true, unique: true, immutable: true },
-  code: { type: String, required: true, unique: true, set: normalizeCategoryCode },
+  code: { type: String, required: true, unique: true, immutable: true, set: normalizeCategoryCode },
   image: { type: catalogImageSchema, required: true },
   enabled: { type: Boolean, default: true },
-  sortOrder: { type: Number, default: 0, min: 0, max: 9999, validate: Number.isSafeInteger },
   deleted: { type: Boolean, default: false },
 }, { timestamps: true, optimisticConcurrency: true });
 

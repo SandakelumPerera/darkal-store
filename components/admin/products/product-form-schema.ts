@@ -9,6 +9,8 @@ import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 
 const required = z.string().min(1, 'common.required');
 const requiredName = required.max(maxProductNameLength, 'product.nameTooLong').refine((value) => value.trim().length > 0, 'common.required');
+const requiredDescription = required.max(maxProductDescriptionLength, 'product.descriptionTooLong')
+  .refine((value) => value.trim().length > 0, 'common.required');
 const priceOptionSchema = z.object({
   quantity: z.string().transform(normalizeDigits),
   unit: z.string(),
@@ -49,8 +51,8 @@ export const productFormSchema = z.object({
   skuChangeConfirmed: z.boolean().optional(),
   nameEn: requiredName,
   nameAr: requiredName,
-  descriptionEn: required.max(maxProductDescriptionLength, 'product.descriptionTooLong'),
-  descriptionAr: required.max(maxProductDescriptionLength, 'product.descriptionTooLong'),
+  descriptionEn: requiredDescription,
+  descriptionAr: requiredDescription,
   categorySlug: z.string().min(1, 'product.categoryRequired'),
   options: z.array(priceOptionSchema).min(1, 'product.invalidOption').max(maxProductOptions, 'product.optionLimit'),
   image: z.file().max(maxProductImageBytes, 'product.imageTooLarge').refine(

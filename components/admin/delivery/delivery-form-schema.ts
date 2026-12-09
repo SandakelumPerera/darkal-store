@@ -24,10 +24,8 @@ export const settingsFormSchema = z.object({
 
 export function cityDefaults(entry?: AdminDeliveryCity): z.input<typeof cityFormSchema> {
   return {
-    identifier: entry?.identifier ?? '',
     name: entry?.name ?? { en: '', ar: '' },
     feeFils: entry ? formatJodInput(entry.feeFils) : '',
-    isActive: entry?.isActive ?? true,
   };
 }
 export function settingsDefaults(entry = defaultDeliverySettings()): z.input<typeof settingsFormSchema> {

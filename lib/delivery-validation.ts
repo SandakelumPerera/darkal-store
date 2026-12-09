@@ -8,14 +8,11 @@ const bilingual = (maximum: number, required = false) => z.strictObject({
   ar: required ? text(maximum).min(1, 'nameInvalid') : text(maximum),
 });
 
-export const cityIdentifier = z.string().trim().toLowerCase()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'identifierInvalid').max(64, 'identifierInvalid');
+const cityIdentifier = z.string().trim().toLowerCase().regex(/^[a-f0-9]{24}$/, 'identifierInvalid');
 
 export const deliveryCitySchema = z.strictObject({
-  identifier: cityIdentifier,
   name: bilingual(100, true),
   feeFils: money,
-  isActive: z.boolean(),
 });
 
 export const deliverySettingsSchema = z.strictObject({

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { guestOrderFixture } from './helpers/guest-order-fixture.mjs';
+import { ammanId } from './helpers/cart-delivery-fixture.mjs';
 import { guestCheckoutCookie, issueGuestSession } from '../lib/guest-checkout-security.ts';
 
 test('delivery orders store normalized customer, COD statuses, immutable price/item snapshots and history', async (t) => {
@@ -21,7 +22,7 @@ test('delivery orders store normalized customer, COD statuses, immutable price/i
   assert.equal(order.snapshot.notes, 'Please call on arrival.');
   assert.equal(order.snapshot.quotation.items.length, 2);
   assert.equal(order.snapshot.quotation.finalPayableTotalFils, 6004);
-  assert.equal(order.snapshot.quotation.fulfillment.city.identifier, 'amman');
+  assert.equal(order.snapshot.quotation.fulfillment.city.identifier, ammanId);
   assert.equal(order.snapshot.deliveryAddress.building, '12');
   assert.equal(state.orders.get(order.reference).statusHistory[0].actor, 'SYSTEM');
   assert.doesNotMatch(JSON.stringify(result.body), /guestSessionHash|idempotencyKeyHash|requestHash|acknowledgment|__v/);

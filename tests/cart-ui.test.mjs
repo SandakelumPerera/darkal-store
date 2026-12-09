@@ -81,7 +81,7 @@ for (const locale of ['en', 'ar']) {
     assert.match(html, /data-slot="cart-item-actions" class="col-span-full/);
     assert.match(html, /sm:col-start-3/);
     assert.match(html, /<details/);
-    assert.match(html, /<textarea[^>]*maxLength="500"/i);
+    assert.match(html, /<textarea[^>]*maxLength="1000"/i);
     assert.match(html, new RegExp(locale === 'en' ? 'Do you have additional notes' : 'هل لديك ملاحظات إضافية'));
   });
   test(`bundles list included products, options and quantities even in the Sheet in ${locale}`, () => {

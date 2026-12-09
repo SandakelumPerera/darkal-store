@@ -1,4 +1,5 @@
 import 'server-only';
+import { maxDescriptionLength } from '@/data/form-limits';
 import { catalogImageSchema } from '@/models/catalog-image';
 
 import mongoose, {
@@ -44,7 +45,7 @@ const bundleOfferSchema = new Schema(
       match: offerCodePattern,
     },
     title: { type: localizedText(200), required: true },
-    description: { type: localizedText(4000), required: true },
+    description: { type: localizedText(maxDescriptionLength), required: true },
     items: {
       type: [bundleItemSchema],
       required: true,

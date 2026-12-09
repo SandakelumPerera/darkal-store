@@ -14,7 +14,6 @@ export async function deliveryAdminResponse(request: NextRequest, action: () => 
     if (error instanceof mongoose.Error.VersionError || error instanceof mongoose.Error.DocumentNotFoundError) {
       return fail('conflict', 409);
     }
-    if (error instanceof Error && 'code' in error && error.code === 11000) return fail('duplicateIdentifier', 409);
     return fail('requestFailed', 500);
   }
 }

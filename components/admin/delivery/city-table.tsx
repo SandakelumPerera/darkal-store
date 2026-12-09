@@ -29,7 +29,6 @@ export function CityTable({ data, error, retry, busy, onDelete }: Props) {
   const common = useTranslations('admin.common');
   const locale = useLocale();
   const columns = useMemo((): DataTableColumn<AdminDeliveryCity>[] => [
-    { accessorKey: 'identifier', header: t('identifier'), cell: ({ row }) => <bdi>{row.original.identifier}</bdi> },
     ...(['en', 'ar'] as const).map((language): DataTableColumn<AdminDeliveryCity> => ({
       id: `name-${language}`, accessorFn: (city) => city.name[language],
       header: t(language === 'en' ? 'nameEn' : 'nameAr'),
@@ -37,10 +36,6 @@ export function CityTable({ data, error, retry, busy, onDelete }: Props) {
     })),
     { accessorKey: 'feeFils', header: t('fee'), meta: { skeleton: <Skeleton className="h-4 w-16" /> },
       cell: ({ row }) => formatPrice(row.original.feeFils, locale) },
-    { accessorKey: 'isActive', header: t('status'), filterFn: 'equals',
-      cell: ({ row }) => <span className={row.original.isActive ? 'text-brand-readable' : 'text-muted-foreground'}>
-        {t(row.original.isActive ? 'active' : 'inactive')}
-      </span> },
     { id: 'actions', header: common('actions'), meta: { align: 'end', skeleton: <DataTableActionsSkeleton /> },
       cell: ({ row }) => (
         <div className="flex justify-end gap-1">
@@ -53,21 +48,14 @@ export function CityTable({ data, error, retry, busy, onDelete }: Props) {
   ], [t, common, locale, busy, onDelete]);
   const table = useDataTable({
     data: data ?? empty, columns, getRowId: (entry) => entry._id,
-    globalFilterFn: (row, _id, value: unknown) => [row.original.identifier, ...Object.values(row.original.name)]
+    globalFilterFn: (row, _id, value: unknown) => Object.values(row.original.name)
       .some((text) => text.toLowerCase().includes(String(value).trim().toLowerCase())),
   });
-  const status = table.getColumn('isActive');
-  const active = status?.getFilterValue();
   return (
     <>
       <div className="mb-5 flex flex-wrap gap-3">
         <Input className="min-w-40 flex-1" aria-label={t('search')} placeholder={t('search')}
           value={table.state.globalFilter ?? ''} onChange={(event) => table.setGlobalFilter(event.target.value)} />
-        <select aria-label={t('status')} className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-          value={active === undefined ? '' : active ? 'active' : 'inactive'}
-          onChange={(event) => status?.setFilterValue(event.target.value ? event.target.value === 'active' : undefined)}>
-          <option value="">{t('allStatuses')}</option><option value="active">{t('active')}</option><option value="inactive">{t('inactive')}</option>
-        </select>
         <Button nativeButton={false} render={<Link href={`${deliveryPath}/new`} />}><Plus />{t('create')}</Button>
         <Button variant="outline" nativeButton={false} render={<Link href={`${deliveryPath}/settings`} />}><Settings />{t('settings')}</Button>
       </div>

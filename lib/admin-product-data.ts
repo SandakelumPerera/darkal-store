@@ -1,5 +1,7 @@
 import 'server-only';
 
+import mongoose from 'mongoose';
+import Category from '@/models/Category';
 import ProductSequence from '@/models/ProductSequence';
 import { getAdminCategory, getCategories, resolveProductCategory } from '@/lib/category-data';
 import { optionMap } from '@/lib/option-map';
@@ -12,6 +14,7 @@ import type { AdminProduct } from '@/data/admin-product';
 import { productImage, type CatalogImage } from '@/data/product-images';
 import type { ManagedCategory } from '@/data/category';
 import { literalSearch, normalizeAdminListQuery, pageBounds } from '@/lib/admin-list-query';
+import { withCategoryWrite } from '@/lib/category-write';
 
 export async function generateSku(categoryCode: string, excludeProductId?: string) {
   const prefix = categoryCode.toUpperCase();
@@ -96,7 +99,15 @@ async function saveSubmittedProduct(
   const values = { ...submitted.values, categoryId: category._id, category: category.name, sku, image };
   const product = current ? current.set(values) : new Product(createId ? { ...values, _id: createId } : values);
   if (current?.images) product.set('images', undefined);
-  await product.save();
+  if (String(current?.categoryId) === category._id) {
+    await product.save();
+  } else {
+    await withCategoryWrite(category._id, async () => {
+      const filter = { _id: category._id, deleted: { $ne: true }, enabled: true };
+      if (!await Category.exists(filter)) throw new mongoose.Error.DocumentNotFoundError(category._id);
+      await product.save();
+    });
+  }
   return { product: { ...serializeAdminProduct(product), categorySlug: category.slug } };
 }
 

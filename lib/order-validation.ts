@@ -33,8 +33,12 @@ export const orderAddressSchema = z.strictObject({
   apartment: printable(50, 0).optional(),
   landmark: printable(500, 0).optional(),
 });
-export const orderNotesSchema = z.string().trim().max(maxOrderNotesLength)
+const validOrderNotesText = (schema: z.ZodString) => schema
   .refine((value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value), 'invalidText');
+
+export const orderNotesSchema = validOrderNotesText(z.string().max(maxOrderNotesLength, 'notesTooLong').trim());
+// Orders created under the previous limit must still be readable.
+export const savedOrderNotesSchema = validOrderNotesText(z.string().trim().max(2000));
 
 const orderDetailsFields = {
   customer: orderCustomerSchema,

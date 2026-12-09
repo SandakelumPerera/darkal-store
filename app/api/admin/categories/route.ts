@@ -17,6 +17,6 @@ export async function POST(request: NextRequest) {
     await connectDB();
     return NextResponse.json({ category: await saveAdminCategory(await readAdminUploadForm(request)) }, { status: 201 });
   } catch (error) {
-    return adminUploadFailure(error, error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed');
+    return adminUploadFailure(error, error instanceof Error && ['invalidCode', 'duplicateCode', 'oneImage'].includes(error.message) ? error.message : 'saveFailed');
   }
 }

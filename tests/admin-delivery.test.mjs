@@ -8,7 +8,7 @@ import DeliveryCity from '../models/DeliveryCity.ts';
 import DeliverySettings from '../models/DeliverySettings.ts';
 import { defaultDeliverySettings } from '../data/delivery.ts';
 
-test('delivery admin API protects CRUD and settings, prevents duplicates and preserves city identity', async (t) => {
+test('delivery admin API protects CRUD and settings and preserves city identity', async (t) => {
   adminUserFixture(t);
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/delivery_test';
   const cities = await import('../app/api/admin/delivery-cities/route.ts');
@@ -18,17 +18,13 @@ test('delivery admin API protects CRUD and settings, prevents duplicates and pre
   let storedSettings = null;
   const connection = t.mock.method(mongoose, 'connect', async () => mongoose);
   t.mock.method(DeliveryCity, 'init', async () => DeliveryCity);
-  t.mock.method(DeliveryCity, 'find', () => ({ sort: async () => [...records.values()].map((entry) => DeliveryCity.hydrate(entry)) }));
+  t.mock.method(DeliveryCity, 'find', ({ isActive }) => ({
+    sort: async () => [...records.values()].filter(entry => entry.isActive === isActive).map(entry => DeliveryCity.hydrate(entry)),
+  }));
   t.mock.method(DeliveryCity, 'findById', async (id) => records.has(id) ? DeliveryCity.hydrate(records.get(id)) : null);
-  t.mock.method(DeliveryCity, 'findByIdAndDelete', async (id) => {
-    const entry = records.get(id); records.delete(id); return entry;
-  });
   t.mock.method(DeliveryCity.prototype, 'save', async function () {
     await this.validate();
     const id = this._id.toString();
-    if ([...records].some(([key, entry]) => key !== id && entry.identifier === this.identifier)) {
-      throw Object.assign(new Error('duplicate'), { code: 11000 });
-    }
     records.set(id, this.toObject());
     return this;
   });
@@ -45,7 +41,7 @@ test('delivery admin API protects CRUD and settings, prevents duplicates and pre
       : id ? await city[method](req, { params: Promise.resolve({ id }) }) : await cities[method](req);
     return { status: response.status, body: await response.json() };
   }
-  const input = { identifier: ' AMMAN ', name: { en: 'Amman', ar: 'عمّان' }, feeFils: 2501, isActive: true };
+  const input = { name: { en: 'Amman', ar: 'عمّان' }, feeFils: 2501 };
   for (const [method, resource, id] of [
     ['GET', 'cities'], ['POST', 'cities'], ['GET', 'cities', 'bad'],
     ['PUT', 'cities', 'bad'], ['DELETE', 'cities', 'bad'], ['GET', 'settings'], ['PUT', 'settings'],
@@ -56,18 +52,18 @@ test('delivery admin API protects CRUD and settings, prevents duplicates and pre
   const created = await request('POST', 'cities', undefined, input);
   assert.equal(created.status, 201);
   const entry = created.body.city;
-  assert.equal(entry.identifier, 'amman');
-  assert.equal((await request('POST', 'cities', undefined, { ...input, identifier: 'amman' })).status, 409);
+  assert.match(entry._id, /^[a-f0-9]{24}$/);
+  assert.equal((await request('POST', 'cities', undefined, { ...input, identifier: 'amman' })).status, 400);
   assert.equal((await request('GET')).body.cities.length, 1);
   assert.deepEqual((await request('GET', 'cities', entry._id)).body.city, entry);
-  assert.equal((await request('PUT', 'cities', entry._id, { ...input, identifier: 'irbid' })).body.code, 'identifierImmutable');
-  const edited = { ...input, name: { en: 'Amman city', ar: 'مدينة عمّان' }, feeFils: 0, isActive: false };
+  assert.equal((await request('PUT', 'cities', entry._id, { ...input, identifier: 'irbid' })).status, 400);
+  const edited = { ...input, name: { en: 'Amman city', ar: 'مدينة عمّان' }, feeFils: 0 };
   const updated = await request('PUT', 'cities', entry._id, edited);
-  assert.equal(updated.body.city.isActive, false);
+  assert.equal(updated.body.city._id, entry._id);
   assert.equal(updated.body.city.feeFils, 0);
   assert.equal(updated.body.city.name.ar, edited.name.ar);
-  assert.equal((await request('PUT', 'cities', entry._id, { ...edited, isActive: true })).body.city.isActive, true);
   assert.equal((await request('DELETE', 'cities', entry._id)).body.deleted, true);
+  assert.equal(records.get(entry._id).isActive, false);
   assert.equal((await request('GET', 'cities', entry._id)).status, 404);
   assert.equal((await request('DELETE', 'cities', entry._id)).status, 404);
   assert.deepEqual((await request('GET', 'settings')).body.settings, defaultDeliverySettings());

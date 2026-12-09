@@ -10,5 +10,4 @@ export type ManagedCategory = {
   image: string;
   imageBlurDataURL?: string;
   enabled: boolean;
-  sortOrder: number;
 };

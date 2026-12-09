@@ -2,15 +2,12 @@ import { z } from 'zod';
 import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength, maxProductOptions } from '@/data/product-limits';
 import { validOptionKey } from '@/lib/option-map';
 
-const localized = (max: number, required = false) => z.object({
-  en: z.string().trim().max(max).min(required ? 1 : 0),
-  ar: z.string().trim().max(max).min(required ? 1 : 0),
-});
+const localized = (field: z.ZodString) => z.object({ en: field, ar: field });
 export const productInputSchema = z.object({
   sku: z.string().trim().max(100).optional(),
   skuChangeConfirmed: z.boolean().optional(),
-  name: localized(maxProductNameLength, true),
-  description: localized(maxProductDescriptionLength, true),
+  name: localized(z.string().trim().max(maxProductNameLength).min(1)),
+  description: localized(z.string().max(maxProductDescriptionLength).trim().min(1)),
   categorySlug: z.string().trim().min(1).max(200),
   featured: z.boolean().optional(),
   availability: z.boolean().optional(),
@@ -21,5 +18,5 @@ export const productInputSchema = z.object({
     percentage: z.number().int().min(1).max(99), isActive: z.boolean(),
     expiresAt: z.string().nullable().optional(), startsAt: z.string().nullable().optional(),
   })).optional(),
-  additional_notes: localized(maxProductNotesLength).optional(),
+  additional_notes: localized(z.string().max(maxProductNotesLength).trim()).optional(),
 });

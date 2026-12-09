@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { LockKeyhole, LoaderCircle, Package } from 'lucide-react';
+import { LockKeyhole, Package } from 'lucide-react';
+import { Spinner } from '@/components/ui/spinner';
 import type { PublicDeliveryConfig } from '@/data/delivery';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/utils/i18n/routing';
@@ -42,7 +43,7 @@ export function CheckoutContent({ config }: { config: PublicDeliveryConfig }) {
           <p>{t('uncertain')}</p><Button type="button" onClick={() => void checkout.retry()}>{t('retrySubmission')}</Button>
         </div>}
         {progress.status === 'pending' && <p role="status" className="flex items-center gap-2 rounded-xl bg-muted/50 p-4 text-sm">
-          <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />{t('placing')}
+          <Spinner aria-hidden className="motion-reduce:animate-none" />{t('placing')}
         </p>}
         <CheckoutForm form={form} config={config} submit={checkout.submit} disabled={busy || uncertain || progress.status === 'success'} />
       </div>
@@ -61,7 +62,7 @@ export function CheckoutContent({ config }: { config: PublicDeliveryConfig }) {
           )}
           <Button form="guest-checkout" type="submit" disabled={!canPlace}
             className="min-h-12 w-full rounded-full bg-brand text-base text-white hover:bg-brand-hover">
-            {busy ? <><LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" />{t('placing')}</> : t('placeOrder')}
+            {busy ? <><Spinner aria-hidden data-icon="inline-start" className="motion-reduce:animate-none" />{t('placing')}</> : t('placeOrder')}
           </Button>
           <p className="flex items-start justify-center gap-2 text-sm text-muted-foreground">
             <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />{t('privacyHelp')}

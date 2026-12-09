@@ -1,4 +1,6 @@
-export const maxCartNoteLength = 500;
+import { maxAdditionalNotesLength as maxCartNoteLength } from '@/data/form-limits';
+
+export { maxCartNoteLength };
 
 // Notes are customer input, kept separate from the strict pricing request.
 export function restoreCartNotes(value: unknown, keys: readonly string[]): Record<string, string> {

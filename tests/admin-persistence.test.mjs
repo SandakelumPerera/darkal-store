@@ -25,6 +25,7 @@ function submission(changes = {}, image) {
 
 function validateWithoutWriting(t) {
   mockAdminDatabase(t);
+  t.mock.method(Category, 'exists', async () => ({ _id: '000000000000000000000101' }));
   t.mock.method(Category, 'find', () => ({ sort: () => ({ lean: async () => [
     { _id: '000000000000000000000101', slug: 'spices', code: 'SPC', name, enabled: true, sortOrder: 0 },
   ] }) }));

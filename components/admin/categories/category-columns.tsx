@@ -45,10 +45,6 @@ export function categoryColumns({ t, actionsLabel, locale, busy, onDelete }: Opt
       cell: ({ row }) => row.original.enabled ? t('yes') : t('no'),
     },
     {
-      accessorKey: 'sortOrder', header: t('sortOrder'),
-      sortFn: (a, b) => a.original.sortOrder - b.original.sortOrder,
-    },
-    {
       id: 'actions', header: actionsLabel, enableSorting: false, meta: { align: 'end' },
       cell: ({ row: { original: category } }) => <div className="flex justify-end gap-1">
         <Button variant="ghost" size="sm" aria-label={t('editCategory', { name: category.name[locale] })}

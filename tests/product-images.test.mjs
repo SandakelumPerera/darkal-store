@@ -95,6 +95,7 @@ test('failed replacements clean up only rejected uploads and repeated files reus
   mockAdminDatabase(t);
   const name = { en: 'Cumin', ar: 'كمون' };
   const category = { _id: '000000000000000000000101', slug: 'spices', code: 'SPC', name, enabled: true, sortOrder: 0 };
+  t.mock.method(Category, 'exists', async () => ({ _id: category._id }));
   t.mock.method(Category, 'find', () => ({ sort: () => ({ lean: async () => [category] }) }));
   t.mock.method(Product, 'exists', async () => null);
   t.mock.method(Product.prototype, 'save', async function () {

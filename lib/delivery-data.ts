@@ -23,12 +23,12 @@ export async function loadDeliveryData(cityIdentifier?: string) {
   await connectDB();
   const [settings, city] = await Promise.all([
     getDeliverySettings(),
-    cityIdentifier ? DeliveryCity.findOne({ identifier: cityIdentifier, isActive: true }) : null,
+    cityIdentifier ? DeliveryCity.findOne({ _id: cityIdentifier, isActive: true }) : null,
   ]);
   return {
     settings,
     city: city ? {
-      identifier: city.identifier, feeFils: city.feeFils,
+      identifier: city._id.toString(), feeFils: city.feeFils,
       name: { en: city.name!.en, ar: city.name!.ar },
     } : null,
   };
@@ -37,11 +37,11 @@ export async function loadDeliveryData(cityIdentifier?: string) {
 export async function loadPublicDeliveryData() {
   await connectDB();
   const [entries, settings] = await Promise.all([
-    DeliveryCity.find({ isActive: true }).select('identifier name feeFils -_id').sort({ identifier: 1 }),
+    DeliveryCity.find({ isActive: true }).select('name feeFils').sort({ 'name.en': 1, _id: 1 }),
     getDeliverySettings(),
   ]);
   const cities: PublicDeliveryCity[] = entries.map((city) => ({
-    identifier: city.identifier, name: { en: city.name!.en, ar: city.name!.ar }, feeFils: city.feeFils,
+    identifier: city._id.toString(), name: { en: city.name!.en, ar: city.name!.ar }, feeFils: city.feeFils,
   }));
   return { cities, settings };
 }

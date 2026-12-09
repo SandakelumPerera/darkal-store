@@ -13,13 +13,14 @@ test('server delivery resolution uses current active cities, discounted threshol
   let config = defaultDeliverySettings();
   let feeFils = 2501;
   let active = true;
+  const cityId = '000000000000000000000101';
   t.mock.method(DeliverySettings, 'findById', async () => new DeliverySettings(config));
   t.mock.method(DeliveryCity, 'findOne', async (filter) => {
-    assert.deepEqual(filter, { identifier: filter.identifier, isActive: true });
-    return filter.identifier === 'amman' && active
-      ? new DeliveryCity({ identifier: 'amman', name: { en: 'Amman', ar: 'عمّان' }, feeFils, isActive: true }) : null;
+    assert.deepEqual(filter, { _id: filter._id, isActive: true });
+    return filter._id === cityId && active
+      ? new DeliveryCity({ _id: cityId, name: { en: 'Amman', ar: 'عمّان' }, feeFils, isActive: true }) : null;
   });
-  const selection = { method: 'DELIVERY', cityIdentifier: 'amman' };
+  const selection = { method: 'DELIVERY', cityIdentifier: cityId };
   assert.equal((await resolveDelivery(selection, 50000)).feeFils, 2501);
   feeFils = 3001;
   assert.equal((await resolveDelivery(selection, 0)).feeFils, 3001);
@@ -37,7 +38,7 @@ test('server delivery resolution uses current active cities, discounted threshol
   active = false;
   await assert.rejects(resolveDelivery(selection, 100000), /cityUnavailable/);
   active = true;
-  await assert.rejects(resolveDelivery({ ...selection, cityIdentifier: 'missing' }, 0), /cityUnavailable/);
+  await assert.rejects(resolveDelivery({ ...selection, cityIdentifier: 'f'.repeat(24) }, 0), /cityUnavailable/);
   await assert.rejects(resolveDelivery({ ...selection, feeFils: 0 }, 0));
   await assert.rejects(resolveDelivery({ method: 'CARD' }, 0));
   for (const amount of [-1, 1.5, Infinity, Number.MAX_SAFE_INTEGER + 1, '1000']) {
@@ -57,11 +58,12 @@ test('server delivery resolution uses current active cities, discounted threshol
   t.mock.method(DeliveryCity, 'find', (filter) => {
     assert.deepEqual(filter, { isActive: true });
     return { select(projection) { projected = projection; return this; }, sort: async () => active ? [{
-      identifier: 'amman', name: { en: 'Amman', ar: 'عمّان' }, feeFils, _id: 'private', __v: 5,
+      name: { en: 'Amman', ar: 'عمّان' }, feeFils, _id: cityId, __v: 5,
     }] : [] };
   });
   let publicConfig = await getPublicDeliveryConfig();
-  assert.equal(projected, 'identifier name feeFils -_id');
+  assert.equal(projected, 'name feeFils');
+  assert.equal(publicConfig.cities[0].identifier, cityId);
   assert.deepEqual(Object.keys(publicConfig.cities[0]).sort(), ['feeFils', 'identifier', 'name']);
   assert.deepEqual(publicConfig.pickupLocation, config.pickupLocation);
   assert.equal(publicConfig.freeDeliveryThresholdFils, null);

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { adminUploadFailure, adminUploadGuard, readAdminUploadForm } from '@/lib/admin-upload-guard';
 import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
-import { deleteAdminCategory, saveAdminCategory } from '@/lib/admin-category-data';
+import { CategoryReferencedError, deleteAdminCategory, saveAdminCategory } from '@/lib/admin-category-data';
 
 type Context = { params: Promise<{ id: string }> };
 async function mutate(request: NextRequest, context: Context, remove: boolean) {
@@ -17,7 +17,10 @@ async function mutate(request: NextRequest, context: Context, remove: boolean) {
     if (rejected) return rejected;
     return NextResponse.json({ category: await saveAdminCategory(await readAdminUploadForm(request), id) });
   } catch (error) {
-    return adminUploadFailure(error, error instanceof Error && ['notFound', 'invalidCode', 'invalidName', 'invalidStatus', 'invalidOrder', 'duplicateCode', 'oneImage', 'referenced'].includes(error.message) ? error.message : 'saveFailed');
+    if (error instanceof CategoryReferencedError) {
+      return NextResponse.json({ code: error.message, error: error.message, details: { productCount: error.productCount } }, { status: 409 });
+    }
+    return adminUploadFailure(error, error instanceof Error && ['notFound', 'invalidCode', 'codeImmutable', 'oneImage'].includes(error.message) ? error.message : 'saveFailed');
   }
 }
 export const PUT = (request: NextRequest, context: Context) => mutate(request, context, false);

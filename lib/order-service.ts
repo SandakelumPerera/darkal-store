@@ -5,7 +5,7 @@ import { parseGuestOrder, type GuestOrderRequest } from '@/lib/order-validation'
 import { guestHash } from '@/lib/guest-checkout-security';
 import { consumeGuestLimit } from '@/lib/guest-order-rate-limit';
 import { findIdempotentOrder, insertGuestOrder } from '@/lib/order-data';
-import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
+import { newOrderSnapshotSchema } from '@/lib/order-snapshot-validation';
 import { OrderApiError } from '@/lib/order-errors';
 import connectDB from '@/lib/mongodb';
 import { readQuoteAcknowledgment } from '@/lib/cart-quote-acknowledgment';
@@ -42,7 +42,7 @@ export async function createGuestOrder(raw: unknown, guestId: string, idempotenc
     await consumeGuestLimit('orders-mobile', input.customer.mobile, 3, 60 * 60 * 1000);
     await consumeGuestLimit('orders-email', input.customer.email, 5, 60 * 60 * 1000);
     const pricing = Object.fromEntries(Object.entries(quotation).filter(([key]) => key !== 'acknowledgment'));
-    const snapshot = orderSnapshotSchema.parse({
+    const snapshot = newOrderSnapshotSchema.parse({
       customer: input.customer, notes: input.notes, deliveryAddress: input.deliveryAddress, quotation: pricing,
     });
     readQuoteAcknowledgment(input.acknowledgment); // Do not persist a token that expired during admission checks.

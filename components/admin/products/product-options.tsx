@@ -7,6 +7,7 @@ import {
   Controller,
   useFieldArray,
   useFormContext,
+  useFormState,
   useWatch,
 } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
@@ -23,30 +24,37 @@ import { Field, FieldMessage } from './product-form-fields';
 import { createPriceOption } from './product-form-data';
 import type { PriceOption, ProductFormState } from './product-form-schema';
 
+const optionColumns = 'grid min-w-0 grid-cols-[repeat(3,minmax(0,1fr))_2rem] items-start gap-2';
+
 export function ProductOptions() {
   const t = useTranslations('admin.product');
-  const {
-    control,
-    formState: { errors },
-  } = useFormContext<ProductFormState>();
+  const { control } = useFormContext<ProductFormState>();
+  const { errors } = useFormState({ control, name: 'options' });
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'options',
   });
 
   return (
-    <fieldset className="space-y-3 rounded-xl border p-4">
+    <fieldset className="flex min-w-0 flex-col items-start gap-3 rounded-xl border p-3 sm:p-4">
       <legend className="px-2 font-semibold">{t('quantitiesAndPrices')}</legend>
       <FieldMessage
         message={errors.options?.root?.message ?? errors.options?.message}
       />
-      {fields.map((field, index) => (
-        <ProductOption
-          key={field.id}
-          index={index}
-          remove={fields.length > 1 ? () => remove(index) : undefined}
-        />
-      ))}
+      <div className="flex w-full min-w-0 flex-col gap-3">
+        <div className={optionColumns} aria-hidden="true">
+          <span className="text-sm font-medium">{t('optionColumn')}</span>
+          <span className="text-sm font-medium">{t('unitColumn')}</span>
+          <span className="text-sm font-medium">{t('priceColumn')}</span>
+        </div>
+        {fields.map((field, index) => (
+          <ProductOption
+            key={field.id}
+            index={index}
+            remove={fields.length > 1 ? () => remove(index) : undefined}
+          />
+        ))}
+      </div>
       <Button
         type="button"
         variant="outline"
@@ -54,7 +62,7 @@ export function ProductOptions() {
         disabled={fields.length >= maxProductOptions}
         onClick={() => append(createPriceOption())}
       >
-        <Plus /> {t('addOption')}
+        <Plus data-icon="inline-start" /> {t('addOption')}
       </Button>
     </fieldset>
   );
@@ -74,9 +82,9 @@ function ProductOption({
     control,
     register,
     setValue,
-    formState: { errors, isSubmitting },
   } = useFormContext<ProductFormState>();
   const path = `options.${index}` as const;
+  const { errors, isSubmitting } = useFormState({ control, name: path });
   const option = useWatch({ control, name: path });
   const error = errors.options?.[index];
   const legacy = Boolean(
@@ -84,45 +92,41 @@ function ProductOption({
   );
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
-      <div>
-        {legacy && (
-          <p className="text-sm">
-            {t('legacyMeasurement')}: <b>{option.originalQuantity}</b>
-          </p>
-        )}
-        <div className="flex">
-          <Input
-            type="number"
-            min="0"
-            step="any"
-            required={!legacy}
-            aria-label={t('quantity')}
-            placeholder={t('quantityPlaceholder')}
-            aria-invalid={Boolean(error?.quantity)}
-            {...register(`${path}.quantity`)}
-          />
-          <select
-            aria-label={t('measuringUnit')}
-            className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
-            {...register(`${path}.unit`)}
-          >
-            {legacy && <option value="">{t('keepLegacyMeasurement')}</option>}
-            {option?.unit &&
-              !measuringUnits.includes(
-                option.unit as (typeof measuringUnits)[number],
-              ) && <option value={option.unit}>{option.unit}</option>}
-            {measuringUnits.map((unit) => (
-              <option key={unit} value={unit}>
-                {t(`units.${unit}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-
+    <div className={optionColumns}>
+      <div className="min-w-0">
+        <Input
+          type="number"
+          min="0"
+          step="any"
+          required={!legacy}
+          aria-label={t('quantity')}
+          placeholder={t('quantityPlaceholder')}
+          aria-invalid={Boolean(error?.quantity)}
+          {...register(`${path}.quantity`)}
+        />
         <FieldMessage message={error?.quantity?.message} />
       </div>
-      <div>
+      <div className="min-w-0">
+        <select
+          aria-label={t('measuringUnit')}
+          aria-invalid={Boolean(error?.unit)}
+          className="h-9 w-full min-w-0 truncate rounded-md border bg-background px-1 text-sm sm:px-2.5"
+          {...register(`${path}.unit`)}
+        >
+          {legacy && <option value="">{t('keepLegacyMeasurement')}</option>}
+          {option?.unit &&
+            !measuringUnits.includes(
+              option.unit as (typeof measuringUnits)[number],
+            ) && <option value={option.unit}>{option.unit}</option>}
+          {measuringUnits.map((unit) => (
+            <option key={unit} value={unit}>
+              {t(`units.${unit}`)}
+            </option>
+          ))}
+        </select>
+        <FieldMessage message={error?.unit?.message} />
+      </div>
+      <div className="min-w-0">
         <Input
           required
           type="number"
@@ -138,14 +142,17 @@ function ProductOption({
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         disabled={!remove}
         aria-label={t('removeOption')}
         onClick={remove}
       >
-        <Trash2 />
+        <Trash2 aria-hidden />
       </Button>
-      <div className="col-span-full space-y-2 text-sm">
+      {legacy && <p className="col-span-full break-words text-sm">
+        {t('legacyMeasurement')}: <b>{option.originalQuantity}</b>
+      </p>}
+      <div className="col-span-full flex min-w-0 flex-col gap-2 text-sm">
         <label className="inline-flex items-center gap-2">
           <input type="checkbox" {...register(`${path}.enabled`)} />
           {discount('enableDiscount')}
@@ -167,6 +174,7 @@ function ProductOption({
                 max={99}
                 step={1}
                 required
+                placeholder={discount('percentagePlaceholder')}
                 aria-invalid={Boolean(error?.percentage)}
                 {...register(`${path}.percentage`)}
               />

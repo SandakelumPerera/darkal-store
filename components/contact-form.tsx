@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Spinner } from '@/components/ui/spinner';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { Send } from 'lucide-react';
@@ -96,7 +97,9 @@ export function ContactForm() {
               <CharacterCount id="contact-message-count" count={message.length} max={5000} />
             </div>
             <Button type="submit" disabled={pending} className="min-h-11 w-full rounded-lg bg-brand text-white hover:bg-brand-hover">
-              <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              {pending
+                ? <Spinner aria-hidden data-icon="inline-start" className="motion-reduce:animate-none" />
+                : <Send aria-hidden data-icon="inline-start" className="rtl:-scale-x-100" />}
               {t(pending ? 'sending' : 'send')}
             </Button>
           </fieldset>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { AdminDeliveryCity } from '@/data/delivery';
 import { toast } from '@/components/ui/toast';
 import {
@@ -16,6 +16,7 @@ import { CityTable } from './city-table';
 export function DeliveryCityList() {
   const t = useTranslations('admin.delivery');
   const common = useTranslations('admin.common');
+  const language = useLocale() === 'ar' ? 'ar' : 'en';
   const { result, retry, updateData } = useAdminResource(listCities);
   const [target, setTarget] = useState<AdminDeliveryCity | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,7 @@ export function DeliveryCityList() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('deleteConfirm', { identifier: target?.identifier ?? '' })}</AlertDialogDescription>
+            <AlertDialogDescription>{t('deleteConfirm', { name: target?.name[language] ?? '' })}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{common('cancel')}</AlertDialogCancel>

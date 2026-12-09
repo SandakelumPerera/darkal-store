@@ -3,10 +3,6 @@ import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { validDeliveryFils } from '@/lib/delivery-validation';
 
 const citySchema = new Schema({
-  identifier: {
-    type: String, required: true, unique: true, immutable: true, trim: true,
-    lowercase: true, maxlength: 64, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-  },
   name: {
     en: { type: String, required: true, trim: true, maxlength: 100 },
     ar: { type: String, required: true, trim: true, maxlength: 100 },

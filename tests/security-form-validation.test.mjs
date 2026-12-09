@@ -17,7 +17,7 @@ const product = {
 
 test('oversized product, offer and order text fails at the server and database boundaries', () => {
   assert.equal(productInputSchema.safeParse(product).success, true);
-  for (const [field, max] of [['name', 150], ['description', 2000], ['additional_notes', 1000]]) {
+  for (const [field, max] of [['name', 150], ['description', 500], ['additional_notes', 1000]]) {
     for (const locale of ['en', 'ar']) {
       const oversized = { ...product, [field]: { ...product[field], [locale]: 'x'.repeat(max + 1) } };
       assert.equal(productInputSchema.safeParse(oversized).success, false);
@@ -27,8 +27,8 @@ test('oversized product, offer and order text fails at the server and database b
       assert.ok(document.validateSync()?.errors[`${field}.${locale}`]);
     }
   }
-  assert.equal(offerDescription.safeParse('x'.repeat(4001)).success, false);
-  assert.equal(orderNotesSchema.safeParse('x'.repeat(2001)).success, false);
+  assert.equal(offerDescription.safeParse('x'.repeat(501)).success, false);
+  assert.equal(orderNotesSchema.safeParse('x'.repeat(1001)).success, false);
   assert.equal(productInputSchema.safeParse({ ...product, available_options: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`${i + 1}g`, 1])) }).success, false);
   for (const price of [-1, NaN, Infinity, 1.5]) {
     assert.equal(productInputSchema.safeParse({ ...product, available_options: { '5g': price } }).success, false);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHmac } from 'node:crypto';
+import { irbidId } from './helpers/cart-delivery-fixture.mjs';
 import {
   cartDeliveryFixture, deliveryRequest, productSelection,
 } from './helpers/cart-delivery-fixture.mjs';
@@ -32,7 +33,7 @@ test('valid acknowledgments re-read live data; price, fee, fulfillment and coupo
   state.settings.freeDeliveryEnabled = true;
   assert.equal((await state.send(acknowledged)).body.code, 'quoteChanged');
   state.settings.freeDeliveryEnabled = false;
-  for (const fulfillment of [{ method: 'PICKUP' }, { method: 'DELIVERY', cityIdentifier: 'irbid' }]) {
+  for (const fulfillment of [{ method: 'PICKUP' }, { method: 'DELIVERY', cityIdentifier: irbidId }]) {
     assert.equal((await state.send({ ...acknowledged, fulfillment })).body.code, 'quoteChanged');
   }
   const selectionChanged = { ...acknowledged, items: [{ ...productSelection, quantity: 1 }] };
@@ -42,7 +43,7 @@ test('valid acknowledgments re-read live data; price, fee, fulfillment and coupo
   state.product.name.en = 'New display name';
   state.cities.get('amman').name.ar = 'اسم جديد';
   assert.equal((await state.send(acknowledged)).status, 200);
-  const fresh = await state.send({ ...input, fulfillment: { method: 'DELIVERY', cityIdentifier: 'irbid' } });
+  const fresh = await state.send({ ...input, fulfillment: { method: 'DELIVERY', cityIdentifier: irbidId } });
   state.cities.get('amman').feeFils = state.cities.get('irbid').feeFils;
   assert.equal((await state.send({
     ...input, acknowledgment: fresh.body.quotation.acknowledgment.token,

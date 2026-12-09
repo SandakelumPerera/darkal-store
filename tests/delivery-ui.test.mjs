@@ -14,7 +14,7 @@ registerHooks({
 });
 
 const { CityTable } = await import('../components/admin/delivery/city-table.tsx');
-const entry = { _id: 'one', identifier: 'amman', name: { en: 'Amman', ar: 'عمّان' }, feeFils: 2501, isActive: true };
+const entry = { _id: '000000000000000000000101', name: { en: 'Amman', ar: 'عمّان' }, feeFils: 2501 };
 
 function render(locale, props) {
   const messages = JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8'));

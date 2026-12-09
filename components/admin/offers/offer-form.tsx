@@ -1,4 +1,4 @@
-import { CharacterCount } from '@/components/shared/character-count';
+import { FormCharacterCount } from '@/components/shared/character-count';
 import type { FormEventHandler } from 'react';
 import { immediateStartValue } from '@/utils/date-time';
 import { normalizeInputDigits } from '@/utils/input-digits';
@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import type { AdminProduct } from '@/data/admin-product';
+import { maxDescriptionLength } from '@/data/form-limits';
 import type {
   AdminBundleOffer,
   BundlePricingProduct,
@@ -20,9 +22,6 @@ import type { OfferFormValues } from './offer-form-schema';
 import { OfferImageField } from './offer-image-field';
 import { OfferItems } from './offer-items';
 import { OfferPricePreview } from './offer-price-preview';
-
-const notesClass =
-  'min-h-24 w-full rounded-md border border-input bg-transparent p-2.5 text-sm aria-invalid:border-destructive';
 
 export function OfferForm({
   offer,
@@ -46,10 +45,6 @@ export function OfferForm({
     setValue,
     formState: { errors },
   } = useFormContext<OfferFormValues>();
-  const descriptions = useWatch({
-    control,
-    name: ['description.en', 'description.ar'],
-  });
   const startsAt = useWatch({ control, name: 'startsAt' });
   const serverError = errors.root?.server?.message;
 
@@ -85,6 +80,7 @@ export function OfferForm({
                 required
                 dir={language === 'ar' ? 'rtl' : 'ltr'}
                 maxLength={200}
+                placeholder={t(language === 'en' ? 'titlePlaceholderEn' : 'titlePlaceholderAr')}
                 aria-invalid={Boolean(errors.title?.[language])}
                 {...register(`title.${language}`)}
               />
@@ -96,20 +92,23 @@ export function OfferForm({
               label={t(language === 'en' ? 'descriptionEn' : 'descriptionAr')}
               error={errors.description?.[language]?.message}
             >
-              <textarea
+              <Textarea
                 required
                 dir={language === 'ar' ? 'rtl' : 'ltr'}
-                maxLength={500}
-                className={notesClass}
+                maxLength={maxDescriptionLength}
+                className="min-h-24"
+                rows={3}
+                placeholder={t(language === 'en' ? 'descriptionPlaceholderEn' : 'descriptionPlaceholderAr')}
                 onInputCapture={normalizeInputDigits}
                 aria-describedby={`offer-description-${language}-count`}
                 aria-invalid={Boolean(errors.description?.[language])}
                 {...register(`description.${language}`)}
               />
-              <CharacterCount
+              <FormCharacterCount
+                control={control}
+                name={`description.${language}`}
                 id={`offer-description-${language}-count`}
-                count={(descriptions[language === 'en' ? 0 : 1] ?? '').length}
-                max={4000}
+                max={maxDescriptionLength}
               />
             </OfferField>
           ))}
@@ -124,6 +123,7 @@ export function OfferForm({
               inputMode="decimal"
               min="0"
               step="0.001"
+              placeholder={t('discountPlaceholder')}
               aria-invalid={Boolean(errors.discount)}
               {...register('discount')}
             />

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { deliverySettingsSchema, validDeliveryFils } from '@/lib/delivery-validation';
-import { orderAddressSchema, orderCustomerSchema, orderNotesSchema } from '@/lib/order-validation';
+import { orderAddressSchema, orderCustomerSchema, orderNotesSchema, savedOrderNotesSchema } from '@/lib/order-validation';
 import { maxBundleLines } from '@/data/bundle-offer';
 import { maxCartLines } from '@/lib/cart-validation';
 
@@ -69,7 +69,7 @@ export const orderQuotationSnapshotSchema = z.strictObject({
   }
 });
 export const orderSnapshotSchema = z.strictObject({
-  customer: orderCustomerSchema, notes: orderNotesSchema,
+  customer: orderCustomerSchema, notes: savedOrderNotesSchema,
   deliveryAddress: orderAddressSchema.optional(), quotation: orderQuotationSnapshotSchema,
 }).superRefine((value, ctx) => {
   if ((value.quotation.fulfillment.method === 'DELIVERY') !== Boolean(value.deliveryAddress)) {
@@ -77,3 +77,4 @@ export const orderSnapshotSchema = z.strictObject({
   }
 });
 export type OrderSnapshot = z.output<typeof orderSnapshotSchema>;
+export const newOrderSnapshotSchema = orderSnapshotSchema.safeExtend({ notes: orderNotesSchema });

@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { scheduleError } from '@/utils/schedule';
 import { maxBundleLines } from '@/data/bundle-offer';
+import { maxDescriptionLength } from '@/data/form-limits';
 import { maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { validBundleDiscount, validBundleQuantity } from '@/utils/bundle-pricing';
 
 export const offerTitle = z.string().trim().min(1, 'required').max(200, 'titleTooLong');
-export const offerDescription = z.string().trim().min(1, 'required').max(4000, 'descriptionTooLong');
+export const offerDescription = z.string().max(maxDescriptionLength, 'descriptionTooLong').trim().min(1, 'required');
 const localized = (field: typeof offerTitle) => z.strictObject({ en: field, ar: field });
 
 export const offerProductId = z.string().regex(/^[a-f\d]{24}$/i, 'productMissing').toLowerCase();
