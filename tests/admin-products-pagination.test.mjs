@@ -24,7 +24,7 @@ test('products API applies server pagination, bilingual literal search, category
     description: { en: 'Ground spice', ar: 'بهارات مطحونة' },
     category: categoryNames[index % 2 ? 'herbs' : 'spices'],
     availability: index % 2 === 0, featured: index % 3 === 0, status: index < 61,
-    available_options: { small: 1000 }, product_image_urls: [], createdAt: new Date(1800000000000 + index * 1000),
+    available_options: { small: 1000 }, images: [], createdAt: new Date(1800000000000 + index * 1000),
   }));
   let lastCountFilter, lastQuery;
   t.mock.method(Product, 'countDocuments', async filter => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import { CategoryImage } from '@/components/shared/category-image';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Grid2X2,
   Menu,
-  Package,
   Search,
   Tags,
   User,
@@ -143,7 +142,7 @@ export function NavigationTools() {
                   <CategoryImage
                     src={category.image}
                     alt=""
-                    fill
+                    blurDataURL={category.imageBlurDataURL}
                     sizes="384px"
                     className="-z-20 object-cover opacity-0 transition-[opacity,transform] duration-300 group-hover:scale-105 group-hover:opacity-100 group-focus-visible:scale-105 group-focus-visible:opacity-100 motion-reduce:transition-none"
                   />
@@ -264,18 +263,7 @@ export function NavigationTools() {
                                   className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-muted"
                                 >
                                   <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-                                    {product.image ? (
-                                      <Image
-                                        unoptimized
-                                        src={product.image}
-                                        alt=""
-                                        fill
-                                        sizes="48px"
-                                        className="object-cover"
-                                      />
-                                    ) : (
-                                      <Package className="size-5" />
-                                    )}
+                                    <CatalogImage src={product.image} alt="" sizes="48px" className="object-cover" />
                                   </span>
                                   <span className="min-w-0">
                                     <span className="block truncate text-sm font-semibold text-brand-readable">

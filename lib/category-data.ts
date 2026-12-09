@@ -8,9 +8,10 @@ import type { ManagedCategory } from '@/data/category';
 // Persistent caching and invalidation are deliberately left to the next phase.
 export const getCategories = cache(async (): Promise<ManagedCategory[]> => {
   await connectDB();
-  const rows = await Category.find({ deleted: { $ne: true } }).sort({ sortOrder: 1, 'name.en': 1, _id: 1 }).lean();
+  const rows = await Category.find({ deleted: { $ne: true } }).sort({ 'name.en': 1, _id: 1 }).lean();
   return rows.map(row => ({ _id: String(row._id), slug: row.slug, code: row.code,
-    name: { en: row.name?.en ?? '', ar: row.name?.ar ?? '' }, image: row.image ?? '', enabled: row.enabled, sortOrder: row.sortOrder }));
+    name: { en: row.name?.en ?? '', ar: row.name?.ar ?? '' }, image: row.image?.url ?? '',
+    imageBlurDataURL: row.image?.blurDataURL, enabled: row.enabled }));
 });
 
 export async function getAdminCategory(slug: string) {

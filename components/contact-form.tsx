@@ -1,10 +1,12 @@
 'use client';
 
+import { CharacterCount } from '@/components/shared/character-count';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Spinner } from '@/components/ui/spinner';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { toast } from '@/components/ui/toast';
 import { Send } from 'lucide-react';
@@ -12,6 +14,7 @@ import { Link } from '@/utils/i18n/routing';
 
 export function ContactForm() {
   const t = useTranslations('Contact');
+  const [message, setMessage] = useState('');
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<'success' | 'error' | 'rateLimited' | 'invalidRequest' | null>(null);
@@ -43,6 +46,7 @@ export function ContactForm() {
       });
       if (response.ok) {
         form.reset();
+        setMessage('');
         notify('success');
       } else {
         notify(response.status === 429 ? 'rateLimited' : response.status === 400 ? 'invalidRequest' : 'error');
@@ -88,11 +92,14 @@ export function ContactForm() {
             ))}
             <div className="space-y-2">
               <label htmlFor="contact-message" className="block text-sm font-medium">{t('message')}</label>
-              <Textarea id="contact-message" name="message" required maxLength={5000} rows={5}
+              <Textarea id="contact-message" name="message" value={message} onChange={event => setMessage(event.target.value)} aria-describedby="contact-message-count" required maxLength={5000} rows={5}
                 placeholder={t('messagePlaceholder')} className="bg-muted/40 dark:bg-input/30" />
+              <CharacterCount id="contact-message-count" count={message.length} max={5000} />
             </div>
             <Button type="submit" disabled={pending} className="min-h-11 w-full rounded-lg bg-brand text-white hover:bg-brand-hover">
-              <Send className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              {pending
+                ? <Spinner aria-hidden data-icon="inline-start" className="motion-reduce:animate-none" />
+                : <Send aria-hidden data-icon="inline-start" className="rtl:-scale-x-100" />}
               {t(pending ? 'sending' : 'send')}
             </Button>
           </fieldset>

@@ -31,23 +31,7 @@ export function CityForm({ entry }: { entry?: AdminDeliveryCity }) {
         {errors.root?.server && (
           <AdminStatus kind="error">{t('saveFailed')}</AdminStatus>
         )}
-        <fieldset disabled={isSubmitting} className="grid gap-5 sm:grid-cols-2">
-          <DeliveryField
-            label={t('identifier')}
-            error={errors.identifier?.message}
-          >
-            <Input
-              dir="ltr"
-              required
-              readOnly={Boolean(entry)}
-              maxLength={64}
-              {...register('identifier')}
-              aria-invalid={Boolean(errors.identifier)}
-            />
-            <span className="block text-xs text-muted-foreground">
-              {t('identifierHelp')}
-            </span>
-          </DeliveryField>
+        <fieldset disabled={isSubmitting} className="grid min-w-0 gap-5 sm:grid-cols-2">
           {(['en', 'ar'] as const).map((locale) => (
             <DeliveryField
               key={locale}
@@ -58,6 +42,7 @@ export function CityForm({ entry }: { entry?: AdminDeliveryCity }) {
                 required
                 dir={locale === 'ar' ? 'rtl' : 'ltr'}
                 maxLength={100}
+                placeholder={t(locale === 'en' ? 'cityNameEnPlaceholder' : 'cityNameArPlaceholder')}
                 {...register(`name.${locale}`)}
                 aria-invalid={Boolean(errors.name?.[locale])}
               />
@@ -71,18 +56,11 @@ export function CityForm({ entry }: { entry?: AdminDeliveryCity }) {
               inputMode="decimal"
               min="0"
               step="0.001"
+              placeholder={t('feePlaceholder')}
               {...register('feeFils')}
               aria-invalid={Boolean(errors.feeFils)}
             />
           </DeliveryField>
-          <label className="flex items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              {...register('isActive')}
-            />
-            {t('active')}
-          </label>
         </fieldset>
         <div className="mt-7 flex gap-2">
           <Button type="submit" disabled={isSubmitting}>

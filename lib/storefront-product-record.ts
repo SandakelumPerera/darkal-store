@@ -2,6 +2,7 @@ import 'server-only';
 
 
 import type { LocalizedText, StorefrontProduct } from '@/data/types';
+import { productImage, type CatalogImage } from '@/data/product-images';
 import { calculateOptionPrice, type IOptionDiscount } from '@/utils/option-pricing';
 
 export function productSlug(value: string) {
@@ -18,7 +19,8 @@ export type StorefrontRecord = {
   categorySlug?: string;
   optionDiscounts?: Map<string, IOptionDiscount> | Record<string, IOptionDiscount> | null;
   available_options: Map<string, number> | Record<string, number>;
-  product_image_urls: string[];
+  image?: CatalogImage;
+  images?: CatalogImage[] | null;
   additional_notes?: { en?: string; ar?: string } | string | null;
   availability: boolean;
   featured: boolean;
@@ -43,6 +45,7 @@ export function mapStorefrontRecord(record: StorefrontRecord, now = Date.now()):
   }));
   const first = options[0];
   const categorySlug = record.categorySlug ?? productSlug(record.category.en);
+  const image = productImage(record);
   return {
     _id: String(record._id),
     sku: record.sku,
@@ -51,8 +54,8 @@ export function mapStorefrontRecord(record: StorefrontRecord, now = Date.now()):
     category: { en: record.category.en, ar: record.category.ar },
     categorySlug,
     slug: productSlug(name.en),
-    images: [...record.product_image_urls],
-    image: record.product_image_urls[0] ?? '',
+    image: image?.url ?? '',
+    imageBlurDataURL: image?.blurDataURL,
     priceMinor: first ? optionPricing[first[0]].finalPrice : 0,
     currency: 'JOD',
     unit: first ? { en: first[0], ar: first[0] } : undefined,

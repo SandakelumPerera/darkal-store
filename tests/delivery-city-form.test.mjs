@@ -27,7 +27,7 @@ const { useCityForm } = await import('../components/admin/delivery/use-city-form
 const { cityDefaults } = await import('../components/admin/delivery/delivery-form-schema.ts');
 const messages = JSON.parse(readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8'));
 const values = {
-  identifier: 'irbid', name: { en: 'Irbid', ar: 'إربد' }, feeFils: '2.5', isActive: false,
+  name: { en: 'Irbid', ar: 'إربد' }, feeFils: '2.5',
 };
 const event = () => ({ preventDefault() {}, persist() {} });
 
@@ -61,17 +61,17 @@ test('successful city creation clears every field before navigating, including f
   // A preserved form instance must not resubmit the city that was just created.
   await submit(event());
   assert.equal(fetch.mock.callCount(), 1);
-  assert.ok(form.getFieldState('identifier').error);
+  assert.ok(form.getFieldState('name.en').error);
 });
 
 test('failed city creation preserves entered details so it can be corrected and retried', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ code: 'duplicateIdentifier' }, { status: 409 }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ code: 'conflict' }, { status: 409 }));
   const navigate = t.mock.method(router, 'replace', () => {});
   const { form, submit } = renderForm(t);
   for (const [field, value] of Object.entries(values)) form.setValue(field, value);
   await submit(event());
   assert.deepEqual(form.getValues(), values);
-  assert.equal(form.getFieldState('identifier').error.message, 'duplicateIdentifier');
+  assert.equal(form.getFieldState('root.server').error.message, 'conflict');
   assert.equal(navigate.mock.callCount(), 0);
 });
 

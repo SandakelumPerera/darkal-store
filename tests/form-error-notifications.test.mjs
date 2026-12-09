@@ -48,7 +48,7 @@ const description = (notification) => typeof notification.description === 'strin
 const product = {
   _id: '000000000000000000000001', sku: 'SPC-0001', name: { en: 'Cumin', ar: 'كمون' },
   description: { en: 'Ground cumin', ar: 'كمون مطحون' }, category: { en: 'Spices', ar: 'بهارات' },
-  available_options: { '50g': 1250 }, product_image_urls: ['https://example.com/cumin.webp'],
+  available_options: { '50g': 1250 }, image: { url: 'https://example.com/cumin.webp' },
   availability: true, featured: false,
 };
 
@@ -218,7 +218,7 @@ test('discount-code editors release their lock after successful saves', async (t
 test('notifications translate nested product errors into Arabic and safely handle unknown errors', (t) => {
   const add = t.mock.method(toast, 'add', () => 'error');
   const notify = renderHook(() => useFormErrorNotification('product'), 'ar');
-  notify({ images: { root: { message: 'product.imageRequired' } } });
+  notify({ image: { message: 'product.imageRequired' } });
   assert.equal(description(add.mock.calls[0].arguments[0]), messages.ar.admin.product.imageRequired);
   notify({ unknown: { message: 'unrecognizedError' } });
   assert.equal(description(add.mock.calls[1].arguments[0]), messages.ar.admin.common.invalidField);

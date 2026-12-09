@@ -1,9 +1,21 @@
+import {
+  adminUploadFailure,
+  adminUploadGuard,
+  readAdminUploadForm,
+} from '@/lib/admin-upload-guard';
 import { type NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
-import { archiveAdminProduct, findAdminProduct, setProductAvailability, updateAdminProduct } from '@/lib/admin-product-data';
+import {
+  archiveAdminProduct,
+  findAdminProduct,
+  serializeAdminProduct,
+  setProductAvailability,
+  updateAdminProduct,
+} from '@/lib/admin-product-data';
 import { parseProductForm } from '@/lib/product-form-parser';
 import { invalidateCache } from '@/lib/cache-tags';
 
@@ -14,51 +26,78 @@ function unauthorized() {
 }
 
 export async function PUT(request: NextRequest, { params }: Context) {
-  if (!await isAdminRequest(request)) return unauthorized();
+  if (!(await isAdminRequest(request))) return unauthorized();
   const { id } = await params;
-  if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
+  if (!mongoose.isValidObjectId(id))
+    return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
+  const rejected = await adminUploadGuard(request);
+  if (rejected) return rejected;
   try {
     await connectDB();
     const current = await findAdminProduct(id);
-    if (!current) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
-    const submitted = parseProductForm(await request.formData());
-    const product = await updateAdminProduct(current, submitted);
-    invalidateCache('product');
-    return NextResponse.json(product);
+    if (!current)
+      return NextResponse.json(
+        { error: 'Product not found.' },
+        { status: 404 },
+      );
+    const submitted = parseProductForm(await readAdminUploadForm(request));
+    return NextResponse.json(await updateAdminProduct(current, submitted));
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Could not update product.';
-    return NextResponse.json({ error: message }, { status: 400 });
+    return adminUploadFailure(error, 'invalidRequest');
   }
 }
 
 export async function PATCH(request: NextRequest, { params }: Context) {
-  if (!await isAdminRequest(request)) return unauthorized();
+  if (!(await isAdminRequest(request))) return unauthorized();
   const { id } = await params;
-  if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
+  if (!mongoose.isValidObjectId(id))
+    return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {
-    const body = await request.json() as { availability?: unknown };
-    if (typeof body.availability !== 'boolean') return NextResponse.json({ error: 'Availability must be a boolean.' }, { status: 400 });
+    const parsed = z
+      .object({ availability: z.boolean() })
+      .safeParse(await request.json());
+    if (!parsed.success)
+      return NextResponse.json(
+        { error: 'Availability must be a boolean.' },
+        { status: 400 },
+      );
     await connectDB();
-    const product = await setProductAvailability(id, body.availability);
-    if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
-    invalidateCache('product');
-    return NextResponse.json({ product: product.toJSON() });
+    const product = await setProductAvailability(id, parsed.data.availability);
+    if (!product)
+      return NextResponse.json(
+        { error: 'Product not found.' },
+        { status: 404 },
+      );
+    return NextResponse.json({ product: serializeAdminProduct(product) });
   } catch {
-    return NextResponse.json({ error: 'Could not update product availability.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Could not update product availability.' },
+      { status: 500 },
+    );
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: Context) {
-  if (!await isAdminRequest(request)) return unauthorized();
+  if (!(await isAdminRequest(request))) return unauthorized();
   const { id } = await params;
-  if (!mongoose.isValidObjectId(id)) return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
+  if (!mongoose.isValidObjectId(id))
+    return NextResponse.json({ error: 'Invalid product id.' }, { status: 400 });
   try {
     await connectDB();
     const product = await archiveAdminProduct(id);
-    if (!product) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
-    invalidateCache('product');
-    return NextResponse.json({ deleted: true, product: product.toJSON() });
+    if (!product)
+      return NextResponse.json(
+        { error: 'Product not found.' },
+        { status: 404 },
+      );
+    return NextResponse.json({
+      deleted: true,
+      product: serializeAdminProduct(product),
+    });
   } catch {
-    return NextResponse.json({ error: 'Could not delete product.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Could not delete product.' },
+      { status: 500 },
+    );
   }
 }

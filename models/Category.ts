@@ -1,6 +1,7 @@
 import 'server-only';
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { normalizeCategoryCode } from '@/utils/category-code';
+import { catalogImageSchema } from '@/models/catalog-image';
 
 const schema = new Schema({
   name: {
@@ -9,10 +10,9 @@ const schema = new Schema({
   },
   // Slugs are immutable public query values; changing names/codes keeps links valid.
   slug: { type: String, required: true, unique: true, immutable: true },
-  code: { type: String, required: true, unique: true, set: normalizeCategoryCode },
-  image: { type: String, default: '' },
+  code: { type: String, required: true, unique: true, immutable: true, set: normalizeCategoryCode },
+  image: { type: catalogImageSchema, required: true },
   enabled: { type: Boolean, default: true },
-  sortOrder: { type: Number, default: 0, validate: Number.isSafeInteger },
   deleted: { type: Boolean, default: false },
 }, { timestamps: true, optimisticConcurrency: true });
 

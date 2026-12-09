@@ -1,9 +1,7 @@
 import 'server-only';
+import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength } from '@/data/product-limits';
 
-import {
-  isStoredProductImagePath,
-  maxProductImages,
-} from '@/data/product-images';
+import { catalogImageSchema } from '@/models/catalog-image';
 import { optionMap, storeOptionMap, storeDiscounts, validPrices, validDiscounts } from '@/lib/option-map';
 import type { IOptionDiscount } from '@/utils/option-pricing';
 import mongoose, {
@@ -13,17 +11,19 @@ import mongoose, {
   type Model,
 } from 'mongoose';
 
-const localizedTextSchema = new Schema(
+const localizedText = (maxlength: number) => new Schema(
   {
     en: {
       type: String,
       required: true,
       trim: true,
+      maxlength,
     },
     ar: {
       type: String,
       required: true,
       trim: true,
+      maxlength,
     },
   },
   { _id: false },
@@ -31,8 +31,8 @@ const localizedTextSchema = new Schema(
 
 const optionalLocalizedTextSchema = new Schema(
   {
-    en: { type: String, trim: true, default: '' },
-    ar: { type: String, trim: true, default: '' },
+    en: { type: String, trim: true, maxlength: maxProductNotesLength, default: '' },
+    ar: { type: String, trim: true, maxlength: maxProductNotesLength, default: '' },
   },
   { _id: false },
 );
@@ -40,7 +40,7 @@ const optionalLocalizedTextSchema = new Schema(
 const productSchema = new Schema(
   {
     name: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductNameLength),
       required: true,
     },
 
@@ -54,7 +54,7 @@ const productSchema = new Schema(
     },
 
     description: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductDescriptionLength),
       required: true,
     },
 
@@ -88,24 +88,9 @@ const productSchema = new Schema(
       validate: { validator: validDiscounts, message: 'Invalid option discount or schedule' },
     },
 
-    product_image_urls: {
-      type: [String],
-      default: [],
-      validate: {
-        validator: (urls: string[]) =>
-          urls.length <= maxProductImages &&
-          urls.every((value) => {
-            if (isStoredProductImagePath(value)) return true;
-            try {
-              const url = new URL(value);
-              return ['http:', 'https:'].includes(url.protocol);
-            } catch {
-              return false;
-            }
-          }),
-        message: 'Provide up to three valid product images',
-      },
-    },
+    image: { type: catalogImageSchema, required: true },
+    // Read the previous cover until the next admin save promotes it.
+    images: { type: [catalogImageSchema], default: undefined },
 
     additional_notes: {
       type: optionalLocalizedTextSchema,
@@ -115,7 +100,7 @@ const productSchema = new Schema(
 
     categoryId: { type: Schema.Types.ObjectId, ref: 'Category', index: true },
     category: {
-      type: localizedTextSchema,
+      type: localizedText(maxProductNameLength),
       required: true,
     },
   },

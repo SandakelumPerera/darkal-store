@@ -5,10 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 
-import {
-  getMessages,
-  setRequestLocale,
-} from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 
@@ -60,9 +57,13 @@ export default async function LocaleLayout({ children }: Props) {
       <NextIntlClientProvider locale={locale} messages={messages}>
         <DirectionProvider direction={direction}>
           <div lang={locale} dir={direction}>
-            <Suspense fallback={<RouteLoading />}><CategoryDataProvider><SiteShell contact={contact} storeName={name} social={social}>
-              {children}
-            </SiteShell></CategoryDataProvider></Suspense>
+            <Suspense fallback={<RouteLoading />}>
+              <CategoryDataProvider>
+                <SiteShell contact={contact} storeName={name} social={social}>
+                  {children}
+                </SiteShell>
+              </CategoryDataProvider>
+            </Suspense>
           </div>
         </DirectionProvider>
       </NextIntlClientProvider>

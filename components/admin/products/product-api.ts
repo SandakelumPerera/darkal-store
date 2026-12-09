@@ -1,6 +1,7 @@
 import type { AdminProduct } from '@/data/admin-product';
 import { adminRequest } from '@/components/admin/admin-api';
 import type { AdminPage } from '@/data/admin-page';
+import { prepareCatalogUpload } from '../prepare-catalog-upload';
 
 const productsPath = '/api/admin/products';
 type ProductResult = { product?: AdminProduct };
@@ -17,9 +18,11 @@ export async function listProducts(signal?: AbortSignal) {
   }
 }
 
-export function saveProduct(data: FormData, id?: string) {
+export async function saveProduct(data: FormData, id?: string, createKey?: string) {
+  await prepareCatalogUpload(data, 'image');
   return adminRequest<ProductResult>(id ? `${productsPath}/${id}` : productsPath, {
     method: id ? 'PUT' : 'POST',
+    headers: createKey ? { 'Idempotency-Key': createKey } : undefined,
     body: data,
   });
 }

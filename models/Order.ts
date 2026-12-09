@@ -1,7 +1,7 @@
 import 'server-only';
 import mongoose, { Schema, type InferSchemaType, type Model } from 'mongoose';
 import { fulfillmentStatuses, orderReferencePattern, orderStatuses, paymentStatuses } from '@/data/order';
-import { orderSnapshotSchema } from '@/lib/order-snapshot-validation';
+import { newOrderSnapshotSchema, orderSnapshotSchema } from '@/lib/order-snapshot-validation';
 
 const historySchema = new Schema({
   orderStatus: { type: String, enum: orderStatuses, required: true },
@@ -19,7 +19,9 @@ const orderSchema = new Schema({
   customerLocale: { type: String, enum: ['en', 'ar'], default: 'en', immutable: true },
   snapshot: {
     type: Schema.Types.Mixed, required: true, immutable: true,
-    validate: (value: unknown) => orderSnapshotSchema.safeParse(value).success,
+    validate(this: { isNew?: boolean }, value: unknown) {
+      return (this.isNew ? newOrderSnapshotSchema : orderSnapshotSchema).safeParse(value).success;
+    },
   },
   currency: { type: String, enum: ['JOD'], default: 'JOD', required: true, immutable: true },
   paymentMethod: { type: String, enum: ['COD'], default: 'COD', required: true, immutable: true },

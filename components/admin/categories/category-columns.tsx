@@ -20,7 +20,9 @@ export function categoryColumns({ t, actionsLabel, locale, busy, onDelete }: Opt
   return [
     {
       id: 'image', header: t('imageColumn'), enableSorting: false,
-      cell: ({ row }) => <CategoryImage src={row.original.image} alt="" width={44} height={44} className="size-11 rounded-md border object-cover" />,
+      cell: ({ row }) => <div className="relative size-11 overflow-hidden rounded-md border">
+        <CategoryImage src={row.original.image} blurDataURL={row.original.imageBlurDataURL} alt="" sizes="44px" className="object-cover" />
+      </div>,
     },
     {
       id: 'nameEn', header: t('nameEn'), accessorFn: category => category.name.en,
@@ -41,10 +43,6 @@ export function categoryColumns({ t, actionsLabel, locale, busy, onDelete }: Opt
       accessorKey: 'enabled', header: t('enabled'),
       sortFn: (a, b) => Number(a.original.enabled) - Number(b.original.enabled),
       cell: ({ row }) => row.original.enabled ? t('yes') : t('no'),
-    },
-    {
-      accessorKey: 'sortOrder', header: t('sortOrder'),
-      sortFn: (a, b) => a.original.sortOrder - b.original.sortOrder,
     },
     {
       id: 'actions', header: actionsLabel, enableSorting: false, meta: { align: 'end' },

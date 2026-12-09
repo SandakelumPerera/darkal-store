@@ -8,7 +8,7 @@ import { ThemeSwitch } from '@/components/shared/theme-switch';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { Link, usePathname, useRouter } from '@/utils/i18n/routing';
-import { adminRequest, getAdminSession } from './admin-api';
+import { AdminRequestError, adminRequest, getAdminSession } from './admin-api';
 import { AdminStatus, PendingLabel } from './admin-status';
 import { AdminLogin } from './admin-login';
 import { discountCodesPath } from './discount-codes/discount-code-api';
@@ -62,7 +62,8 @@ export function AdminWorkspace({ children }: { children: React.ReactNode }) {
       toast.add({
         type: 'error',
         title: auth('loginFailed'),
-        description: caught instanceof Error ? caught.message : undefined,
+        description: caught instanceof AdminRequestError && caught.status === 429
+          ? auth('rateLimited') : caught instanceof Error ? caught.message : undefined,
       });
     } finally {
       sessionRequest.current = false;

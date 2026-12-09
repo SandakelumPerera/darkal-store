@@ -9,7 +9,8 @@ import { checkoutDefaults, checkoutFormSchema } from '../lib/checkout-validation
 
 const id = '000000000000000000000001';
 const reference = 'CS-20261127-ABCDEF123456';
-const config = { cities: [{ identifier: 'amman' }], pickupEnabled: true };
+const cityId = '000000000000000000000101';
+const config = { cities: [{ identifier: cityId }], pickupEnabled: true };
 function memory() {
   const values = new Map();
   return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
@@ -43,7 +44,7 @@ test('checkout form normalizes Jordan mobile/email and strips delivery drafts fo
   let invalid = checkoutFormSchema.safeParse(fields);
   assert.equal(invalid.success, false);
   assert.ok(invalid.error.issues.some((issue) => issue.path.join('.') === 'cityIdentifier'));
-  fields.cityIdentifier = 'amman';
+  fields.cityIdentifier = cityId;
   fields.deliveryAddress.building = '12';
   assert.equal(checkoutFormSchema.safeParse(fields).success, true);
 });
@@ -56,7 +57,7 @@ test('checkout rejects invalid mobile, disposable email, empty names, oversized 
     { email: 'invalid' }, { firstName: '' }, { lastName: 'x'.repeat(81) },
   ]) assert.equal(checkoutFormSchema.safeParse({ ...valid, customer: { ...valid.customer, ...customer } }).success, false);
   assert.equal(checkoutFormSchema.safeParse({ ...valid, notes: 'x'.repeat(2001) }).success, false);
-  assert.equal(checkoutFormSchema.safeParse({ ...valid, method: 'DELIVERY', cityIdentifier: 'amman',
+  assert.equal(checkoutFormSchema.safeParse({ ...valid, method: 'DELIVERY', cityIdentifier: cityId,
     deliveryAddress: { streetAddress: 'x'.repeat(301), building: '1', apartment: '', landmark: '' } }).success, false);
 });
 

@@ -1,13 +1,8 @@
 import type { LocalizedText } from '@/data/types';
 
 export const maxBundleLines = 100;
-export const maxOfferImageBytes = 4 * 1024 * 1024;
 export const offerCodePattern = /^OFF-\d{4,16}$/;
 export const offerStatuses = ['active', 'scheduled', 'inactive', 'expired', 'unavailable'] as const;
-
-export function offerImageUrl(code: string) {
-  return `/uploads/offers/${code}-img.jpg`;
-}
 
 export type BundleItem = { productId: string; optionKey: string; quantity: number };
 

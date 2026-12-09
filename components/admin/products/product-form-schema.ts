@@ -1,13 +1,16 @@
+import { maxProductNameLength, maxProductDescriptionLength, maxProductNotesLength, maxProductOptions } from '@/data/product-limits';
 import { z } from 'zod';
 import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput } from '@/utils/local-date-input';
 import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
 import { serializeMeasurement } from '@/utils/product-units';
-import { maxProductImageBytes, maxProductImages, productImageTypes } from '@/data/product-images';
+import { maxProductImageBytes, productImageTypes } from '@/data/product-images';
 import { parseOptionPriceInput, validPercentage } from '@/utils/option-pricing';
 
 const required = z.string().min(1, 'common.required');
-const requiredName = required.refine((value) => value.trim().length > 0, 'common.required');
+const requiredName = required.max(maxProductNameLength, 'product.nameTooLong').refine((value) => value.trim().length > 0, 'common.required');
+const requiredDescription = required.max(maxProductDescriptionLength, 'product.descriptionTooLong')
+  .refine((value) => value.trim().length > 0, 'common.required');
 const priceOptionSchema = z.object({
   quantity: z.string().transform(normalizeDigits),
   unit: z.string(),
@@ -48,17 +51,17 @@ export const productFormSchema = z.object({
   skuChangeConfirmed: z.boolean().optional(),
   nameEn: requiredName,
   nameAr: requiredName,
-  descriptionEn: required,
-  descriptionAr: required,
+  descriptionEn: requiredDescription,
+  descriptionAr: requiredDescription,
   categorySlug: z.string().min(1, 'product.categoryRequired'),
-  options: z.array(priceOptionSchema).min(1, 'product.invalidOption'),
-  images: z.array(z.file().refine(
+  options: z.array(priceOptionSchema).min(1, 'product.invalidOption').max(maxProductOptions, 'product.optionLimit'),
+  image: z.file().max(maxProductImageBytes, 'product.imageTooLarge').refine(
     (file) => file.size > 0 && productImageTypes.includes(file.type),
     'product.imageInvalidType',
-  ).max(maxProductImageBytes, 'product.imageTooLarge')),
-  existingImages: z.array(z.string()),
-  notesEn: z.string(),
-  notesAr: z.string(),
+  ).optional(),
+  savedImage: z.string().optional(),
+  notesEn: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
+  notesAr: z.string().max(maxProductNotesLength, 'product.notesTooLong'),
   featured: z.boolean(),
   availability: z.boolean(),
 }).superRefine((form, ctx) => {
@@ -71,12 +74,8 @@ export const productFormSchema = z.object({
     }
     quantities.add(key);
   });
-  const imageCount = form.images.length + form.existingImages.length;
-  if (imageCount === 0) {
-    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageRequired' });
-  }
-  if (imageCount > maxProductImages) {
-    ctx.addIssue({ code: 'custom', path: ['images', 'root'], message: 'product.imageLimit' });
+  if (!form.image && !form.savedImage) {
+    ctx.addIssue({ code: 'custom', path: ['image'], message: 'product.imageRequired' });
   }
 });
 

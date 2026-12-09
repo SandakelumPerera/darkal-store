@@ -6,10 +6,9 @@ import { defaultDeliverySettings } from '../data/delivery.ts';
 import { deliveryCitySchema, deliverySettingsSchema } from '../lib/delivery-validation.ts';
 import { cityDefaults, cityFormSchema, settingsDefaults, settingsFormSchema } from '../components/admin/delivery/delivery-form-schema.ts';
 
-const city = { identifier: ' amman-west ', name: { en: ' Amman ', ar: ' عمّان ' }, feeFils: 2501, isActive: true };
+const city = { name: { en: ' Amman ', ar: ' عمّان ' }, feeFils: 2501 };
 
-test('cities normalize identifiers and names; monetary payloads must be safe non-negative integer fils', () => {
-  assert.equal(deliveryCitySchema.parse(city).identifier, 'amman-west');
+test('cities normalize names and accept only safe non-negative integer fils', () => {
   assert.equal(deliveryCitySchema.parse(city).name.en, 'Amman');
   for (const feeFils of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '2000', null]) {
     assert.equal(deliveryCitySchema.safeParse({ ...city, feeFils }).success, false);
@@ -50,13 +49,11 @@ test('settings require one bilingual pickup location only when enabled and allow
   assert.equal(deliverySettingsSchema.safeParse({ ...values, pickupLocations: [] }).success, false);
 });
 
-test('Mongoose enforces unique immutable city codes, monetary validation and singleton identity', async () => {
+test('Mongoose assigns city IDs and enforces monetary validation and singleton identity', async () => {
   const entry = new DeliveryCity(city);
   await entry.validate();
-  assert.ok(DeliveryCity.schema.indexes().some(([keys, options]) => keys.identifier === 1 && options.unique));
-  const hydrated = DeliveryCity.hydrate(entry.toObject());
-  hydrated.identifier = 'changed';
-  assert.equal(hydrated.identifier, 'amman-west');
+  assert.match(entry.id, /^[a-f0-9]{24}$/);
+  assert.equal(entry.identifier, undefined);
   for (const feeFils of [-1, 1.1, Number.MAX_SAFE_INTEGER + 1]) {
     await assert.rejects(new DeliveryCity({ ...city, feeFils }).validate());
   }

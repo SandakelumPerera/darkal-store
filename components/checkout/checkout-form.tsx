@@ -1,3 +1,5 @@
+import { FormCharacterCount } from '@/components/shared/character-count';
+import { Textarea } from '@/components/ui/textarea';
 import { useTranslations } from 'next-intl';
 import { normalizeInputDigits } from '@/utils/input-digits';
 import { Banknote, NotebookPen } from 'lucide-react';
@@ -22,11 +24,12 @@ export function CheckoutForm({ form, config, submit, disabled }: {
         <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
           <h2 className="flex items-center gap-3 text-xl font-semibold"><NotebookPen aria-hidden className="size-5 text-brand-readable" />{t('notesHeading')}</h2>
           <CheckoutField id="checkout-notes" label={t('notes')} error={error}>
-            <textarea id="checkout-notes" rows={3} maxLength={maxOrderNotesLength}
+            <Textarea id="checkout-notes" rows={3} maxLength={maxOrderNotesLength}
               onInputCapture={normalizeInputDigits}
-              className="w-full resize-y rounded-xl border border-input bg-transparent p-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-24"
               placeholder={t('notesPlaceholder')} aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'checkout-notes-error' : undefined} {...form.register('notes')} />
+              aria-describedby={error ? 'checkout-notes-count checkout-notes-error' : 'checkout-notes-count'} {...form.register('notes')} />
+            <FormCharacterCount control={form.control} name="notes" id="checkout-notes-count" max={maxOrderNotesLength} />
           </CheckoutField>
         </section>
         <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7" aria-labelledby="payment-heading">

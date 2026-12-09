@@ -1,6 +1,7 @@
 import type { AdminBundleOffer, BundleOfferValues } from '@/data/bundle-offer';
 import { AdminRequestError, adminRequest } from '../admin-api';
 import { listProducts } from '../products/product-api';
+import { prepareCatalogUpload } from '../prepare-catalog-upload';
 
 export const offersPath = '/admin/offers';
 const apiPath = '/api/admin/offers';
@@ -19,11 +20,14 @@ export async function loadOfferEditor(signal: AbortSignal, id?: string) {
   return { products: catalog.products, offer: existing?.offer };
 }
 
-export function saveOffer(values: BundleOfferValues, image?: File, id?: string) {
+export async function saveOffer(values: BundleOfferValues, image?: File, id?: string, createKey?: string) {
   const body = new FormData();
   body.set('offer', JSON.stringify(values));
   if (image) body.set('image', image);
-  return adminRequest<OfferResponse>(id ? `${apiPath}/${id}` : apiPath, { method: id ? 'PUT' : 'POST', body });
+  await prepareCatalogUpload(body, 'image');
+  return adminRequest<OfferResponse>(id ? `${apiPath}/${id}` : apiPath, {
+    method: id ? 'PUT' : 'POST', body, headers: createKey ? { 'Idempotency-Key': createKey } : undefined,
+  });
 }
 
 export function deleteOffer(id: string) {

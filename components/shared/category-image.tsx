@@ -1,9 +1,7 @@
-'use client';
-import { useState, type ComponentProps } from 'react';
-import Image from 'next/image';
+import type { ComponentProps } from 'react';
+import { CatalogImage } from '@/components/shared/catalog-image';
 import { categoryFallbackImage } from '@/data/category';
 
-export function CategoryImage({ src, ...props }: ComponentProps<typeof Image>) {
-  const [failed, setFailed] = useState<unknown>();
-  return <Image {...props} src={!src || failed === src ? categoryFallbackImage : src} onError={() => setFailed(src)} />;
+export function CategoryImage(props: Omit<ComponentProps<typeof CatalogImage>, 'fallbackSrc'>) {
+  return <CatalogImage {...props} fallbackSrc={categoryFallbackImage} />;
 }

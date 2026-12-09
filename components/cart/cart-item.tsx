@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
-import { Package, Trash2 } from 'lucide-react';
+import { CatalogImage } from '@/components/shared/catalog-image';
+import { Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { QuotedLine } from '@/data/cart-quotation';
@@ -51,20 +51,12 @@ export function CartItem({
       className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-2xl border bg-card p-4 shadow-sm sm:grid-cols-[5rem_minmax(0,1fr)_auto]"
     >
       <div className="relative row-span-2 size-20 overflow-hidden rounded-2xl bg-muted">
-        {image ? (
-          <Image
-            src={image}
-            alt={name}
-            fill
-            sizes="80px"
-            className="object-cover"
-          />
-        ) : (
-          <Package
-            aria-hidden="true"
-            className="m-auto size-10 h-full text-muted-foreground"
-          />
-        )}
+        <CatalogImage
+          src={image}
+          alt={name}
+          sizes="80px"
+          className="object-cover"
+        />
       </div>
       <div className="col-start-2 row-start-1 min-w-0 space-y-1.5">
         <p

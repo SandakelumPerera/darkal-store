@@ -1,11 +1,13 @@
 export class AdminRequestError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly details?: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, details?: Record<string, unknown>) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -15,8 +17,8 @@ export async function adminRequest<Response = unknown>(
   fallbackError = 'Something went wrong.',
 ): Promise<Response> {
   const response = await fetch(url, options);
-  const body: Response & { error?: string; code?: string } = await response.json();
-  if (!response.ok) throw new AdminRequestError(body.error ?? fallbackError, response.status, body.code);
+  const body: Response & { error?: string; code?: string; details?: Record<string, unknown> } = await response.json();
+  if (!response.ok) throw new AdminRequestError(body.error ?? fallbackError, response.status, body.code, body.details);
   return body;
 }
 

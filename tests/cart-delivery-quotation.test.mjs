@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ammanId, irbidId } from './helpers/cart-delivery-fixture.mjs';
 import {
   cartDeliveryFixture, deliveryRequest, productSelection, bundleSelection,
 } from './helpers/cart-delivery-fixture.mjs';
@@ -18,7 +19,7 @@ test('fulfillment quotes reuse option, bundle and percentage/fixed coupon pricin
   assert.equal(quote.finalMerchandiseTotalFils, 4503);
   assert.equal(quote.merchandiseSavingsFils, 3501);
   assert.deepEqual(quote.fulfillment, {
-    method: 'DELIVERY', city: { identifier: 'amman', name: { en: 'Amman', ar: 'عمّان' } },
+    method: 'DELIVERY', city: { identifier: ammanId, name: { en: 'Amman', ar: 'عمّان' } },
     deliveryFeeFils: 1501, freeDeliveryEligible: false,
   });
   assert.equal(quote.finalPayableTotalFils, 6004);
@@ -26,7 +27,7 @@ test('fulfillment quotes reuse option, bundle and percentage/fixed coupon pricin
   assert.ok(quote.acknowledgment.token);
   assert.equal(quote.acknowledgment.expiresAt - quote.acknowledgment.issuedAt, 300000);
   assert.doesNotMatch(JSON.stringify(quote), /privateField|never-expose|__v/);
-  const irbid = await state.send({ ...input, fulfillment: { method: 'DELIVERY', cityIdentifier: 'irbid' } });
+  const irbid = await state.send({ ...input, fulfillment: { method: 'DELIVERY', cityIdentifier: irbidId } });
   assert.equal(irbid.body.quotation.fulfillment.deliveryFeeFils, 2501);
   assert.equal(irbid.body.quotation.finalPayableTotalFils, 7004);
   Object.assign(state.code, { type: 'fixed', value: 504 });
@@ -73,7 +74,7 @@ test('pickup costs zero while disabled pickup and invalid/disabled/deleted citie
   assert.equal(disabled.status, 422);
   assert.equal(disabled.body.code, 'pickupDisabled');
   assert.deepEqual(disabled.body.issues[0].path, ['fulfillment', 'method']);
-  for (const identifier of ['missing', 'amman']) {
+  for (const identifier of ['f'.repeat(24), ammanId]) {
     state.cities.get('amman').isActive = false;
     state.settings.freeDeliveryEnabled = true;
     const result = await state.send({ ...input, fulfillment: { method: 'DELIVERY', cityIdentifier: identifier } });
@@ -106,7 +107,7 @@ test('fulfillment rejects price manipulation and unsafe final totals', async (t)
   for (const changes of [
     { deliveryFeeFils: 0 }, { finalPayableTotalFils: 1 }, { fulfillment: { ...input.fulfillment, feeFils: 0 } },
     { fulfillment: { method: 'DELIVERY' } }, { fulfillment: { method: 'CARD' } },
-    { fulfillment: { method: 'PICKUP', cityIdentifier: 'amman' } },
+    { fulfillment: { method: 'PICKUP', cityIdentifier: ammanId } },
     { fulfillment: { method: 'DELIVERY', cityIdentifier: '../bad' } },
     { fulfillment: undefined, acknowledgment: 'fake' },
   ]) {

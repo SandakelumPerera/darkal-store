@@ -1,8 +1,9 @@
 import 'server-only';
+import { productInputSchema } from '@/lib/product-input-validation';
 import { scheduleError } from '@/utils/schedule';
 
 
-import { isStoredProductImagePath, maxProductImages, maxProductImageBytes, productImageTypes } from '@/data/product-images';
+import { CatalogImageError } from '@/lib/image-processing';
 import { validPercentage, type IOptionDiscount } from '@/utils/option-pricing';
 import { validOptionKey } from '@/lib/option-map';
 
@@ -20,7 +21,6 @@ type SubmittedProduct = {
   available_options?: unknown;
   optionDiscounts?: unknown;
   additional_notes?: SubmittedText;
-  existingImages?: unknown;
 };
 
 function parseDiscountExpiry(value: unknown) {
@@ -62,7 +62,9 @@ export function parseProductForm(formData: FormData) {
   const raw = formData.get('product');
   if (typeof raw !== 'string') throw new Error('Product details are missing.');
 
-  const body: SubmittedProduct = JSON.parse(raw);
+  const parsed = productInputSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error('Invalid product details.');
+  const body: SubmittedProduct = parsed.data;
   const categorySlug = typeof body.categorySlug === 'string' ? body.categorySlug.trim() : '';
   if (!categorySlug) throw new Error('Select a valid category.');
 
@@ -79,20 +81,9 @@ export function parseProductForm(formData: FormData) {
   );
   if (!Object.keys(normalizedOptions).length) throw new Error('Add at least one quantity and price.');
 
-  const images = formData.getAll('images').filter((item): item is File => item instanceof File && item.size > 0);
-  const existingImages = Array.isArray(body.existingImages)
-    ? body.existingImages.filter((item): item is string =>
-        typeof item === 'string' &&
-        (isStoredProductImagePath(item) || /^https?:\/\//.test(item)),
-      )
-    : [];
-
-  if (images.length + existingImages.length === 0) throw new Error('Add at least one product image.');
-  if (images.length + existingImages.length > maxProductImages) throw new Error('You can add up to three images.');
-  for (const image of images) {
-    if (!productImageTypes.includes(image.type)) throw new Error('Images must be JPEG, PNG, or WebP.');
-    if (image.size > maxProductImageBytes) throw new Error('Each image must be 5 MB or smaller.');
-  }
+  const images = [...formData.getAll('image'), ...formData.getAll('images')];
+  if (images.length > 1) throw new CatalogImageError('imageLimit');
+  if (!images.every((item) => item instanceof File && item.size > 0)) throw new CatalogImageError('imageInvalid');
 
   const description = body.description ?? {};
   const name = body.name ?? {};
@@ -103,8 +94,7 @@ export function parseProductForm(formData: FormData) {
     sku: typeof body.sku === 'string' ? body.sku.trim().toUpperCase() : undefined,
     skuChangeConfirmed: body.skuChangeConfirmed === true,
     categorySlug,
-    images,
-    existingImages,
+    image: images[0] as File | undefined,
     values: {
       name: { en: nameEn, ar: nameAr },
       description: {

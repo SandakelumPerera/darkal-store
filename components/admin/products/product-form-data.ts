@@ -1,4 +1,3 @@
-import { maxProductImages } from '@/data/product-images';
 import { scheduleError } from '@/utils/schedule';
 import { parseLocalDateInput, toLocalDateInput } from '@/utils/local-date-input';
 import { parseLocalizedNumber } from '@/utils/digits';
@@ -32,8 +31,6 @@ export function createEmptyProductForm(): ProductFormState {
     descriptionAr: '',
     categorySlug: '',
     options: [createPriceOption()],
-    images: [],
-    existingImages: [],
     notesEn: '',
     notesAr: '',
     featured: false,
@@ -55,8 +52,7 @@ export function createEditProductForm(product: AdminProduct): ProductFormState {
     categorySlug: product.categorySlug ?? '',
     options: Object.entries(product.available_options).map(([quantity, price]) =>
       createPriceOption(quantity, String(price / 1000), product.optionDiscounts?.[quantity])),
-    images: [],
-    existingImages: product.product_image_urls,
+    savedImage: product.image?.url,
     notesEn: notes?.en ?? '',
     notesAr: notes?.ar ?? '',
     featured: product.featured,
@@ -65,7 +61,7 @@ export function createEditProductForm(product: AdminProduct): ProductFormState {
 }
 
 type FormError = 'invalidOption' | 'duplicateOption' | 'invalidExpiry' | 'invalidPercentage'
-  | 'categoryRequired' | 'imageRequired' | 'imageLimit' | 'codeRequired';
+  | 'categoryRequired' | 'imageRequired' | 'codeRequired';
 type TranslateError = (key: FormError) => string;
 
 export function serializeOptions(options: PriceOption[], t: TranslateError) {
@@ -101,8 +97,7 @@ export function serializeOptions(options: PriceOption[], t: TranslateError) {
 export function createProductFormData(form: ProductFormState, t: TranslateError) {
   const { availableOptions, optionDiscounts } = serializeOptions(form.options, t);
   if (!form.categorySlug) throw new Error(t('categoryRequired'));
-  if (form.existingImages.length + form.images.length === 0) throw new Error(t('imageRequired'));
-  if (form.existingImages.length + form.images.length > maxProductImages) throw new Error(t('imageLimit'));
+  if (!form.image && !form.savedImage) throw new Error(t('imageRequired'));
 
   if (!form.sku) throw new Error(t('codeRequired'));
   const submittedProduct = {
@@ -117,10 +112,9 @@ export function createProductFormData(form: ProductFormState, t: TranslateError)
     available_options: availableOptions,
     optionDiscounts,
     additional_notes: { en: form.notesEn, ar: form.notesAr },
-    existingImages: form.existingImages,
   };
   const data = new FormData();
   data.set('product', JSON.stringify(submittedProduct));
-  form.images.forEach((image) => data.append('images', image));
+  if (form.image) data.set('image', form.image);
   return data;
 }

@@ -1,233 +1,303 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { createRequire, registerHooks } from 'node:module';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import mongoose from 'mongoose';
 import sharp from 'sharp';
-import Product from '../models/Product.ts';
-import { updateAdminProduct } from '../lib/admin-product-data.ts';
-import { parseProductForm } from '../lib/product-form-parser.ts';
-import { saveProductImages } from '../lib/product-images.ts';
+import { NextRequest } from 'next/server.js';
+import { saveCatalogImages } from '../lib/catalog-image-storage.ts';
 import { processCatalogImage } from '../lib/image-processing.ts';
+import { maxProductImageBytes, productImage } from '../data/product-images.ts';
+import { catalogImageSource } from '../data/catalog-image-source.ts';
+import { parseProductForm } from '../lib/product-form-parser.ts';
+import Product from '../models/Product.ts';
+import Category from '../models/Category.ts';
+import { saveAdminCategory } from '../lib/admin-category-data.ts';
+import { mockCatalogStorage } from './helpers/catalog-image-fixture.mjs';
+import { mockAdminDatabase } from './helpers/admin-user-fixture.mjs';
+import './register-react-modules.mjs';
 
-const sku = 'SPC-0001';
-const nextSku = 'SPC-0002';
-const name = { en: 'Cumin', ar: 'كمون' };
-const filename = (code, index) => `${code}-image-${String(index).padStart(2, '0')}.webp`;
-const imageUrl = (code, index) => `/uploads/products/${code}/${filename(code, index)}`;
-const png = async (color) => new File([await sharp({
-  create: { width: 8, height: 8, channels: 3, background: color },
-}).png().toBuffer()], 'product.png', { type: 'image/png' });
+async function png(colour, width = 32, height = 32) {
+  const bytes = await sharp({
+    create: { width, height, channels: 3, background: colour },
+  })
+    .png()
+    .toBuffer();
+  return new File([bytes], 'upload.png', { type: 'image/png' });
+}
 
-test('WebP uploads honor the catalog size limit and image orientation', async () => {
-  const input = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: 'red' } })
-    .withMetadata({ orientation: 6 }).jpeg().toBuffer();
-  const output = await processCatalogImage(new File([input], 'large.jpg', { type: 'image/jpeg' }), 'webp');
-  const metadata = await sharp(output).metadata();
-  assert.equal(metadata.format, 'webp');
-  assert.ok(Math.max(metadata.width, metadata.height) <= 2000);
-  assert.equal(metadata.orientation, undefined);
+test('large images shrink to WebP while dimensions, orientation and transparency are respected', async () => {
+  const width = 2200;
+  const height = 1600;
+  const bytes = await sharp(randomBytes(width * height * 3), {
+    raw: { width, height, channels: 3 },
+  })
+    .png()
+    .toBuffer();
+  const result = await processCatalogImage(
+    new File([bytes], 'large.png', { type: 'image/png' }),
+  );
+  assert.ok(bytes.length > 10_000_000 && bytes.length <= maxProductImageBytes);
+  assert.ok(
+    result.bytes.length <= 500 * 1024 &&
+      result.bytes.length < bytes.length / 10,
+  );
+  assert.ok(
+    result.width <= 1600 &&
+      Math.abs(result.height - (result.width * height) / width) <= 1,
+  );
+  assert.equal((await sharp(result.bytes).metadata()).format, 'webp');
+
+  const portrait = await sharp({
+    create: { width: 32, height: 64, channels: 4, background: '#12345680' },
+  })
+    .png()
+    .withMetadata({ orientation: 6 })
+    .toBuffer();
+  const rotated = await processCatalogImage(
+    new File([portrait], 'portrait.png'),
+  );
+  assert.deepEqual([rotated.width, rotated.height], [64, 32]);
+  const alpha = await sharp(rotated.bytes).ensureAlpha().raw().toBuffer();
+  assert.equal(alpha[3], 128);
 });
 
-async function fixture(t, code = sku) {
-  const temporaryRoot = path.resolve(tmpdir());
-  const root = await mkdtemp(path.join(temporaryRoot, 'chat-spices-images-'));
-  t.mock.method(process, 'cwd', () => root);
-  t.after(async () => {
-    if (path.dirname(root) !== temporaryRoot || !path.basename(root).startsWith('chat-spices-images-')) {
-      throw new Error('Unsafe test cleanup path.');
-    }
-    await rm(root, { recursive: true, force: true });
-  });
-  t.mock.method(Product, 'exists', async () => false);
+test('unauthorized requests, invalid content, and oversized inputs are rejected', async () => {
+  process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/catalog_fixture';
+  const routes = await Promise.all([
+    import('../app/api/admin/products/route.ts'),
+    import('../app/api/admin/categories/route.ts'),
+    import('../app/api/admin/offers/route.ts'),
+  ]);
+  for (const { POST } of routes) {
+    const request = new NextRequest('http://localhost/api/admin', {
+      method: 'POST',
+      body: 'invalid multipart',
+    });
+    assert.equal((await POST(request)).status, 401);
+    assert.equal(request.bodyUsed, false);
+  }
+
+  const valid = await png('red');
+  for (const file of [
+    new File(['fake'], 'spoof.png', { type: 'image/png' }),
+    new File(['<svg/>'], 'svg.png', { type: 'image/png' }),
+    new File([valid.slice(0, 40)], 'truncated.png'),
+    await png('red', 8193, 1),
+    await png('red', 6100, 6100),
+    new File([new Uint8Array(maxProductImageBytes + 1)], 'large.png'),
+  ])
+    await assert.rejects(
+      processCatalogImage(file),
+      /imageInvalid|imageTooLarge/,
+    );
+});
+
+test('failed replacements clean up only rejected uploads and repeated files reuse existing storage', async (t) => {
+  const { stored, uploads, deletions } = mockCatalogStorage(t);
+  const original = await png('red');
+  const replacement = await png('blue');
+  const current = await saveCatalogImages(
+    { files: [original, original] },
+    async (images) => images,
+  );
+  assert.equal(uploads.length, 1);
+
+  await assert.rejects(
+    saveCatalogImages({ current, files: [replacement] }, async () => {
+      throw new mongoose.Error.ValidationError();
+    }),
+    mongoose.Error.ValidationError,
+  );
+  assert.ok(stored.has(current[0].url));
+  assert.equal(stored.size, 1);
+  assert.equal(deletions.length, 1);
+
+  const saved = await saveCatalogImages(
+    { current, files: [replacement] },
+    async (images) => images,
+  );
+  assert.deepEqual(
+    await saveCatalogImages(
+      { current: saved, files: [replacement] },
+      async (images) => images,
+    ),
+    saved,
+  );
+  assert.equal(uploads.length, 3);
+  assert.ok(stored.has(current[0].url));
+  assert.ok(stored.has(saved[0].url));
+  await assert.rejects(
+    saveCatalogImages(
+      { current, files: [], retained: [saved[0].url] },
+      async () => {
+        assert.fail('Foreign image reached the save callback');
+      },
+    ),
+    /imageInvalid/,
+  );
+
+  process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/catalog_fixture';
+  const { archiveAdminProduct, updateAdminProduct } =
+    await import('../lib/admin-product-data.ts');
+  mockAdminDatabase(t);
+  const name = { en: 'Cumin', ar: 'كمون' };
+  const category = {
+    _id: '000000000000000000000101',
+    slug: 'spices',
+    code: 'SPC',
+    name,
+    enabled: true,
+    sortOrder: 0,
+  };
+  t.mock.method(Category, 'exists', async () => ({ _id: category._id }));
+  t.mock.method(Category, 'find', () => ({
+    sort: () => ({ lean: async () => [category] }),
+  }));
+  t.mock.method(Product, 'exists', async () => null);
   t.mock.method(Product.prototype, 'save', async function () {
     await this.validate();
     return this;
   });
-  const uploadRoot = path.join(root, 'public', 'uploads', 'products');
-  const folder = (value) => path.join(uploadRoot, value);
-  const urls = [1, 2, 3].map((index) => imageUrl(code, index));
-  const bytes = await Promise.all(['red', 'green', 'blue'].map(async (color) => (
-    sharp(Buffer.from(await (await png(color)).arrayBuffer())).webp().toBuffer()
-  )));
-  await mkdir(folder(code), { recursive: true });
-  await Promise.all(bytes.map((data, index) => writeFile(path.join(folder(code), filename(code, index + 1)), data)));
-  const record = Product.hydrate({
-    _id: '000000000000000000000001', sku: code, name, description: name,
-    category: { en: 'Spices', ar: 'بهارات' }, available_options: { small: 1250 },
-    product_image_urls: urls,
+  const fields = {
+    sku: 'SPC-0001',
+    categorySlug: category.slug,
+    name,
+    description: name,
+    available_options: { '50g': 1000 },
+  };
+  const legacy = Product.hydrate({
+    ...fields,
+    category: name,
+    categoryId: category._id,
+    images: current,
   });
-  return { root, uploadRoot, folder, urls, bytes, record };
-}
+  const form = new FormData();
+  form.set('product', JSON.stringify(fields));
+  const retained = await updateAdminProduct(legacy, parseProductForm(form));
+  assert.equal(retained.product.image.url, current[0].url);
+  assert.equal(legacy.images, undefined);
+  assert.equal(uploads.length, 3);
 
-function submission(existingImages, images = [], changes = {}) {
-  const data = new FormData();
-  data.set('product', JSON.stringify({
-    categorySlug: 'spices', name, description: name, sku, available_options: { small: 1250 },
-    existingImages, ...changes,
-  }));
-  images.forEach((image) => data.append('images', image));
-  return parseProductForm(data);
-}
+  const historical = { presentation: { image: retained.product.image.url } };
+  form.set('image', replacement);
+  const changed = await updateAdminProduct(legacy, parseProductForm(form));
+  assert.notEqual(changed.product.image.url, historical.presentation.image);
+  assert.ok(stored.has(historical.presentation.image));
 
-test('replacing all three product images clears occupied slots and obsolete files', async (t) => {
-  const { record, urls, bytes, folder, uploadRoot } = await fixture(t);
-  await writeFile(path.join(folder(sku), 'obsolete.webp'), 'stale');
-  const result = await updateAdminProduct(record, submission([], await Promise.all(['white', 'yellow', 'black'].map(png))));
-  assert.deepEqual(result.imageUrls, urls);
-  assert.deepEqual((await readdir(folder(sku))).sort(), [1, 2, 3].map((index) => filename(sku, index)));
-  for (let index = 0; index < 3; index++) {
-    const saved = await readFile(path.join(folder(sku), filename(sku, index + 1)));
-    assert.notDeepEqual(saved, bytes[index]);
-    assert.equal((await sharp(saved).metadata()).format, 'webp');
-  }
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
-});
-
-test('partial replacement preserves retained image bytes and removes deselected images', async (t) => {
-  const { record, urls, bytes, folder } = await fixture(t);
-  const result = await updateAdminProduct(record, submission([urls[1]], [await png('white')]));
-  assert.deepEqual(result.imageUrls, [imageUrl(sku, 1), imageUrl(sku, 2)]);
-  assert.deepEqual(await readFile(path.join(folder(sku), filename(sku, 1))), bytes[1]);
-  assert.deepEqual((await readdir(folder(sku))).sort(), [filename(sku, 1), filename(sku, 2)]);
-});
-
-test('removing images without uploading new ones rebuilds the final selected set', async (t) => {
-  const { record, urls, bytes, folder } = await fixture(t);
-  const result = await updateAdminProduct(record, submission([urls[2]]));
-  assert.deepEqual(result.imageUrls, [imageUrl(sku, 1)]);
-  assert.deepEqual(await readFile(path.join(folder(sku), filename(sku, 1))), bytes[2]);
-  assert.deepEqual(await readdir(folder(sku)), [filename(sku, 1)]);
-});
-
-test('changing product code migrates retained images and removes the old folder after persistence', async (t) => {
-  const { record, urls, bytes, folder, uploadRoot } = await fixture(t);
-  t.mock.method(Product.prototype, 'save', async function () {
-    assert.equal((await stat(folder(sku))).isDirectory(), true);
-    await this.validate();
-    return this;
+  t.mock.method(Product, 'findByIdAndUpdate', async (_id, change) => {
+    assert.deepEqual(change, { status: false });
+    return { image: changed.product.image };
   });
-  const result = await updateAdminProduct(record, submission(urls, [], { sku: nextSku, skuChangeConfirmed: true }));
-  assert.equal(result.product.sku, nextSku);
-  assert.deepEqual(result.imageUrls, [1, 2, 3].map((index) => imageUrl(nextSku, index)));
-  assert.deepEqual(await readdir(uploadRoot), [nextSku]);
-  for (let index = 0; index < 3; index++) {
-    assert.deepEqual(await readFile(path.join(folder(nextSku), filename(nextSku, index + 1))), bytes[index]);
+  await archiveAdminProduct('000000000000000000000001');
+  assert.ok(stored.has(changed.product.image.url));
+  assert.equal(deletions.length, 1);
+});
+
+test('product and category writes require a single image and reject extra files', async (t) => {
+  const name = { en: 'Spices', ar: 'توابل' };
+  const { createAdminProduct } = await import('../lib/admin-product-data.ts');
+  const product = new FormData();
+  product.set(
+    'product',
+    JSON.stringify({
+      categorySlug: 'spices',
+      name,
+      description: name,
+      available_options: { '50g': 1000 },
+    }),
+  );
+  await assert.rejects(
+    createAdminProduct(parseProductForm(product)),
+    /imageRequired/,
+  );
+  const file = await png('green');
+  product.set('image', file);
+  assert.equal(parseProductForm(product).image.name, file.name);
+  product.set('images', file);
+  assert.throws(() => parseProductForm(product), /imageLimit/);
+
+  t.mock.method(Category, 'init', async () => Category);
+  t.mock.method(Category, 'exists', async () => null);
+  const save = t.mock.method(Category.prototype, 'save', async () =>
+    assert.fail('An invalid image reached category persistence'),
+  );
+  const category = new FormData();
+  category.set(
+    'category',
+    JSON.stringify({ code: 'SPC', name, enabled: true }),
+  );
+  await assert.rejects(saveAdminCategory(category), /imageRequired/);
+  category.set(
+    'image',
+    new File(['invalid content'], 'broken.png', { type: 'image/png' }),
+  );
+  await assert.rejects(saveAdminCategory(category), /imageInvalid/);
+  category.set('images', file);
+  await assert.rejects(saveAdminCategory(category), /oneImage/);
+  assert.equal(save.mock.callCount(), 0);
+});
+
+test('storefront images accept the configured CDN and keep the old cover readable', () => {
+  const host = 'catalogfixture.ufs.sh';
+  const previous = { url: `https://${host}/f/original` };
+  const image = { url: `https://${host}/f/replacement` };
+  assert.equal(productImage({ images: [previous] }), previous);
+  assert.equal(productImage({ images: [previous], image }), image);
+  assert.equal(catalogImageSource(previous.url, host), previous.url);
+  assert.equal(
+    catalogImageSource('/api/product-images/spices.webp', host),
+    '/api/product-images/spices.webp',
+  );
+  for (const source of [
+    undefined,
+    ' ',
+    'https://other.ufs.sh/f/image',
+    `http://${host}/f/image`,
+    `https://${host}/f/image?query=value`,
+    `//${host}/f/image`,
+    'data:image/svg+xml,<svg/>',
+  ]) {
+    assert.equal(catalogImageSource(source, host), undefined);
   }
 });
 
-test('changing product code and replacing all images removes previous instances', async (t) => {
-  const { record, folder, uploadRoot } = await fixture(t);
-  const result = await updateAdminProduct(record, submission([], [await png('white')], {
-    sku: nextSku, skuChangeConfirmed: true,
-  }));
-  assert.deepEqual(result.imageUrls, [imageUrl(nextSku, 1)]);
-  assert.deepEqual(await readdir(uploadRoot), [nextSku]);
-  assert.deepEqual(await readdir(folder(nextSku)), [filename(nextSku, 1)]);
-});
-
-test('existing images left under an earlier code are migrated and cleaned up', async (t) => {
-  const { record, urls, folder, uploadRoot } = await fixture(t);
-  record.sku = nextSku;
-  const result = await updateAdminProduct(record, submission(urls, [], { sku: nextSku }));
-  assert.deepEqual(result.imageUrls, [1, 2, 3].map((index) => imageUrl(nextSku, index)));
-  assert.deepEqual(await readdir(uploadRoot), [nextSku]);
-  assert.equal((await readdir(folder(nextSku))).length, 3);
-});
-
-test('failed database saves restore the previous images in the same code folder', async (t) => {
-  const { record, bytes, folder, uploadRoot } = await fixture(t);
-  t.mock.method(Product.prototype, 'save', async () => { throw new Error('Database unavailable'); });
-  await assert.rejects(updateAdminProduct(record, submission([], [await png('white')])), /Database unavailable/);
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
-  for (let index = 0; index < 3; index++) {
-    assert.deepEqual(await readFile(path.join(folder(sku), filename(sku, index + 1))), bytes[index]);
-  }
-});
-
-test('failed code changes keep the old folder and restore any pre-existing destination folder', async (t) => {
-  const { record, urls, folder, uploadRoot } = await fixture(t);
-  await mkdir(folder(nextSku));
-  await writeFile(path.join(folder(nextSku), 'original.webp'), 'original destination');
-  t.mock.method(Product.prototype, 'save', async () => { throw new Error('Database unavailable'); });
-  await assert.rejects(updateAdminProduct(record, submission(urls, [], {
-    sku: nextSku, skuChangeConfirmed: true,
-  })), /Database unavailable/);
-  assert.deepEqual((await readdir(uploadRoot)).sort(), [sku, nextSku]);
-  assert.equal((await readdir(folder(sku))).length, 3);
-  assert.equal(await readFile(path.join(folder(nextSku), 'original.webp'), 'utf8'), 'original destination');
-});
-
-test('invalid new image content leaves the original folder untouched', async (t) => {
-  const { record, bytes, folder, uploadRoot } = await fixture(t);
-  const invalid = new File(['not an image'], 'invalid.png', { type: 'image/png' });
-  await assert.rejects(updateAdminProduct(record, submission([], [invalid])), /not a valid/);
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
-  assert.deepEqual(await readFile(path.join(folder(sku), filename(sku, 1))), bytes[0]);
-});
-
-test('metadata-only edits do not rewrite unchanged images', async (t) => {
-  const { record, urls, folder } = await fixture(t);
-  const before = await stat(path.join(folder(sku), filename(sku, 1)));
-  const result = await updateAdminProduct(record, submission(urls));
-  assert.deepEqual(result.imageUrls, urls);
-  assert.equal((await stat(path.join(folder(sku), filename(sku, 1)))).mtimeMs, before.mtimeMs);
-});
-
-test('shared legacy and external images remain references during a product code change', async (t) => {
-  const { record, urls, uploadRoot } = await fixture(t);
-  const shared = ['/api/product-images/legacy.webp', 'https://example.com/product.webp'];
-  record.product_image_urls = [urls[0], ...shared];
-  const result = await updateAdminProduct(record, submission([urls[0], ...shared], [], {
-    sku: nextSku, skuChangeConfirmed: true,
-  }));
-  assert.deepEqual(result.imageUrls, [imageUrl(nextSku, 1), ...shared]);
-  assert.deepEqual(await readdir(uploadRoot), [nextSku]);
-});
-
-test('failed creation removes newly published files instead of leaving occupied slots', async (t) => {
-  const { uploadRoot } = await fixture(t);
-  await assert.rejects(saveProductImages({
-    images: [await png('white')], sku: nextSku, existingImages: [],
-  }, async () => { throw new Error('Database unavailable'); }), /Database unavailable/);
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
-  const urls = await saveProductImages({
-    images: [await png('white')], sku: nextSku, existingImages: [],
-  }, async (imageUrls) => imageUrls);
-  assert.deepEqual(urls, [imageUrl(nextSku, 1)]);
-});
-
-test('overlapping image replacements wait for the preceding save to finish', async (t) => {
-  const { urls, folder, uploadRoot } = await fixture(t);
-  const white = await png('white');
-  const black = await png('black');
-  let release;
-  let entered;
-  const gate = new Promise((resolve) => { release = resolve; });
-  const started = new Promise((resolve) => { entered = resolve; });
-  const options = { sku, previousSku: sku, previousImages: urls, existingImages: [] };
-  const first = saveProductImages({ ...options, images: [white] }, async () => {
-    entered();
-    await gate;
+test('catalog images render a lazy loading placeholder and a fallback for a rejected URL', async () => {
+  const imageModule = pathToFileURL(
+    createRequire(import.meta.url).resolve('next/image.js'),
+  ).href;
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier !== 'next/image') return nextResolve(specifier, context);
+      return {
+        url:
+          'data:text/javascript,' +
+          encodeURIComponent(
+            `import image from ${JSON.stringify(imageModule)}; export default image.default ?? image;`,
+          ),
+        shortCircuit: true,
+      };
+    },
   });
-  await started;
-  let secondSaved = false;
-  const second = saveProductImages({ ...options, images: [black] }, async () => { secondSaved = true; });
-  await Promise.resolve();
-  assert.equal(secondSaved, false);
-  release();
-  await Promise.all([first, second]);
-  assert.equal(secondSaved, true);
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
-  const stats = await sharp(await readFile(path.join(folder(sku), filename(sku, 1)))).stats();
-  assert.equal(stats.channels[0].mean, 0);
-});
-
-test('retained images from another product and unsafe product codes are rejected', async (t) => {
-  const { record, urls, uploadRoot } = await fixture(t);
-  await assert.rejects(updateAdminProduct(record, submission([imageUrl(nextSku, 1)])), /belong to this product/);
-  await assert.rejects(saveProductImages({
-    sku: '../outside', images: [], existingImages: urls,
-  }, async () => {}), /Invalid product code/);
-  assert.deepEqual(await readdir(uploadRoot), [sku]);
+  try {
+    const { CatalogImage } =
+      await import('../components/shared/catalog-image.tsx');
+    const props = { alt: 'Cumin', sizes: '56px' };
+    const loading = renderToStaticMarkup(
+      createElement(CatalogImage, { ...props, src: '/cumin.webp' }),
+    );
+    assert.match(loading, /data-slot="skeleton"/);
+    assert.match(loading, /loading="lazy"/);
+    assert.match(loading, /sizes="56px"/);
+    const fallback = renderToStaticMarkup(
+      createElement(CatalogImage, { ...props, src: 'javascript:bad' }),
+    );
+    assert.match(fallback, /role="img" aria-label="Cumin"/);
+    assert.doesNotMatch(fallback, /data-slot="skeleton"|<img/);
+  } finally {
+    hook.deregister();
+  }
 });

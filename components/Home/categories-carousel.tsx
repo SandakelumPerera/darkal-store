@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CategoryImage as Image } from '@/components/shared/category-image';
+import { CategoryImage } from '@/components/shared/category-image';
 import { useLocale } from 'next-intl';
 import Autoplay from 'embla-carousel-autoplay';
 import { useCategories } from '@/components/shared/category-provider';
@@ -42,7 +42,7 @@ export default function CategoriesCarousel() {
                   className="group flex h-full flex-col items-center gap-4 rounded-lg px-1 py-2 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <div className="relative size-28 overflow-hidden rounded-full border-4 border-background ring-2 ring-border transition-shadow group-hover:ring-brand-readable md:size-32">
-                    <Image src={category.image} alt="" fill sizes="128px" className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                    <CategoryImage src={category.image} alt="" sizes="128px" blurDataURL={category.imageBlurDataURL} className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none" />
                   </div>
                   <span className="max-w-40 text-sm font-semibold leading-6 text-brand-readable md:text-base">{category.name[locale]}</span>
                 </Link>

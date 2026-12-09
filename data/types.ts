@@ -8,6 +8,7 @@ export type Product = {
   _id: ObjectId;
   name: LocalizedText;
   image: string;
+  imageBlurDataURL?: string;
   priceMinor: number;
   optionPricing?: Record<string, OptionPrice>;
   options?: [string, number][];
@@ -22,7 +23,6 @@ export type StorefrontProduct = Product & {
   category: LocalizedText;
   categorySlug: string;
   slug: string;
-  images: string[];
   options: [string, number][];
   optionPricing: Record<string, OptionPrice>;
   notes?: LocalizedText;
@@ -44,6 +44,7 @@ export type Offer = {
   title: LocalizedText;
   description: LocalizedText;
   productImage: string;
+  imageBlurDataURL?: string;
   discountPercentage: number;
   expiresAt: string | null;
   originalPriceMinor: number;

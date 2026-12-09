@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
 import AdminUser from '@/models/AdminUser';
 import { getAdminUser } from '@/lib/admin-user-auth';
 import { ADMIN_COOKIE, ADMIN_SESSION_TTL, adminSessionToken } from '@/lib/admin-auth';
@@ -16,7 +17,9 @@ export async function POST(request: NextRequest) {
     await consumeGuestLimit('admin-password', user._id.toString(), 10, 15 * 60 * 1000);
     if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return fail('Invalid request.', 415);
     let body;
-    try { body = await request.json(); } catch { return fail('Invalid request.', 400); }
+    try {
+      body = z.object({ currentPassword: z.string().max(1024), newPassword: z.string().min(12).max(1024) }).parse(await request.json());
+    } catch { return fail('Invalid request.', 400); }
     if (!body || typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string'
       || body.newPassword.length < 12 || new TextEncoder().encode(body.newPassword).byteLength > 1024) {
       return fail('Use a new password of at least 12 characters (maximum 1024 bytes).', 400);

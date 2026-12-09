@@ -19,7 +19,7 @@ export function CategoryTable({ categories, busy, onDelete }: Props) {
     data: categories,
     columns,
     getRowId: category => category._id,
-    initialState: { sorting: [{ id: 'sortOrder', desc: false }] },
+    initialState: { sorting: [{ id: locale === 'ar' ? 'nameAr' : 'nameEn', desc: false }] },
     autoResetPageIndex: false,
   });
   return <DataTable table={table} previousLabel={common('previous')} nextLabel={common('next')}

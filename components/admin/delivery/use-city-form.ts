@@ -31,7 +31,7 @@ export function useCityForm(entry?: AdminDeliveryCity) {
           router.replace(deliveryPath);
         } catch (error) {
           const code = deliveryRequestCode(error);
-          form.setError(code === 'duplicateIdentifier' ? 'identifier' : 'root.server', { message: code });
+          form.setError('root.server', { message: code });
           notify({ message: t.has(code) ? code : 'saveFailed' });
         }
       }, notify)(event);

@@ -173,11 +173,11 @@ test('notes are bounded and restored only for existing cart selections', async (
   const item = { type: 'bundle', offerId: id(2), quantity: 1 };
   const key = cartLineKey(item);
   const store = await ready(memoryStorage({ items: [item], notes: {
-    [key]: 'a'.repeat(501), orphan: 'Not a current selection',
+    [key]: 'a'.repeat(1001), orphan: 'Not a current selection',
   } }));
-  assert.equal(store.getState().notes[key].length, 500);
+  assert.equal(store.getState().notes[key].length, 1000);
   assert.equal(store.getState().notes.orphan, undefined);
-  assert.equal(store.getState().setNote(key, 'b'.repeat(501)), false);
+  assert.equal(store.getState().setNote(key, 'b'.repeat(1001)), false);
   assert.equal(store.getState().setNote('orphan', 'note'), false);
   assert.equal(store.getState().setNote(key, null), false);
   const legacy = await ready(memoryStorage({ items: [item] }));
