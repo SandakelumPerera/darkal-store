@@ -82,6 +82,7 @@ export function SettingsForm({ entry }: { entry: DeliverySettingsValues }) {
                 >
                   <Input
                     dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                    placeholder={t(`pickup${field[0].toUpperCase()}${field.slice(1)}${locale === 'en' ? 'En' : 'Ar'}Placeholder`)}
                     {...register(path)}
                     aria-invalid={Boolean(error)}
                     maxLength={

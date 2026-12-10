@@ -15,9 +15,11 @@ type Props<T extends RowData> = {
   nextLabel: string;
   loading?: boolean;
   loadingLabel?: string;
+  rowClassName?: (entry: T) => string | undefined;
+  cellClassName?: (entry: T, columnId: string) => string | undefined;
 };
 
-export function DataTable<T extends RowData>({ table, empty, previousLabel, nextLabel, loading = false, loadingLabel }: Props<T>) {
+export function DataTable<T extends RowData>({ table, empty, previousLabel, nextLabel, loading = false, loadingLabel, rowClassName, cellClassName }: Props<T>) {
   const pageCount = table.getPageCount();
   const { pageIndex } = table.state.pagination;
   const lastPage = Math.max(0, pageCount - 1);
@@ -69,9 +71,9 @@ export function DataTable<T extends RowData>({ table, empty, previousLabel, next
               ))}
             </TableRow>
           )) : table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} className="hover:bg-muted/30">
+            <TableRow key={row.id} className={rowClassName?.(row.original) ?? 'hover:bg-muted/30'}>
               {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id}><table.FlexRender cell={cell} /></TableCell>
+                <TableCell key={cell.id} className={cellClassName?.(row.original, cell.column.id)}><table.FlexRender cell={cell} /></TableCell>
               ))}
             </TableRow>
           ))}

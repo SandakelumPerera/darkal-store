@@ -61,7 +61,7 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
   });
 }
 
-export function discountCodeDefaults(entry?: AdminDiscountCode): DiscountCodeFormValues {
+export function discountCodeDefaults(entry?: AdminDiscountCode, now = new Date()): DiscountCodeFormValues {
   return {
     code: entry?.code ?? '',
     description: entry?.description ?? { en: '', ar: '' },
@@ -70,7 +70,9 @@ export function discountCodeDefaults(entry?: AdminDiscountCode): DiscountCodeFor
     value: entry ? (entry.type === 'fixed' ? formatJodInput(entry.value) : String(entry.value)) : '',
     minimumSubtotal: entry ? formatJodInput(entry.minimumSubtotalFils) : '0',
     isActive: entry?.isActive ?? true,
-    expiresAt: toLocalDateInput(entry ? new Date(entry.expiresAt) : defaultDiscountExpiry(new Date())),
-    startsAt: entry?.startsAt && Date.parse(entry.startsAt) > Date.now() ? toLocalDateInput(new Date(entry.startsAt)) : '',
+    expiresAt: toLocalDateInput(entry ? new Date(entry.expiresAt) : defaultDiscountExpiry(now)),
+    startsAt: entry ? entry.startsAt && Date.parse(entry.startsAt) > now.getTime()
+      ? toLocalDateInput(new Date(entry.startsAt)) : ''
+      : toLocalDateInput(new Date(now.getTime() + 60_000)),
   };
 }

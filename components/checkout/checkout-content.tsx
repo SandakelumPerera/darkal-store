@@ -5,7 +5,6 @@ import { LockKeyhole, Package } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
 import type { PublicDeliveryConfig } from '@/data/delivery';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { Link } from '@/utils/i18n/routing';
 import { useCartQuote } from '@/components/cart/cart-provider';
 import { CartDiscount } from '@/components/cart/cart-discount';

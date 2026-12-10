@@ -1,6 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import type { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/utils/i18n/routing';
 import { formatPrice } from '@/utils/money';
@@ -19,24 +20,53 @@ type Options = {
   onDelete: (entry: AdminDiscountCode) => void;
 };
 
-export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now, busy, onDelete }: Options): DataTableColumn<AdminDiscountCode>[] {
-  const date = new Intl.DateTimeFormat(locale, { numberingSystem: 'latn', dateStyle: 'medium', timeStyle: 'short' });
-  const percentage = new Intl.NumberFormat(locale, { numberingSystem: 'latn', style: 'percent' });
+export function discountCodeColumns({
+  t,
+  actionsLabel,
+  expiryLabel,
+  locale,
+  now,
+  busy,
+  onDelete,
+}: Options): DataTableColumn<AdminDiscountCode>[] {
+  const date = new Intl.DateTimeFormat(locale, {
+    numberingSystem: 'latn',
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  const percentage = new Intl.NumberFormat(locale, {
+    numberingSystem: 'latn',
+    style: 'percent',
+  });
 
   return [
     {
       accessorKey: 'code',
       header: t('code'),
       meta: { skeleton: <Skeleton className="h-4 w-28" /> },
-      cell: ({ row }) => <bdi className="font-semibold">{row.original.code}</bdi>,
+      cell: ({ row }) => (
+        <span className="inline-flex items-center gap-2">
+          <bdi
+            className={`font-semibold ${Date.parse(row.original.expiresAt) <= now || !row.original.isActive ? 'line-through' : ''}`}
+          >
+            {row.original.code}
+          </bdi>
+          {Date.parse(row.original.expiresAt) <= now && (
+            <Badge variant="destructive" className="bg-destructive text-white">{t('expired')}</Badge>
+          )}
+          {!row.original.isActive && (
+            <Badge className="bg-gray-600 text-white">{t('disabled')}</Badge>
+          )}
+        </span>
+      ),
     },
     {
       id: 'description',
+      accessorFn: (entry) => entry.description[locale === 'ar' ? 'ar' : 'en'],
       header: t('description'),
       cell: ({ row: { original: entry } }) => (
-        <div className="max-w-64 text-sm">
-          <div dir="ltr">{entry.description.en}</div>
-          <div dir="rtl">{entry.description.ar}</div>
+        <div className="max-w-64 text-sm" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+          {entry.description[locale === 'ar' ? 'ar' : 'en']}
         </div>
       ),
     },
@@ -44,15 +74,19 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
       accessorKey: 'type',
       header: t('type'),
       filterFn: 'equals',
-      cell: ({ row }) => t(row.original.type),
     },
     {
       id: 'value',
+      accessorFn: (entry) => entry.value,
       header: t('value'),
       meta: { skeleton: <Skeleton className="h-4 w-14" /> },
-      cell: ({ row: { original: entry } }) => entry.type === 'percentage'
-        ? percentage.format(entry.value / 100)
-        : formatPrice(entry.value, locale),
+      cell: ({ row: { original: entry } }) =>
+        t('valueOff', {
+          value:
+            entry.type === 'percentage'
+              ? percentage.format(entry.value / 100)
+              : formatPrice(entry.value, locale),
+        }),
     },
     {
       accessorKey: 'minimumSubtotalFils',
@@ -63,21 +97,15 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
     {
       accessorKey: 'isActive',
       header: t('status'),
-      meta: { skeleton: <Skeleton className="h-6 w-16 rounded-full" /> },
-      filterFn: 'equals',
-      cell: ({ row: { original: entry } }) => (
-        <span className={`rounded-full px-2 py-1 text-xs font-medium ${entry.isActive
-          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-          : 'bg-muted text-muted-foreground'}`}>
-          {t(!entry.isActive ? 'inactive' : entry.startsAt && Date.parse(entry.startsAt) > now ? 'scheduled' : 'active')}
-        </span>
-      ),
-    },
-    {
-      accessorKey: 'showInOrderReceipt',
-      header: t('receiptPromotion'),
-      filterFn: 'equals',
-      cell: ({ row }) => t(row.original.showInOrderReceipt ? 'shownInReceipt' : 'notShownInReceipt'),
+      filterFn: (row, _columnId, value: string) => {
+        const entry = row.original;
+        const expired = Date.parse(entry.expiresAt) <= now;
+        return value === 'expired'
+          ? expired
+          : value === 'inactive'
+            ? !entry.isActive && !expired
+            : entry.isActive && !expired;
+      },
     },
     {
       id: 'expiresAt',
@@ -86,8 +114,12 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
       meta: { skeleton: <Skeleton className="h-4 w-40" /> },
       cell: ({ row: { original: entry } }) => (
         <div className="whitespace-nowrap">
-          <time dateTime={entry.expiresAt}>{date.format(new Date(entry.expiresAt))}</time>
-          {Date.parse(entry.expiresAt) <= now && <div className="text-xs text-muted-foreground">{t('expired')}</div>}
+          <time dateTime={entry.expiresAt}>
+            {date.format(new Date(entry.expiresAt))}
+          </time>
+          {Date.parse(entry.expiresAt) <= now && (
+            <div className="text-xs text-muted-foreground">{t('expired')}</div>
+          )}
         </div>
       ),
     },
@@ -97,12 +129,22 @@ export function discountCodeColumns({ t, actionsLabel, expiryLabel, locale, now,
       meta: { align: 'end', skeleton: <DataTableActionsSkeleton /> },
       cell: ({ row: { original: entry } }) => (
         <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="sm" aria-label={t('editCode', { code: entry.code })} nativeButton={false}
-            render={<Link href={`${discountCodesPath}/${entry._id}/edit`} />}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('editCode', { code: entry.code })}
+            nativeButton={false}
+            render={<Link href={`${discountCodesPath}/${entry._id}/edit`} />}
+          >
             <Pencil />
           </Button>
-          <Button variant="ghost" size="sm" aria-label={t('deleteCode', { code: entry.code })} disabled={busy}
-            onClick={() => onDelete(entry)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('deleteCode', { code: entry.code })}
+            disabled={busy}
+            onClick={() => onDelete(entry)}
+          >
             <Trash2 className="text-destructive" />
           </Button>
         </div>

@@ -104,14 +104,14 @@ test('discount edits preserve the original expiry window and reject past expiry 
 test('discount form converts JOD to integer fils and preserves exact stored expiry on edit', () => {
   const now = new Date('2026-01-31T12:30:00Z');
   const input = {
-    ...discountCodeDefaults(), code: ' save7 ', description: submission().description, type: 'fixed', value: '2.375',
+    ...discountCodeDefaults(undefined, now), code: ' save7 ', description: submission().description, type: 'fixed', value: '2.375',
     minimumSubtotal: '10.001', expiresAt: toLocalDiscountExpiry(new Date('2026-02-07T12:30:00.123Z')),
   };
   const schema = discountCodeFormSchema(undefined, () => now);
   const output = schema.parse(input);
   assert.deepEqual(output, submission({
     code: 'SAVE7', type: 'fixed', value: 2375, minimumSubtotalFils: 10001, expiresAt: '2026-02-07T12:30:00.123Z',
-    startsAt: null,
+    startsAt: '2026-01-31T12:31:00.000Z',
   }));
   assert.equal(schema.parse({ ...input, value: '.005' }).value, 5);
   assert.equal(schema.safeParse({ ...input, value: '2.3751' }).success, false);

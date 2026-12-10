@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { ArrowLeft } from 'lucide-react';
-import OfferCard from '@/components/Home/offer-card';
+import { BundleOfferCard } from '@/components/promotions/bundle-offer-card';
 import { getOfferById } from '@/data/offers';
 import { connection } from 'next/server';
 
@@ -19,7 +19,7 @@ export default async function OfferPage({ params }: { params: Promise<{ locale: 
         <ArrowLeft aria-hidden="true" className="size-4 rtl:-scale-x-100" />{t('back')}
       </Link>
       <h1 className="sr-only">{offer.title[locale === 'ar' ? 'ar' : 'en']}</h1>
-      <OfferCard offer={offer} locale={locale} details />
+      <BundleOfferCard offer={offer} locale={locale} details />
     </div>
   );
 }

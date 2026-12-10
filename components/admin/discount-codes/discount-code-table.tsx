@@ -30,6 +30,13 @@ export function DiscountCodeTable({ data, error, onRetry, busy, onDelete }: Prop
   const common = useTranslations('admin.common');
   const locale = useLocale();
   const [now] = useState(Date.now);
+  const orderedCodes = useMemo(() => [...(data ?? emptyCodes)].sort((a, b) => {
+    const aCurrent = a.isActive && Date.parse(a.expiresAt) > now && (!a.startsAt || Date.parse(a.startsAt) <= now);
+    const bCurrent = b.isActive && Date.parse(b.expiresAt) > now && (!b.startsAt || Date.parse(b.startsAt) <= now);
+    return Number(bCurrent) - Number(aCurrent)
+      || Date.parse(a.expiresAt) - Date.parse(b.expiresAt)
+      || a.code.localeCompare(b.code);
+  }), [data, now]);
   const actionsLabel = common('actions');
   const expiryLabel = discount('expiresAt');
   const columns = useMemo(
@@ -37,8 +44,9 @@ export function DiscountCodeTable({ data, error, onRetry, busy, onDelete }: Prop
     [t, actionsLabel, expiryLabel, locale, now, busy, onDelete],
   );
   const table = useDataTable({
-    data: data ?? emptyCodes,
+    data: orderedCodes,
     columns,
+    initialState: { columnVisibility: { type: false, isActive: false } },
     getRowId: (entry) => entry._id,
     getColumnCanGlobalFilter: (column) => column.id === 'code',
     globalFilterFn: (row, _id, value: unknown) => row.original.code.toUpperCase().includes(String(value).trim().toUpperCase()),
@@ -46,7 +54,7 @@ export function DiscountCodeTable({ data, error, onRetry, busy, onDelete }: Prop
   });
   const type = table.getColumn('type');
   const status = table.getColumn('isActive');
-  const active = status?.getFilterValue();
+  const selectedStatus = status?.getFilterValue();
 
   return (
     <>
@@ -63,17 +71,21 @@ export function DiscountCodeTable({ data, error, onRetry, busy, onDelete }: Prop
           <option value="fixed">{t('fixed')}</option>
         </select>
         <select aria-label={t('status')} className={filterClass}
-          value={active === undefined ? '' : active ? 'active' : 'inactive'}
-          onChange={(event) => status?.setFilterValue(event.target.value ? event.target.value === 'active' : undefined)}>
+          value={String(selectedStatus ?? '')}
+          onChange={(event) => status?.setFilterValue(event.target.value || undefined)}>
           <option value="">{t('allStatuses')}</option>
           <option value="active">{t('active')}</option>
           <option value="inactive">{t('inactive')}</option>
+          <option value="expired">{t('expired')}</option>
         </select>
         <Button className="bg-brand hover:bg-brand-hover" nativeButton={false} render={<Link href={`${discountCodesPath}/new`} />}>
           <Plus /> {t('create')}
         </Button>
       </div>
       <DataTable table={table} previousLabel={common('previous')} nextLabel={common('next')}
+        rowClassName={() => ''}
+        cellClassName={(entry, columnId) => (Date.parse(entry.expiresAt) <= now || !entry.isActive) && columnId !== 'code' && columnId !== 'actions'
+          ? 'line-through' : undefined}
         loading={!data && !error} loadingLabel={t('loading')}
         empty={error ? <AdminRetry message={error} label={common('retry')} onRetry={onRetry} />
           : <p role="status" className="rounded-2xl border border-dashed py-20 text-center text-muted-foreground">

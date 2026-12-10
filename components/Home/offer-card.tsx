@@ -181,15 +181,14 @@ export default function OfferCard({
               )}
 
               {!details && (
-                <Button
-                  asChild
-                  variant="outline"
-                  className="min-h-10 rounded-full border-border bg-background/80 px-5 text-sm font-semibold text-brand-readable hover:bg-muted"
-                >
-                  <Link href={`/${locale}/offers/${offer._id}`}>
+                <Link href={`/${locale}/offers/${offer._id}`}>
+                  <Button
+                    variant="outline"
+                    className="min-h-10 rounded-full border-border bg-background/80 px-5 text-sm font-semibold text-brand-readable hover:bg-muted"
+                  >
                     {t('viewDetails')}
-                  </Link>
-                </Button>
+                  </Button>
+                </Link>
               )}
             </div>
           </div>

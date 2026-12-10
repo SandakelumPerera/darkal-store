@@ -91,3 +91,14 @@ test('expandable bundle lists each included option with its product image and qu
   assert.match(html, /What&#x27;s included \(2 items\)/);
   assert.match(html, /data-slot="collapsible-trigger"/);
 });
+
+test('individual offer shows its included product cards without a toggle', () => {
+  const product = { _id: 'product-a', name: { en: 'Product A', ar: 'منتج أ' }, image: '/product-a.webp' };
+  const html = render(createElement(BundleOfferCard, {
+    offer: { ...offer, items: [{ product, optionKey: '100g', quantity: 2 }] }, locale: 'en', details: true,
+  }));
+  assert.match(html, /2 × Product A/);
+  assert.match(html, /100g/);
+  assert.match(html, /product-a.webp/);
+  assert.doesNotMatch(html, /data-slot="collapsible-trigger"/);
+});

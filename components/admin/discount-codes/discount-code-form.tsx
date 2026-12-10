@@ -111,10 +111,6 @@ export function DiscountCodeForm({ entry, form, onSubmit, submitting }: Props) {
           <input className="mt-0.5 size-4 accent-primary" type="checkbox" {...register('isActive')} />
           {t('active')}
         </label>
-        <label className="flex items-start gap-3 self-start rounded-lg border p-3 text-sm font-medium">
-          <input className="mt-0.5 size-4 accent-primary" type="checkbox" {...register('showInOrderReceipt')} />
-          {t('showInOrderReceipt')}
-        </label>
       </fieldset>
 
       <div className="mt-7 flex flex-wrap gap-2">

@@ -49,12 +49,7 @@ export default function ProductCard({
             sizes="(min-width: 1366px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className={`object-cover transition-transform duration-300 ease-in-out group-hover:scale-105 group-focus-visible:scale-105 ${product.availability ? '' : 'grayscale opacity-70'}`}
           />
-          <span
-            aria-hidden="true"
-            className="absolute start-3 top-3 z-10 flex size-8 items-center justify-center rounded-full bg-card/95 text-brand-readable shadow-sm"
-          >
-            <Heart className="size-4" strokeWidth={1.5} />
-          </span>
+
           {product.availability ? (
             <DiscountBadge prices={Object.values(product.optionPricing)} />
           ) : (

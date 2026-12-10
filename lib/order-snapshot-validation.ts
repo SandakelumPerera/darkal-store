@@ -141,6 +141,8 @@ export const orderSnapshotSchema = z
   .strictObject({
     customer: orderCustomerSchema,
     notes: savedOrderNotesSchema,
+    emailOrderSummary: z.boolean().optional().default(false),
+    whatsappOrderUpdates: z.boolean().optional().default(false),
     deliveryAddress: orderAddressSchema.optional(),
     quotation: orderQuotationSnapshotSchema,
   })
