@@ -2,7 +2,7 @@ import { getPageMetadata } from '@/lib/page-metadata';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { cachedOffers } from '@/lib/cached-storefront-data';
-import OfferCard from '@/components/Home/offer-card';
+import { BundleOfferCard } from '@/components/promotions/bundle-offer-card';
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -12,9 +12,7 @@ export function generateMetadata() {
   return getPageMetadata('offers');
 }
 
-export default async function OffersPage({
-  params,
-}: Props) {
+export default async function OffersPage({ params }: Props) {
   await connection();
   const { locale } = await params;
   const [t, offers] = await Promise.all([
@@ -22,27 +20,32 @@ export default async function OffersPage({
     cachedOffers(),
   ]);
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-12 px-4 py-10 sm:px-6">
+    <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-10 sm:px-6">
       <header className="max-w-2xl space-y-2">
         <h1 className="text-3xl font-bold sm:text-4xl">{t('title')}</h1>
         <p className="text-muted-foreground">{t('intro')}</p>
       </header>
-      <section className="space-y-5" aria-labelledby="active-offers">
+      {!!offers.length && (
+        <section aria-label={offers[0].title[locale === 'ar' ? 'ar' : 'en']}>
+          <BundleOfferCard offer={offers[0]} locale={locale} featured />
+        </section>
+      )}
+      {/* <section className="space-y-5" aria-labelledby="active-offers">
         <h2 id="active-offers" className="text-2xl font-semibold">
           {t('activeOffers')}
         </h2>
-        {offers.length ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            {offers.map((offer) => (
-              <OfferCard key={offer._id} offer={offer} locale={locale} />
+        {offers.length > 1 ? (
+          <div className="flex flex-col gap-6">
+            {offers.slice(1).map((offer) => (
+              <BundleOfferCard key={offer._id} offer={offer} locale={locale} featured />
             ))}
           </div>
-        ) : (
+        ) : !offers.length ? (
           <p className="rounded-2xl border bg-card p-6 text-muted-foreground">
             {t('noOffers')}
           </p>
-        )}
-      </section>
+        ) : null}
+      </section> */}
     </main>
   );
 }

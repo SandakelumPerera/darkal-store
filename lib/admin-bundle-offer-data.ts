@@ -37,7 +37,7 @@ function serialize(entry: BundleOfferDocument, items: BundleItem[], pricing: Bun
     expiresAt: entry.expiresAt?.toISOString() ?? null,
     startsAt: entry.startsAt?.toISOString() ?? null,
     isActive: entry.isActive,
-    imageUrl: entry.image.url,
+    imageUrl: entry.image?.url ?? '',
     updatedAt: entry.updatedAt.toISOString(),
     pricing,
   };
@@ -90,8 +90,9 @@ export async function createBundleOffer(values: BundleOfferValues, image: File, 
 export async function updateBundleOffer(id: string, values: BundleOfferValues, image?: File) {
   const entry = await findBundleOffer(id);
   const pricing = await validatePricing(values);
-  return saveCatalogImages({ files: image ? [image] : [], current: [entry.image],
-    retained: image ? [] : [entry.image.url] }, async ([stored]) => {
+  if (!entry.image && !image) throw new BundleOfferError('imageRequired');
+  return saveCatalogImages({ files: image ? [image] : [], current: entry.image ? [entry.image] : [],
+    retained: !image && entry.image ? [entry.image.url] : [] }, async ([stored]) => {
     entry.set({ ...values, image: stored });
     await entry.save();
     return serialize(entry, values.items, pricing);

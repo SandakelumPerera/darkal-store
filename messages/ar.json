@@ -823,6 +823,7 @@
     "discount": "-{percentage}",
     "cta": "اطلب الآن قبل نفاد العرض",
     "included": "المنتجات المشمولة في العرض",
+    "showIncluded": "محتويات العرض ({count} قطع)",
     "quantity": "الكمية: {count}",
     "back": "العودة إلى العروض",
     "pagination": "اختر عرضاً",

@@ -822,6 +822,7 @@
     "orderNow": "Order Now",
     "viewDetails": "View offer details",
     "included": "Included in this offer",
+    "showIncluded": "What's included ({count} items)",
     "quantity": "Quantity: {count}",
     "back": "Back to offers",
     "pagination": "Choose an offer",

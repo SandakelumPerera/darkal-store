@@ -151,6 +151,13 @@ test('protected offers CRUD recalculates live prices and saves and replaces remo
   assert.equal(entry.pricing.finalFils, 7000);
   assert.equal((await send('POST', undefined, values, await png('green'))).body.offer.code, 'OFF-0002');
   assert.equal((await send('GET')).body.offers.length, 2);
+  const originalImage = records.get(entry._id).image;
+  delete records.get(entry._id).image;
+  const incomplete = await send('GET');
+  assert.equal(incomplete.status, 200);
+  assert.equal(incomplete.body.offers.find((offer) => offer._id === entry._id).imageUrl, '');
+  assert.equal((await send('PUT', entry._id, values)).body.code, 'imageRequired');
+  records.get(entry._id).image = originalImage;
   assert.equal(Object.hasOwn(records.get(entry._id), 'pricing'), false);
   const { getOffers, getOfferById } = await import('../data/offers.ts');
   const publicOffers = await getOffers();

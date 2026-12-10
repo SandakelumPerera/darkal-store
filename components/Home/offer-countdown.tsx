@@ -1,10 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Clock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { countdownParts } from '@/utils/countdown';
 
-export default function OfferCountdown({ targetDate }: { targetDate: string | Date }) {
+export default function OfferCountdown({
+  targetDate,
+}: {
+  targetDate: string | Date;
+}) {
   const t = useTranslations('Offers.countdown');
   // A stable first render avoids server/client clock hydration differences.
   const [now, setNow] = useState<number | null>(null);
@@ -13,7 +18,8 @@ export default function OfferCountdown({ targetDate }: { targetDate: string | Da
   useEffect(() => {
     const update = () => {
       setNow(Date.now());
-      if (!Number.isFinite(target) || Date.now() >= target) clearInterval(interval);
+      if (!Number.isFinite(target) || Date.now() >= target)
+        clearInterval(interval);
     };
     const interval = setInterval(update, 1000);
     update();
@@ -21,24 +27,37 @@ export default function OfferCountdown({ targetDate }: { targetDate: string | Da
   }, [target]);
 
   const remaining = now === null ? null : countdownParts(targetDate, now);
+
   return (
-    <fieldset className="w-full max-w-sm border border-brand-readable/60 px-3 pb-4 text-brand-readable sm:px-5">
-      <legend className="mx-auto px-3 text-center text-sm font-semibold">
-        {remaining?.ended ? t('ended') : t('title')}
-      </legend>
-      <div role="timer" aria-live="off" aria-label={t('title')} dir="ltr" className="mt-2 flex items-start justify-center gap-1 sm:gap-3">
-        {(['days', 'hours', 'minutes', 'seconds'] as const).map((unit, index) => (
-          <div key={unit} className="contents">
-            {index > 0 && <span aria-hidden="true" className="text-2xl font-bold leading-10 sm:text-3xl">:</span>}
-            <div className="min-w-10 text-center sm:min-w-12">
-              <span className="block text-3xl font-bold leading-10 tabular-nums sm:text-4xl">
-                {remaining ? String(remaining[unit]).padStart(2, '0') : '--'}
-              </span>
-              <span className="mt-1 block text-xs uppercase">{t(unit)}</span>
-            </div>
+    <div
+      role="timer"
+      aria-live="off"
+      aria-label={t('title')}
+      className="w-full rounded-2xl bg-[#f7e7e9] p-3.5 text-center shadow-xs dark:bg-muted/80 sm:w-auto sm:p-4"
+    >
+      <p className="mb-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#5c0d24] dark:text-foreground">
+        <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>{remaining?.ended ? t('ended') : t('title')}</span>
+      </p>
+
+      <div
+        dir="ltr"
+        className="grid grid-cols-4 gap-2 sm:flex sm:items-center sm:justify-center sm:gap-2.5"
+      >
+        {(['days', 'hours', 'minutes', 'seconds'] as const).map((unit) => (
+          <div
+            key={unit}
+            className="flex min-w-0 flex-col items-center justify-center rounded-xl bg-[#5c0d24] px-2.5 py-2 text-white shadow-xs dark:bg-primary dark:text-primary-foreground sm:min-w-[62px] sm:px-3 sm:py-2.5"
+          >
+            <span className="text-lg font-bold leading-none tabular-nums sm:text-xl">
+              {remaining ? String(remaining[unit]).padStart(2, '0') : '--'}
+            </span>
+            <span className="mt-1.5 text-[10px] font-medium capitalize tracking-wide text-white/90 dark:text-primary-foreground/90">
+              {t(unit)}
+            </span>
           </div>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }

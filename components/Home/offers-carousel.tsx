@@ -39,7 +39,7 @@ export default function OffersCarousel({ offers }: { offers: Offer[] }) {
           <CarouselContent className="ml-0 items-stretch">
             {offers.map((offer, index) => (
               <CarouselItem key={offer._id} className="p-4" inert={index !== selected} aria-label={t('slide', { current: index + 1, total: offers.length })}>
-                <OfferCard offer={offer} locale={locale} />
+                <OfferCard offer={offer} locale={locale} featured />
               </CarouselItem>
             ))}
           </CarouselContent>
