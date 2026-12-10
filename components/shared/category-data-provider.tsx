@@ -1,8 +1,8 @@
 import { connection } from 'next/server';
-import { cachedCategories } from '@/lib/cached-categories';
+import { getCategories } from '@/lib/category-data';
 import { CategoryProvider } from '@/components/shared/category-provider';
 
 export async function CategoryDataProvider({ children }: { children: React.ReactNode }) {
   await connection();
-  return <CategoryProvider categories={await cachedCategories()}>{children}</CategoryProvider>;
+  return <CategoryProvider categories={await getCategories()}>{children}</CategoryProvider>;
 }

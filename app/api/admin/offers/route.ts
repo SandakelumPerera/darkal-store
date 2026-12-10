@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createBundleOffer } from '@/lib/admin-bundle-offer-data';
-import { cachedAdminOffers } from '@/lib/cached-admin-lists';
+import { listBundleOffers } from '@/lib/admin-bundle-offer-data';
 import {
   offerAdminResponse,
   readOfferForm,
@@ -8,13 +8,12 @@ import {
 import { catalogCreateId } from '@/lib/admin-upload-guard';
 import { BundleOfferError } from '@/lib/bundle-offer-validation';
 import connectDB from '@/lib/mongodb';
-import { adminCacheScope, invalidateCache } from '@/lib/cache-tags';
 
 export function GET(request: NextRequest) {
   return offerAdminResponse(request, async () => {
     await connectDB();
     return NextResponse.json({
-      offers: await cachedAdminOffers(adminCacheScope(request)),
+      offers: await listBundleOffers(),
     });
   });
 }

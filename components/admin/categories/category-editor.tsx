@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -55,10 +55,20 @@ function EditorHeader({ editing }: { editing: boolean }) {
 }
 
 export function EditCategory({ id }: { id: string }) {
-  const categories = useAdminCategories();
   const t = useTranslations('admin.categories');
-  const category = categories.find((category) => category._id === id);
+  const [category, setCategory] = useState<ManagedCategory>();
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoaded(false);
+    adminRequest<{ categories: ManagedCategory[] }>('/api/admin/categories', { cache: 'no-store', signal: controller.signal })
+      .then(({ categories }) => setCategory(categories.find(entry => entry._id === id)))
+      .catch(() => setCategory(undefined))
+      .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
+    return () => controller.abort();
+  }, [id]);
   if (category) return <CategoryEditor key={id} category={category} />;
+  if (!loaded) return <EditorHeader editing />;
   return (
     <>
       <EditorHeader editing />
@@ -102,6 +112,7 @@ function CategoryForm({
     register,
     handleSubmit,
     setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -152,6 +163,10 @@ function CategoryForm({
           : '/api/admin/categories',
         { method: category ? 'PUT' : 'POST', body: data },
       );
+      reset({ nameEn: '', nameAr: '', code: '', enabled: true });
+      setImage(undefined);
+      setError('');
+      manualCode.current = false;
       onSaved();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'saveFailed');

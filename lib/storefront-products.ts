@@ -3,7 +3,7 @@ import 'server-only';
 import connectDB from '@/lib/mongodb';
 import ProductModel from '@/models/Product';
 import { resolveProductCategory } from '@/lib/category-data';
-import { cachedCategories } from '@/lib/cached-categories';
+import { getCategories } from '@/lib/category-data';
 import type { StorefrontProduct } from '@/data/types';
 import { findCatalogSort, type ProductCatalogOptions, type ProductCatalogResult, type SortOrder } from '@/data/product-catalog';
 import { effectiveCatalogOptions } from '@/lib/catalog-option-pricing';
@@ -53,7 +53,7 @@ function productSearchFilter(search: string | undefined, categories: ManagedCate
 
 export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string): Promise<StorefrontProduct[]> {
   await connectDB();
-  const categories = await cachedCategories();
+  const categories = await getCategories();
   const query = ProductModel.find({
     ...publicProductVisibility,
     ...(featuredOnly ? { featured: true } : {}),
@@ -68,7 +68,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   await connectDB();
   const pageSize = Math.min(48, Math.max(1, options.pageSize ?? 24));
   const requestedPage = Math.max(1, options.page ?? 1);
-  const categories = await cachedCategories();
+  const categories = await getCategories();
   const selectedCategories = categories.filter(category => (options.categories ?? []).includes(category.slug));
   const baseMatch = {
     ...publicProductVisibility,

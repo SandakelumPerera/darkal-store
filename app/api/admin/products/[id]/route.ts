@@ -17,7 +17,6 @@ import {
   updateAdminProduct,
 } from '@/lib/admin-product-data';
 import { parseProductForm } from '@/lib/product-form-parser';
-import { invalidateCache } from '@/lib/cache-tags';
 
 type Context = { params: Promise<{ id: string }> };
 

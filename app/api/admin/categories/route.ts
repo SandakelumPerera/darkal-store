@@ -8,7 +8,6 @@ import { isAdminRequest } from '@/lib/admin-user-auth';
 import connectDB from '@/lib/mongodb';
 import { getCategories } from '@/lib/category-data';
 import { saveAdminCategory } from '@/lib/admin-category-data';
-import { invalidateCache } from '@/lib/cache-tags';
 
 export async function GET(request: NextRequest) {
   if (!(await isAdminRequest(request)))

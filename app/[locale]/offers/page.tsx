@@ -1,7 +1,7 @@
 import { getPageMetadata } from '@/lib/page-metadata';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { cachedOffers } from '@/lib/cached-storefront-data';
+import { getOffers } from '@/data/offers';
 import { BundleOfferCard } from '@/components/promotions/bundle-offer-card';
 
 type Props = {
@@ -17,7 +17,7 @@ export default async function OffersPage({ params }: Props) {
   const { locale } = await params;
   const [t, offers] = await Promise.all([
     getTranslations({ locale, namespace: 'Promotions' }),
-    cachedOffers(),
+    getOffers().then(offers => offers.filter(offer => !offer.expiresAt || Date.parse(offer.expiresAt) > Date.now())),
   ]);
   return (
     <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-10 sm:px-6">

@@ -13,9 +13,8 @@ import {
   adminProductExists,
   createAdminProduct,
   generateSku,
+  listAdminProducts,
 } from '@/lib/admin-product-data';
-import { cachedAdminProducts } from '@/lib/cached-admin-lists';
-import { adminCacheScope, invalidateCache } from '@/lib/cache-tags';
 import { parseProductForm } from '@/lib/product-form-parser';
 import { getAdminCategory } from '@/lib/category-data';
 import {
@@ -56,10 +55,7 @@ export async function GET(request: NextRequest) {
       });
     }
     return NextResponse.json(
-      await cachedAdminProducts(
-        readAdminListQuery(request.nextUrl.searchParams, 'products'),
-        adminCacheScope(request),
-      ),
+      await listAdminProducts(readAdminListQuery(request.nextUrl.searchParams, 'products')),
     );
   } catch (error) {
     if (error instanceof AdminListQueryError)

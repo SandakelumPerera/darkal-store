@@ -5,7 +5,7 @@ import FeatureCards from '@/components/Home/feature-cards';
 import FeaturedProductsSection from '@/components/Home/featured-products-section';
 import FeatureBannerBig from '@/components/Home/feature-banner-big';
 import OffersCarousel from '@/components/Home/offers-carousel';
-import { cachedOffers } from '@/lib/cached-storefront-data';
+import { getOffers } from '@/data/offers';
 import { connection } from 'next/server';
 import { getSiteConfig } from '@/config/site';
 import { Suspense } from 'react';
@@ -35,6 +35,6 @@ export default function HomePage() {
 
 async function LiveOffers() {
   await connection();
-  const offers = await cachedOffers();
+  const offers = (await getOffers()).filter(offer => !offer.expiresAt || Date.parse(offer.expiresAt) > Date.now());
   return <OffersCarousel offers={offers} />;
 }
