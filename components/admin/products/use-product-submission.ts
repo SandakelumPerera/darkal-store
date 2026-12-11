@@ -26,6 +26,7 @@ export function useProductSubmission(id?: string) {
       if (!id) attempt.current = catalogCreateAttempt(attempt.current, String(data.get('product')), values.image ? [values.image] : []);
       const { product } = await saveProduct(data, id, attempt.current?.key);
       if (!product) throw new Error(t('saveFailed'));
+      if (!id) attempt.current = null;
       updateProducts((current) => id
         ? current.map((item) => item._id === id ? product : item)
         : [product, ...current.filter((item) => item._id !== product._id)]);

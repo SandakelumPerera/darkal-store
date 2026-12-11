@@ -26,7 +26,10 @@ export function useProductForm(
     submitLock.current = true;
     try {
       await form.handleSubmit(async (values) => {
-        await save(values);
+        const saved = await save(values);
+        if (saved && !product) {
+          form.reset(createEmptyProductForm());
+        }
       }, notifyFormErrors)(event);
     } finally {
       // Editors may be preserved across navigation, so success must also unlock.

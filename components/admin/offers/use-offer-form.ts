@@ -28,10 +28,14 @@ export function useOfferForm(products: ReadonlyMap<string, BundlePricingProduct>
     try {
       await form.handleSubmit(async ({ values, image }) => {
         try {
-          if (!offer) attempt.current = catalogCreateAttempt(attempt.current, JSON.stringify(values), image ? [image] : []);
-          await saveOffer(values, image, offer?._id, attempt.current?.key);
-          toast.add({ type: 'success', title: t('saved') });
-          router.replace(offersPath);
+      if (!product) attempt.current = catalogCreateAttempt(attempt.current, JSON.stringify(values), image ? [image] : []);
+      await saveOffer(values, image, offer?._id, attempt.current?.key);
+      if (!offer) {
+        attempt.current = null;
+        form.reset(offerDefaults());
+      }
+      toast.add({ type: 'success', title: t('saved') });
+      router.replace(offersPath);
         } catch (error) {
           const code = offerRequestCode(error, 'saveFailed');
           form.setError('root.server', { type: 'server', message: code });

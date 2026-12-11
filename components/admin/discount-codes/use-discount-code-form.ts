@@ -28,6 +28,9 @@ export function useDiscountCodeForm(entry?: AdminDiscountCode) {
         try {
           const defaultExpirySelected = !entry && form.getValues('expiresAt') === defaultValues.expiresAt;
           await saveDiscountCode(defaultExpirySelected ? { ...values, expiresAt: undefined } : values, entry?._id);
+          if (!entry) {
+            form.reset(discountCodeDefaults());
+          }
           toast.add({ type: 'success', title: t('saved') });
           router.replace(discountCodesPath);
         } catch (error) {
