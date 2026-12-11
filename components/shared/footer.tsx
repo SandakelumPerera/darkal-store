@@ -1,5 +1,5 @@
 import { useLocale, useTranslations } from 'next-intl';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
 import { Link } from '@/utils/i18n/routing';
 import type { SiteConfig } from '@/config/site';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -152,20 +152,6 @@ export function Footer({ storeName, contact, social }: FooterProps) {
                 >
                   <Phone className="size-4 shrink-0" aria-hidden="true" />
                   <bdi>{contact.phone}</bdi>
-                </Link>
-              )}
-              {contact.whatsapp && (
-                <Link
-                  href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-foreground"
-                >
-                  <MessageCircle
-                    className="size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  {t('whatsapp')}
                 </Link>
               )}
               {address && <p className="leading-6">{address}</p>}

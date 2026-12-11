@@ -89,8 +89,13 @@
     "orderStatus": "حالة الطلب",
     "confirmationPrivacy": "هذه الصفحة خاصة بجلسة متصفحك كضيف. احتفظ برقم الطلب للاستفسارات.",
     "statuses": {
-      "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "SHIPPED": "تم الشحن", "COMPLETED": "مكتمل",
-      "CANCELLED": "ملغى", "UNPAID": "غير مدفوع", "PAID": "مدفوع"
+      "PENDING": "قيد الانتظار",
+      "CONFIRMED": "مؤكد",
+      "SHIPPED": "تم الشحن",
+      "COMPLETED": "مكتمل",
+      "CANCELLED": "ملغى",
+      "UNPAID": "غير مدفوع",
+      "PAID": "مدفوع"
     },
     "errors": {
       "required": "هذا الحقل مطلوب.",
@@ -265,7 +270,10 @@
       "totalInvalid": "لا تنتج هذه الاختيارات أو الخصومات مبلغًا صالحًا للدفع. راجع السلة أو أزل الرمز."
     }
   },
-  "OptionPrice": { "badge": "خصم {percentage}٪", "cardBadge": "-{percentage}٪" },
+  "OptionPrice": {
+    "badge": "خصم {percentage}٪",
+    "cardBadge": "-{percentage}٪"
+  },
   "product": {
     "imageDisclaimer": "صور المنتجات للتوضيح، وقد يختلف المظهر الفعلي."
   },
@@ -338,47 +346,108 @@
     "orders": {
       "title": "الطلبات",
       "description": "إدارة طلبات الدفع عند الاستلام باستخدام أسعارها وبياناتها المحفوظة.",
-      "reference": "رقم الطلب", "customer": "العميل", "date": "التاريخ (الأردن)",
-      "fulfillment": "طريقة الاستلام", "total": "الإجمالي (د.أ)",
-      "orderStatus": "حالة الطلب", "paymentStatus": "حالة الدفع", "fulfillmentStatus": "حالة التنفيذ",
-      "DELIVERY": "التوصيل", "PICKUP": "الاستلام من المتجر",
+      "reference": "رقم الطلب",
+      "customer": "العميل",
+      "date": "التاريخ (الأردن)",
+      "fulfillment": "طريقة الاستلام",
+      "total": "الإجمالي (د.أ)",
+      "orderStatus": "حالة الطلب",
+      "paymentStatus": "حالة الدفع",
+      "fulfillmentStatus": "حالة التنفيذ",
+      "DELIVERY": "التوصيل",
+      "PICKUP": "الاستلام من المتجر",
       "search": "البحث برقم الطلب أو اسم العميل",
-      "dateFilter": "تواريخ الطلبات", "dateAll": "جميع التواريخ", "dateToday": "اليوم", "dateWeek": "هذا الأسبوع", "dateCustom": "نطاق مخصص",
-      "dateStart": "تاريخ البداية", "dateEnd": "تاريخ النهاية",
+      "dateFilter": "تواريخ الطلبات",
+      "dateAll": "جميع التواريخ",
+      "dateToday": "اليوم",
+      "dateWeek": "هذا الأسبوع",
+      "dateCustom": "نطاق مخصص",
+      "dateStart": "تاريخ البداية",
+      "dateEnd": "تاريخ النهاية",
       "invalidDateRange": "اختر نطاق تواريخ صالحًا بحيث لا يتجاوز تاريخ البداية تاريخ النهاية.",
-      "allStatuses": "جميع حالات الطلب", "allPayments": "جميع حالات الدفع", "allMethods": "جميع طرق الاستلام",
-      "loading": "جارٍ تحميل الطلبات…", "empty": "لا توجد طلبات بعد.", "noMatches": "لا توجد طلبات مطابقة.",
-      "refresh": "تحديث", "details": "تفاصيل الطلب", "back": "العودة إلى الطلبات",
-      "notifications": "الإشعارات", "notificationsLoading": "جارٍ تحميل حالة الإشعارات…",
-      "notificationsFailed": "تعذر تحميل حالة الإشعارات.", "notificationsEmpty": "لم تُسجَّل محاولات إشعار.",
+      "allStatuses": "جميع حالات الطلب",
+      "allPayments": "جميع حالات الدفع",
+      "allMethods": "جميع طرق الاستلام",
+      "loading": "جارٍ تحميل الطلبات…",
+      "empty": "لا توجد طلبات بعد.",
+      "noMatches": "لا توجد طلبات مطابقة.",
+      "refresh": "تحديث",
+      "details": "تفاصيل الطلب",
+      "back": "العودة إلى الطلبات",
+      "notifications": "الإشعارات",
+      "notificationsLoading": "جارٍ تحميل حالة الإشعارات…",
+      "notificationsFailed": "تعذر تحميل حالة الإشعارات.",
+      "notificationsEmpty": "لم تُسجَّل محاولات إشعار.",
       "notificationAttempts": "المحاولات: {count}",
-      "notificationEvents": { "RECEIVED": "استلام الطلب", "ACCEPTED": "قبول الطلب", "SHIPPED": "شحن الطلب", "CANCELLED": "إلغاء الطلب", "COMPLETED": "إكمال الطلب" },
-      "notificationChannels": { "email": "البريد الإلكتروني", "whatsapp": "واتساب" },
+      "notificationEvents": {
+        "RECEIVED": "استلام الطلب",
+        "ACCEPTED": "قبول الطلب",
+        "SHIPPED": "شحن الطلب",
+        "CANCELLED": "إلغاء الطلب",
+        "COMPLETED": "إكمال الطلب"
+      },
+      "notificationChannels": {
+        "email": "البريد الإلكتروني",
+        "whatsapp": "واتساب"
+      },
       "notificationRecipients": { "admin": "المتجر", "customer": "العميل" },
-      "notificationStates": { "pending": "قيد الانتظار", "sending": "جارٍ الإرسال", "accepted": "قبله مزود الخدمة", "delivered": "تم التسليم", "failed": "فشل", "skipped": "تم التخطي" },
-      "email": "البريد الإلكتروني", "mobile": "الموبايل", "apartment": "الشقة / الطابق", "landmark": "أقرب معلم",
-      "notes": "ملاحظات العميل", "noNotes": "لا توجد ملاحظات.",
-      "payment": "طريقة الدفع", "cod": "الدفع نقداً عند الاستلام",
-      "history": "سجل الحالات", "actions": "إجراءات الطلب", "lifecycle": "مراحل الطلب",
+      "notificationStates": {
+        "pending": "قيد الانتظار",
+        "sending": "جارٍ الإرسال",
+        "accepted": "قبله مزود الخدمة",
+        "delivered": "تم التسليم",
+        "failed": "فشل",
+        "skipped": "تم التخطي"
+      },
+      "email": "البريد الإلكتروني",
+      "mobile": "الموبايل",
+      "apartment": "الشقة / الطابق",
+      "landmark": "أقرب معلم",
+      "notes": "ملاحظات العميل",
+      "noNotes": "لا توجد ملاحظات.",
+      "payment": "طريقة الدفع",
+      "cod": "الدفع نقداً عند الاستلام",
+      "history": "سجل الحالات",
+      "actions": "إجراءات الطلب",
+      "lifecycle": "مراحل الطلب",
       "deliveryFee": "رسوم التوصيل",
       "timeline": {
-        "placed": "تم تقديم الطلب", "placedDescription": "تم استلام الطلب وهو بانتظار التأكيد.",
-        "accepted": "تم القبول", "acceptedDescription": "أكد المسؤول الطلب.",
-        "shipped": "تم الشحن", "shippedDescription": "سُلّم الطلب لخدمة التوصيل.",
-        "completed": "مكتمل", "completedDescription": "اكتمل الطلب.",
-        "cancelled": "ملغى", "cancelledDescription": "أُلغي الطلب."
+        "placed": "تم تقديم الطلب",
+        "placedDescription": "تم استلام الطلب وهو بانتظار التأكيد.",
+        "accepted": "تم القبول",
+        "acceptedDescription": "أكد المسؤول الطلب.",
+        "shipped": "تم الشحن",
+        "shippedDescription": "سُلّم الطلب لخدمة التوصيل.",
+        "completed": "مكتمل",
+        "completedDescription": "اكتمل الطلب.",
+        "cancelled": "ملغى",
+        "cancelledDescription": "أُلغي الطلب."
       },
       "paymentIndependent": "الشحن يحدّث حالة التوصيل. إجراءات الطلب لا تعني أن الدفع قد تم.",
       "terminal": "هذا الطلب مكتمل أو ملغى. لا يُسمح بتغيير حالته مجدداً.",
-      "updating": "جارٍ التحديث…", "updated": "تم تحديث حالة الطلب.",
+      "updating": "جارٍ التحديث…",
+      "updated": "تم تحديث حالة الطلب.",
       "cancelTitle": "إلغاء هذا الطلب؟",
       "cancelConfirm": "هل تريد إلغاء الطلب {reference}؟ لا يمكن التراجع عن ذلك. لن تتغير حالة الدفع.",
-      "actionsLabels": { "ACCEPT": "قبول الطلب", "OUT_FOR_DELIVERY": "تعيين الطلب مشحونًا", "CANCEL": "إلغاء الطلب", "COMPLETE": "إكمال الطلب" },
+      "actionsLabels": {
+        "ACCEPT": "قبول الطلب",
+        "OUT_FOR_DELIVERY": "تعيين الطلب مشحونًا",
+        "CANCEL": "إلغاء الطلب",
+        "COMPLETE": "إكمال الطلب"
+      },
       "actors": { "SYSTEM": "النظام", "ADMIN": "المسؤول" },
       "statuses": {
-        "PENDING": "قيد الانتظار", "CONFIRMED": "مؤكد", "SHIPPED": "تم الشحن", "COMPLETED": "مكتمل", "CANCELLED": "ملغى",
-        "UNPAID": "غير مدفوع", "PAID": "مدفوع", "UNFULFILLED": "لم ينفذ", "READY": "جاهز",
-        "OUT_FOR_DELIVERY": "قيد التوصيل", "FULFILLED": "تم التنفيذ"
+        "PENDING": "قيد الانتظار",
+        "CONFIRMED": "مؤكد",
+        "SHIPPED": "تم الشحن",
+        "COMPLETED": "مكتمل",
+        "CANCELLED": "ملغى",
+        "UNPAID": "غير مدفوع",
+        "PAID": "مدفوع",
+        "UNFULFILLED": "لم ينفذ",
+        "READY": "جاهز",
+        "OUT_FOR_DELIVERY": "قيد التوصيل",
+        "FULFILLED": "تم التنفيذ"
       },
       "loadFailed": "تعذر تحميل الطلبات. يرجى المحاولة مجدداً.",
       "updateFailed": "تعذر تحديث الطلب. حدّث الصفحة وتحقق من حالته قبل إعادة المحاولة.",
@@ -844,14 +913,15 @@
     "demoNotice": "هذا عرض تجريبي. إتمام الشراء غير متاح بعد."
   },
   "Home-Banner": {
-    "title": "من قلب الطبيعة",
-    "description": "أعشاب ونباتات طبيعية مختارة بعناية من أجلك.",
-    "cta": "اكتشف عالم الطبيعة"
+    "title": "أضف نكهة مميزة إلى كل طبق",
+    "description": "اكتشف تشكيلة من التوابل العطرية المختارة بعناية لتمنح أطباقك دفئاً ولوناً ونكهة غنية.",
+    "cta": "اكتشف التوابل"
   },
   "Catalog": {
     "filters": "عوامل التصفية",
     "categories": "فئات المنتجات",
     "all": "الكل",
+    "availableOnly": "المنتجات المتاحة فقط",
     "priceRange": "نطاق السعر",
     "minimum": "الحد الأدنى",
     "maximum": "الحد الأقصى",
@@ -920,13 +990,13 @@
   "FeatureCards": {
     "label": "اكتشف مجموعاتنا",
     "explore": "اكتشف المجموعة",
-    "nuts": {
+    "oil": {
       "badge": "أجود المكسرات",
       "title": "اختيار يليق بذوقك",
       "description": "مكسرات فاخرة بتشكيلة تناسب ضيافتك ولحظاتك المميزة، ونكهات من حول العالم",
       "linkLabel": "اكتشف مجموعة المكسرات"
     },
-    "spices": {
+    "natural": {
       "badge": "بهارات أصيلة",
       "title": "تفاصيل تصنع النكهة",
       "description": "بهارات مختارة بعناية تمنح كل وصفة طابعها الخاص",

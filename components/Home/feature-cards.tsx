@@ -10,29 +10,25 @@ import SpicesImage from '@/app/assets/hero-image-2.webp';
 type FeatureCardsProps = {
   nutsImage?: StaticImageData | string;
   spicesImage?: StaticImageData | string;
-  nutsHref?: string;
-  spicesHref?: string;
 };
 
 export default function FeatureCards({
   nutsImage = NutsImage,
   spicesImage = SpicesImage,
-  nutsHref,
-  spicesHref,
 }: FeatureCardsProps) {
   const t = useTranslations('FeatureCards');
   const locale = useLocale();
   const features = [
     {
-      key: 'nuts',
-      image: nutsImage,
-      href: nutsHref ?? `/${locale}/products?category=nuts`,
+      key: 'oil',
+      image: `https://m6ccjh600k.ufs.sh/f/IElmUm3fL8YvU5GMbZfIHABmSftFJ1lLPi230pxVjuzOT4MI`,
+      href: `/${locale}/products?category=category-4d1a66bd-1a14-4548-8ade-2b3fa0b6eaef`,
       badge: 'bg-emerald-600',
     },
     {
-      key: 'spices',
-      image: spicesImage,
-      href: spicesHref ?? `/${locale}/products?category=spices`,
+      key: 'natural',
+      image: `https://m6ccjh600k.ufs.sh/f/IElmUm3fL8YvcuKQzkh5IDLigUfJzClT3Kpyb8X9x7SoMVdj`,
+      href: `/${locale}/products?category=category-f54ed480-921d-4315-8b85-7ffb680158d6`,
       badge: 'bg-brand',
     },
   ] as const;

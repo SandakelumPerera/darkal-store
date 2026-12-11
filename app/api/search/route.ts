@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   const categorySlug = searchParams.get('category');
   const category = categorySlug ? await getAdminCategory(categorySlug) : undefined;
-  const products = await getStorefrontProducts(false, 5, category?.name.en ?? query);
+  const products = await getStorefrontProducts(false, 3, category?.name.en ?? query);
   return NextResponse.json({
     products: products.map((product): SearchProduct => ({
       id: product._id,

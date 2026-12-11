@@ -51,12 +51,13 @@ function productSearchFilter(search: string | undefined, categories: ManagedCate
   };
 }
 
-export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string): Promise<StorefrontProduct[]> {
+export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string, availableOnly = false): Promise<StorefrontProduct[]> {
   await connectDB();
   const categories = await getCategories();
   const query = ProductModel.find({
     ...publicProductVisibility,
     ...(featuredOnly ? { featured: true } : {}),
+    ...(availableOnly ? { availability: true } : {}),
     ...productSearchFilter(search, categories),
   }).sort({ createdAt: -1 });
   if (limit !== undefined) query.limit(limit);
@@ -72,6 +73,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const selectedCategories = categories.filter(category => (options.categories ?? []).includes(category.slug));
   const baseMatch = {
     ...publicProductVisibility,
+    ...(options.availableOnly ? { availability: true } : {}),
     ...(selectedCategories.length ? { $and: [{ $or: [
       { categoryId: { $in: selectedCategories.map(category => new Types.ObjectId(category._id)) } },
       { categoryId: { $exists: false }, 'category.en': { $in: selectedCategories.map(category => category.name.en) } },

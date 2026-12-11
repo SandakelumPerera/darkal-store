@@ -22,14 +22,14 @@ export default function FeatureBannerBig({
     <section aria-label={t('title')} className="py-6 sm:py-9">
       <div className="mx-auto w-full max-w-[1366px] px-4 sm:px-6 lg:px-10">
         <Link
-          href={href ?? `/${locale}/products`}
+          href={`/${locale}/products?category=category-eef76730-c941-4707-9f5d-b533c120895d`}
           aria-label={t('cta')}
           className="group/banner block rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
         >
           <Card className="relative isolate overflow-hidden rounded-3xl border-0 bg-brand py-0 shadow-none ring-0">
             <div className="absolute inset-0 -z-20 overflow-hidden">
               <Image
-                src={image}
+                src={`https://m6ccjh600k.ufs.sh/f/IElmUm3fL8Yvytn12uothoKenOGP5AYLvbfFq2JsNMXzQIg4`}
                 alt=""
                 fill
                 sizes="(min-width: 1366px) 1286px, 100vw"

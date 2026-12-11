@@ -16,6 +16,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const result = await getProductCatalog({ ...query, pageSize: 10 });
   const catalogKey = [
     categories.join(','),
+    query.availableOnly,
     query.search,
     minimumPrice,
     maximumPrice,
@@ -29,6 +30,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
       products={result.products}
       locale={locale}
       initialCategories={categories}
+      availableOnly={query.availableOnly === true}
       search={query.search}
       initialMinimumPrice={minimumPrice ?? result.minimumAvailablePrice}
       initialMaximumPrice={maximumPrice ?? result.maximumAvailablePrice}

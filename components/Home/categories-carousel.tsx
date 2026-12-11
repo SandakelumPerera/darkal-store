@@ -19,7 +19,7 @@ export default function CategoriesCarousel() {
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
   const [autoplay] = useState(() => Autoplay({
-    delay: 3500,
+    delay: 2800,
     stopOnMouseEnter: true,
     stopOnInteraction: false,
     stopOnFocusIn: true,
@@ -31,7 +31,7 @@ export default function CategoriesCarousel() {
       <div className="mx-auto max-w-[1366px] px-6 sm:px-10">
         <Carousel
           dir={direction}
-          opts={{ direction, loop: true, align: 'start', slidesToScroll: 1 }}
+          opts={{ direction, loop: true, align: 'start', slidesToScroll: 1, duration: 45 }}
           plugins={[autoplay]}
         >
           <CarouselContent className="ml-0">

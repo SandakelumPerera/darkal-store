@@ -125,17 +125,11 @@ export function ProductDetails({
             </div>
           </fieldset>
         )}
-        <p
-          className={`text-sm font-medium ${product.availability ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}
-        >
-          {product.availability
-            ? ar
-              ? 'متوفر'
-              : 'Available'
-            : ar
-              ? 'غير متوفر حالياً'
-              : 'Currently unavailable'}
-        </p>
+        {product.availability && (
+          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            {ar ? 'متوفر' : 'Available'}
+          </p>
+        )}
         {product.notes?.[language] && (
           <div className="space-y-2 border-t pt-5">
             <h2 className="font-semibold">
@@ -146,41 +140,47 @@ export function ProductDetails({
             </p>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center overflow-hidden rounded-full border bg-muted/30">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={ar ? 'تقليل الكمية' : 'Decrease quantity'}
-              disabled={quantity === 1}
-              onClick={() => setQuantity((value) => value - 1)}
-            >
-              <Minus />
-            </Button>
-            <span className="min-w-12 text-center tabular-nums">
-              {quantity}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled={quantity >= maxCartQuantity}
-              aria-label={ar ? 'زيادة الكمية' : 'Increase quantity'}
-              onClick={() => setQuantity((value) => value + 1)}
-            >
-              <Plus />
-            </Button>
+        {product.availability ? (
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center overflow-hidden rounded-full border bg-muted/30">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={ar ? 'تقليل الكمية' : 'Decrease quantity'}
+                disabled={quantity === 1}
+                onClick={() => setQuantity((value) => value - 1)}
+              >
+                <Minus />
+              </Button>
+              <span className="min-w-12 text-center tabular-nums">
+                {quantity}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={quantity >= maxCartQuantity}
+                aria-label={ar ? 'زيادة الكمية' : 'Increase quantity'}
+                onClick={() => setQuantity((value) => value + 1)}
+              >
+                <Plus />
+              </Button>
+            </div>
+            <AddToCartButton
+              disabled={purchaseDisabled}
+              selection={selection}
+              details={details}
+            />
+            <BuyNowButton
+              disabled={purchaseDisabled}
+              selection={selection}
+              details={details}
+            />
           </div>
-          <AddToCartButton
-            disabled={purchaseDisabled}
-            selection={selection}
-            details={details}
-          />
-          <BuyNowButton
-            disabled={purchaseDisabled}
-            selection={selection}
-            details={details}
-          />
-        </div>
+        ) : (
+          <p role="status" className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium text-muted-foreground">
+            {ar ? 'غير متوفر حالياً. سيتوفر قريباً.' : 'Currently unavailable. Will be available soon.'}
+          </p>
+        )}
       </div>
     </article>
   );

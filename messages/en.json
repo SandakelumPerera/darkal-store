@@ -89,8 +89,13 @@
     "orderStatus": "Order status",
     "confirmationPrivacy": "This confirmation is private to your guest browser session. Keep your order reference for enquiries.",
     "statuses": {
-      "PENDING": "Pending", "CONFIRMED": "Confirmed", "SHIPPED": "Shipped", "COMPLETED": "Completed",
-      "CANCELLED": "Cancelled", "UNPAID": "Unpaid", "PAID": "Paid"
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "SHIPPED": "Shipped",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "UNPAID": "Unpaid",
+      "PAID": "Paid"
     },
     "errors": {
       "required": "This field is required.",
@@ -265,7 +270,10 @@
       "totalInvalid": "These selections or discounts cannot produce a valid payable amount. Review the cart or remove the code."
     }
   },
-  "OptionPrice": { "badge": "{percentage}% OFF", "cardBadge": "-{percentage}%" },
+  "OptionPrice": {
+    "badge": "{percentage}% OFF",
+    "cardBadge": "-{percentage}%"
+  },
   "product": {
     "imageDisclaimer": "Product images are for illustration. Actual appearance may vary."
   },
@@ -338,46 +346,105 @@
     "orders": {
       "title": "Orders",
       "description": "Manage Cash on Delivery orders using their saved prices and details.",
-      "reference": "Reference", "customer": "Customer", "date": "Date (Jordan)",
-      "fulfillment": "Fulfillment", "total": "Total (JOD)",
-      "orderStatus": "Order status", "paymentStatus": "Payment status", "fulfillmentStatus": "Fulfillment status",
-      "DELIVERY": "Delivery", "PICKUP": "Store pickup",
+      "reference": "Reference",
+      "customer": "Customer",
+      "date": "Date (Jordan)",
+      "fulfillment": "Fulfillment",
+      "total": "Total (JOD)",
+      "orderStatus": "Order status",
+      "paymentStatus": "Payment status",
+      "fulfillmentStatus": "Fulfillment status",
+      "DELIVERY": "Delivery",
+      "PICKUP": "Store pickup",
       "search": "Search by reference or customer name",
-      "dateFilter": "Order dates", "dateAll": "All dates", "dateToday": "Today", "dateWeek": "This week", "dateCustom": "Custom range",
-      "dateStart": "Start date", "dateEnd": "End date",
+      "dateFilter": "Order dates",
+      "dateAll": "All dates",
+      "dateToday": "Today",
+      "dateWeek": "This week",
+      "dateCustom": "Custom range",
+      "dateStart": "Start date",
+      "dateEnd": "End date",
       "invalidDateRange": "Choose a valid date range with the start on or before the end.",
-      "allStatuses": "All order statuses", "allPayments": "All payment statuses", "allMethods": "All fulfillment methods",
-      "loading": "Loading orders…", "empty": "No orders yet.", "noMatches": "No matching orders.",
-      "refresh": "Refresh", "details": "Order details", "back": "Back to orders",
-      "notifications": "Notifications", "notificationsLoading": "Loading notification status…",
-      "notificationsFailed": "Could not load notification status.", "notificationsEmpty": "No notification attempts recorded.",
+      "allStatuses": "All order statuses",
+      "allPayments": "All payment statuses",
+      "allMethods": "All fulfillment methods",
+      "loading": "Loading orders…",
+      "empty": "No orders yet.",
+      "noMatches": "No matching orders.",
+      "refresh": "Refresh",
+      "details": "Order details",
+      "back": "Back to orders",
+      "notifications": "Notifications",
+      "notificationsLoading": "Loading notification status…",
+      "notificationsFailed": "Could not load notification status.",
+      "notificationsEmpty": "No notification attempts recorded.",
       "notificationAttempts": "Attempts: {count}",
-      "notificationEvents": { "RECEIVED": "Order received", "ACCEPTED": "Accepted", "SHIPPED": "Shipped", "CANCELLED": "Cancelled", "COMPLETED": "Completed" },
+      "notificationEvents": {
+        "RECEIVED": "Order received",
+        "ACCEPTED": "Accepted",
+        "SHIPPED": "Shipped",
+        "CANCELLED": "Cancelled",
+        "COMPLETED": "Completed"
+      },
       "notificationChannels": { "email": "Email", "whatsapp": "WhatsApp" },
       "notificationRecipients": { "admin": "Store", "customer": "Customer" },
-      "notificationStates": { "pending": "Pending", "sending": "Sending", "accepted": "Accepted by provider", "delivered": "Delivered", "failed": "Failed", "skipped": "Skipped" },
-      "email": "Email", "mobile": "Mobile", "apartment": "Apartment / floor", "landmark": "Landmark",
-      "notes": "Customer notes", "noNotes": "No notes provided.",
-      "payment": "Payment method", "cod": "Cash on Delivery", "deliveryFee": "Delivery fee",
-      "history": "Status history", "actions": "Order actions", "lifecycle": "Order lifecycle",
+      "notificationStates": {
+        "pending": "Pending",
+        "sending": "Sending",
+        "accepted": "Accepted by provider",
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "skipped": "Skipped"
+      },
+      "email": "Email",
+      "mobile": "Mobile",
+      "apartment": "Apartment / floor",
+      "landmark": "Landmark",
+      "notes": "Customer notes",
+      "noNotes": "No notes provided.",
+      "payment": "Payment method",
+      "cod": "Cash on Delivery",
+      "deliveryFee": "Delivery fee",
+      "history": "Status history",
+      "actions": "Order actions",
+      "lifecycle": "Order lifecycle",
       "timeline": {
-        "placed": "Order placed", "placedDescription": "The order was received and is awaiting confirmation.",
-        "accepted": "Accepted", "acceptedDescription": "The order was confirmed by an administrator.",
-        "shipped": "Shipped", "shippedDescription": "The order was handed over for delivery.",
-        "completed": "Completed", "completedDescription": "The order was completed.",
-        "cancelled": "Cancelled", "cancelledDescription": "The order was cancelled."
+        "placed": "Order placed",
+        "placedDescription": "The order was received and is awaiting confirmation.",
+        "accepted": "Accepted",
+        "acceptedDescription": "The order was confirmed by an administrator.",
+        "shipped": "Shipped",
+        "shippedDescription": "The order was handed over for delivery.",
+        "completed": "Completed",
+        "completedDescription": "The order was completed.",
+        "cancelled": "Cancelled",
+        "cancelledDescription": "The order was cancelled."
       },
       "paymentIndependent": "Shipping updates delivery status. Order actions do not mark payment paid.",
       "terminal": "This order is completed or cancelled. No further order transitions are allowed.",
-      "updating": "Updating…", "updated": "Order status updated.",
+      "updating": "Updating…",
+      "updated": "Order status updated.",
       "cancelTitle": "Cancel this order?",
       "cancelConfirm": "Cancel order {reference}? This cannot be undone. Payment status will not be changed.",
-      "actionsLabels": { "ACCEPT": "Accept order", "OUT_FOR_DELIVERY": "Mark as shipped", "CANCEL": "Cancel order", "COMPLETE": "Complete order" },
+      "actionsLabels": {
+        "ACCEPT": "Accept order",
+        "OUT_FOR_DELIVERY": "Mark as shipped",
+        "CANCEL": "Cancel order",
+        "COMPLETE": "Complete order"
+      },
       "actors": { "SYSTEM": "System", "ADMIN": "Administrator" },
       "statuses": {
-        "PENDING": "Pending", "CONFIRMED": "Confirmed", "SHIPPED": "Shipped", "COMPLETED": "Completed", "CANCELLED": "Cancelled",
-        "UNPAID": "Unpaid", "PAID": "Paid", "UNFULFILLED": "Unfulfilled", "READY": "Ready",
-        "OUT_FOR_DELIVERY": "Out for delivery", "FULFILLED": "Fulfilled"
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "SHIPPED": "Shipped",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled",
+        "UNPAID": "Unpaid",
+        "PAID": "Paid",
+        "UNFULFILLED": "Unfulfilled",
+        "READY": "Ready",
+        "OUT_FOR_DELIVERY": "Out for delivery",
+        "FULFILLED": "Fulfilled"
       },
       "loadFailed": "Orders could not be loaded. Please try again.",
       "updateFailed": "The order could not be updated. Refresh and check its current status before retrying.",
@@ -843,14 +910,15 @@
     "demoNotice": "This is a demo offer. Checkout is not available yet."
   },
   "Home-Banner": {
-    "title": "From the Heart of Nature",
-    "description": "Natural herbs and botanicals carefully selected for you.",
-    "cta": "Discover the World of Nature"
+    "title": "Bring Every Dish to Life with Spices",
+    "description": "Explore fragrant, carefully selected spices that add warmth, color, and character to everyday cooking.",
+    "cta": "Explore Spices"
   },
   "Catalog": {
     "filters": "Filters",
     "categories": "Product categories",
     "all": "All",
+    "availableOnly": "Available items only",
     "priceRange": "Price range",
     "minimum": "Minimum",
     "maximum": "Maximum",
@@ -919,13 +987,13 @@
   "FeatureCards": {
     "label": "Explore our collections",
     "explore": "Explore the Collection",
-    "nuts": {
+    "oil": {
       "badge": "Finest Nuts",
       "title": "A Choice That Matches Your Taste",
       "description": "Premium nuts in a selection made for your hospitality, special moments, and flavors from around the world",
       "linkLabel": "Explore the nuts collection"
     },
-    "spices": {
+    "natural": {
       "badge": "Authentic Spices",
       "title": "Details That Create the Flavor",
       "description": "Carefully selected spices that give every recipe its own special character",

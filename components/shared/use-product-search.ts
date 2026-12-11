@@ -18,7 +18,7 @@ export function useProductSearch() {
           Object.values(category.name).some((name) =>
             name.toLocaleLowerCase().includes(normalizedTerm) || normalizedTerm.includes(name.toLocaleLowerCase()),
           ),
-        ).slice(0, 3)
+        ).slice(0, 2)
       : [];
   const matchedCategory = matches[0]?.[0];
   const exactCategory = term.length >= 2

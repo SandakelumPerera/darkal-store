@@ -18,6 +18,7 @@ export function findCatalogSort(value: unknown) {
 
 export type ProductCatalogOptions = {
   categories?: string[];
+  availableOnly?: boolean;
   search?: string;
   minimumPrice?: number;
   maximumPrice?: number;
@@ -37,6 +38,7 @@ export type ProductCatalogResult = {
 
 export type CatalogQuery = {
   category?: string;
+  availableOnly?: string;
   search?: string;
   minPrice?: string;
   maxPrice?: string;
@@ -53,6 +55,7 @@ function priceToMinor(value?: string) {
 export function parseCatalogQuery(query: CatalogQuery) {
   return {
     categories: query.category?.split(',').filter(Boolean) ?? [],
+    ...(query.availableOnly === 'true' ? { availableOnly: true } : {}),
     search: query.search,
     minimumPrice: priceToMinor(query.minPrice),
     maximumPrice: priceToMinor(query.maxPrice),

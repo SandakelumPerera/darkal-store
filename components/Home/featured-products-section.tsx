@@ -23,7 +23,7 @@ export default async function FeaturedProductsSection({
   const [t, locale, products] = await Promise.all([
     getTranslations('Featured'),
     getLocale(),
-    getStorefrontProducts(featuredOnly, limit, search),
+    getStorefrontProducts(featuredOnly, limit, search, true),
   ]);
 
   return (

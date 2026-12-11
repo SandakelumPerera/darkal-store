@@ -34,6 +34,7 @@ export function ProductCatalog({
   products,
   locale,
   initialCategories,
+  availableOnly,
   initialMinimumPrice,
   initialMaximumPrice,
   minimumAvailablePrice,
@@ -46,6 +47,7 @@ export function ProductCatalog({
   products: StorefrontProduct[];
   locale: string;
   initialCategories: string[];
+  availableOnly: boolean;
   search?: string;
   initialMinimumPrice: number;
   initialMaximumPrice: number;
@@ -160,6 +162,21 @@ export function ProductCatalog({
                 </label>
               ))}
             </div>
+          </section>
+
+          <section className="mt-5 border-t pt-5">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted">
+              <input
+                type="checkbox"
+                checked={availableOnly}
+                onChange={(event) => updateUrl({
+                  availableOnly: event.currentTarget.checked ? 'true' : undefined,
+                  page: undefined,
+                })}
+                className="size-4 rounded accent-[#74173f]"
+              />
+              <span>{t('availableOnly')}</span>
+            </label>
           </section>
 
           <section
