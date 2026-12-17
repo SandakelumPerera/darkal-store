@@ -5,14 +5,14 @@ import { getProductCatalog } from '@/lib/storefront-products';
 const maxSearchQueryLength = 200;
 
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const query = searchParams.get('q')?.trim() ?? '';
-    if (query.length < 2) return NextResponse.json({ products: [] });
-    if (query.length > maxSearchQueryLength) {
-      return NextResponse.json({ error: 'Search query is too long.' }, { status: 400 });
-    }
+  const { searchParams } = new URL(request.url);
+  const query = searchParams.get('q')?.trim() ?? '';
+  if (query.length < 2) return NextResponse.json({ products: [] });
+  if (query.length > maxSearchQueryLength) {
+    return NextResponse.json({ error: 'Search query is too long.' }, { status: 400 });
+  }
 
+  try {
     const categorySlug = searchParams.get('category')?.trim() || undefined;
     const { products } = await getProductCatalog({
       search: query,

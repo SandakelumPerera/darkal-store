@@ -1,8 +1,9 @@
 // src/app/api/health/database/route.ts
-import { NextResponse } from 'next/server';
+import { connection, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 
 export async function GET() {
+  await connection();
   try {
     const mongoose = await connectDB();
     const db = mongoose.connection.db;

@@ -1209,5 +1209,14 @@
   "Tooltip": {
     "theme": "Change theme",
     "language": "Change language"
+  },
+  "NotFound": {
+    "badge": "Error 404",
+    "title": "Page not found",
+    "description": "We couldn't find the page you're looking for. It may have been moved, renamed, or is no longer available.",
+    "backHome": "Back to Home",
+    "browseProducts": "Browse Products",
+    "contactPrompt": "Need help finding something?",
+    "contactLink": "Contact us"
   }
 }

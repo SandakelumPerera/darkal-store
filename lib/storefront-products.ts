@@ -129,7 +129,7 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const clampedPage = Math.min(requestedPage, pageCount);
   const records = requestedPage > pageCount && total > 0
-    ? await ProductModel.aggregate<StorefrontProductRecord>([
+    ? await ProductModel.aggregate<StorefrontRecord>([
         ...basePipeline,
         ...priceStages,
         { $sort: sortStage },

@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE(request?: NextRequest) {
+export async function DELETE(request: NextRequest) {
   if (request) {
     try {
       const user = await getAdminUser(request);
