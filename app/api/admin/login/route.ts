@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { ADMIN_COOKIE, ADMIN_SESSION_TTL, adminSessionToken } from '@/lib/admin-auth';
-import { authenticateAdmin } from '@/lib/admin-user-auth';
+import { authenticateAdmin, getAdminUser } from '@/lib/admin-user-auth';
+import AdminUser from '@/models/AdminUser';
 import { consumeGuestLimit, guestNetworkIdentity } from '@/lib/guest-order-rate-limit';
 import { OrderApiError } from '@/lib/order-errors';
 
@@ -47,7 +48,17 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request?: NextRequest) {
+  if (request) {
+    try {
+      const user = await getAdminUser(request);
+      if (user) {
+        await AdminUser.updateOne({ _id: user._id }, { $inc: { tokenVersion: 1 } });
+      }
+    } catch {
+      // Clear the client cookie even if server-side revocation encounters a transient error.
+    }
+  }
   const response = NextResponse.json({ authenticated: false });
   response.cookies.set(ADMIN_COOKIE, '', {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', maxAge: 0,

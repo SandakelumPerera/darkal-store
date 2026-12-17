@@ -4,7 +4,7 @@ import { BrevoEmailError, sendBrevoEmail } from '../lib/email/brevo.ts';
 
 function configure(t) {
   for (const [key, value] of Object.entries({
-    BREVO_API_KEY: 'private-test-key', BREVO_SENDER_EMAIL: 'store@example.com', BREVO_SENDER_NAME: 'Store',
+    BREVO_API_KEY: 'private-test-key', BREVO_SENDER_EMAIL: 'store@example.com', BREVO_SENDER_NAME: 'Store', BREVO_BCC_EMAIL: '',
   })) {
     const previous = process.env[key];
     process.env[key] = value;
@@ -78,4 +78,24 @@ test('Brevo reports provider, network and timeout failures without private detai
     controller.abort();
   }));
   await assert.rejects(sendBrevoEmail(email), { code: 'timeout' });
+});
+
+test('Brevo attaches configured BCC recipients, skips duplicates of to, and rejects invalid BCC', async (t) => {
+  configure(t);
+  const payloads = [];
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    payloads.push(JSON.parse(options.body));
+    return new Response(null, { status: 201 });
+  });
+  process.env.BREVO_BCC_EMAIL = 'archive@example.com, INBOX@example.com';
+  await sendBrevoEmail(email);
+  assert.deepEqual(payloads[0].bcc, [{ email: 'archive@example.com' }]);
+
+  process.env.BREVO_BCC_EMAIL = 'INBOX@example.com';
+  await sendBrevoEmail(email);
+  assert.equal('bcc' in payloads[1], false);
+
+  process.env.BREVO_BCC_EMAIL = 'not-an-email';
+  await assert.rejects(sendBrevoEmail(email), { code: 'configuration' });
+  assert.equal(payloads.length, 2);
 });

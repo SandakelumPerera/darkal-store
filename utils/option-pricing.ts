@@ -1,4 +1,4 @@
-import { parseLocalizedNumber } from '@/utils/digits';
+import { parseJodFils } from '@/utils/money';
 
 export interface IOptionDiscount {
   percentage: number;
@@ -22,8 +22,8 @@ function isValidPriceMinor(price: number) {
 }
 
 export function parseOptionPriceInput(value: string) {
-  const price = Math.round(parseLocalizedNumber(value) * 1000);
-  return isValidPriceMinor(price) ? price : undefined;
+  const price = parseJodFils(value.trim());
+  return price !== undefined && isValidPriceMinor(price) ? price : undefined;
 }
 
 export function validPercentage(value: unknown): value is number {

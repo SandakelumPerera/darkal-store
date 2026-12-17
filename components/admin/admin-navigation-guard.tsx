@@ -12,6 +12,18 @@ export function AdminNavigationGuard({ children }: { children: React.ReactNode }
   return <Suspense><NavigationGuard>{children}</NavigationGuard></Suspense>;
 }
 
+function safeDestination(requestedPath: string | null) {
+  if (!requestedPath || !requestedPath.startsWith('/') || requestedPath.startsWith('//')) return null;
+  if (/[\u0000-\u001f\u007f\\]/.test(requestedPath)) return null;
+  try {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://placeholder.local';
+    const parsed = new URL(requestedPath, origin);
+    return parsed.origin === origin ? `${parsed.pathname}${parsed.search}${parsed.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -20,13 +32,12 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   const search = useSearchParams();
   const requestedPath = search.get('signoutTo');
   const isAdmin = /^\/(?:en|ar)\/admin(?:\/|$)/.test(pathname);
-  const locale = pathname.startsWith('/ar/') ? 'ar' : 'en';
+  const locale = pathname === '/ar' || pathname.startsWith('/ar/') ? 'ar' : 'en';
   const adminPath = `/${locale}/admin`;
   const [checkedPath, setCheckedPath] = useState('');
   const [busy, setBusy] = useState(false);
   const signingOut = useRef(false);
-  const destination = requestedPath?.startsWith('/') && !requestedPath.startsWith('//')
-    && !requestedPath.includes('\\') ? requestedPath : null;
+  const destination = safeDestination(requestedPath);
 
   useEffect(() => {
     if (isAdmin) return;
@@ -42,8 +53,7 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          toast.add({ type: 'error', title: t('sessionFailed') });
-          router.replace(adminPath);
+          setCheckedPath(pathname);
         }
       });
     return () => controller.abort();

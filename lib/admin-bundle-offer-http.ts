@@ -30,7 +30,10 @@ export async function offerAdminResponse(request: NextRequest, action: () => Pro
   }
 }
 
-export async function readOfferForm(request: NextRequest) {
+export async function readOfferForm(
+  request: NextRequest,
+  { validateSchedule = true }: { validateSchedule?: boolean } = {},
+) {
   let data: FormData;
   let input: unknown;
   try {
@@ -50,9 +53,11 @@ export async function readOfferForm(request: NextRequest) {
 
   const images = data.getAll('image');
   const now = new Date();
-  const scheduleIssue = validateOfferSchedule(values.data, now.getTime());
-  if (scheduleIssue) throw new BundleOfferError(scheduleIssue);
-  if (values.data.startsAt === null) values.data.startsAt = now.toISOString();
+  if (validateSchedule) {
+    const scheduleIssue = validateOfferSchedule(values.data, now.getTime());
+    if (scheduleIssue) throw new BundleOfferError(scheduleIssue);
+    if (values.data.startsAt === null) values.data.startsAt = now.toISOString();
+  }
   if (!images.length) return { values: values.data };
   if (images.length !== 1 || !(images[0] instanceof File)) throw new BundleOfferError('imageInvalid');
   return { values: values.data, image: images[0] };

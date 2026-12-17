@@ -102,6 +102,8 @@ export async function createGuestOrder(
       notes: input.notes,
       deliveryAddress: input.deliveryAddress,
       quotation: pricing,
+      emailOrderSummary: input.emailOrderSummary,
+      whatsappOrderUpdates: input.whatsappOrderUpdates,
     });
     readQuoteAcknowledgment(input.acknowledgment); // Do not persist a token that expired during admission checks.
     const result = await insertGuestOrder(identity, snapshot, locale);

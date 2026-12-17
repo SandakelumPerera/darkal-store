@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { legalLastUpdated, privacyRights, privacySections, termsSections } from '../data/legal-content.ts';
+import {
+  legalLastUpdated,
+  privacyRequiredKeys,
+  termsCustomerServicePhones,
+  termsRequiredKeys,
+} from '../data/legal-content.ts';
 
 const messages = Object.fromEntries(['en', 'ar'].map(locale => [locale,
   JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8')),
@@ -9,12 +14,12 @@ const messages = Object.fromEntries(['en', 'ar'].map(locale => [locale,
 
 test('legal pages and submission notices have complete matching translations', () => {
   assert.match(legalLastUpdated, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(termsCustomerServicePhones.length >= 3);
   const legalKeys = [
-    'lastUpdated', 'termsTitle', 'termsDescription', 'termsPrivacyLink', 'termsContactTitle',
-    'termsContactBody', 'privacyTitle', 'privacyDescription', 'privacyContactTitle',
-    'privacyContactBody', 'contactButton',
-    ...[...termsSections, ...privacySections].flatMap(section => [`${section}Title`, `${section}Body`]),
-    ...privacyRights,
+    'lastUpdated',
+    ...termsRequiredKeys,
+    ...privacyRequiredKeys,
+    'contactButton',
   ];
   for (const locale of ['en', 'ar']) {
     for (const key of legalKeys) assert.ok(messages[locale].Legal[key]?.trim(), `${locale} Legal.${key}`);

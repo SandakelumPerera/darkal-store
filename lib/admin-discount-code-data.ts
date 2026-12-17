@@ -46,7 +46,7 @@ export async function createDiscountCode(input: unknown, now = new Date()) {
 
 export async function updateDiscountCode(id: string, input: unknown, now = new Date()) {
   const entry = await findDiscountCode(id);
-  const values = parseDiscountCode(input, entry.createdAt, now, entry.expiresAt);
+  const values = parseDiscountCode(input, entry.createdAt, now, entry.expiresAt, entry.startsAt);
   await DiscountCode.init();
   entry.set(values);
   await entry.save();

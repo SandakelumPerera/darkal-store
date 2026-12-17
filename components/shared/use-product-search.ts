@@ -52,8 +52,11 @@ export function useProductSearch() {
   function updateQuery(value: string) {
     value = normalizeDigits(value);
     setQuery(value);
-    setProducts([]);
-    setSearching(value.trim().length >= 2);
+    const nextTerm = value.trim();
+    if (nextTerm !== term) {
+      setProducts([]);
+      setSearching(nextTerm.length >= 2);
+    }
   }
 
   return { query, updateQuery, term, matches, exactCategory, products, searching };

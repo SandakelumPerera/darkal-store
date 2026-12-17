@@ -40,7 +40,7 @@ export function useOfferForm(
     try {
       await form.handleSubmit(async ({ values, image }) => {
         try {
-          if (!products)
+          if (!offer)
             attempt.current = catalogCreateAttempt(
               attempt.current,
               JSON.stringify(values),

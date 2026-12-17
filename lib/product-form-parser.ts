@@ -39,7 +39,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function parseDiscounts(raw: unknown, options: Record<string, number>) {
+function parseDiscounts(
+  raw: unknown,
+  options: Record<string, number>,
+  existingDiscounts?: Map<string, IOptionDiscount> | Record<string, IOptionDiscount>,
+) {
   if (!isRecord(raw)) throw new Error('Invalid option discounts.');
   const discounts = new Map<string, IOptionDiscount>();
   const now = new Date();
@@ -50,7 +54,13 @@ function parseDiscounts(raw: unknown, options: Record<string, number>) {
     }
     const expiresAt = parseDiscountExpiry(entry.expiresAt);
     const startsAt = parseDiscountExpiry(entry.startsAt);
-    const issue = scheduleError(startsAt, expiresAt, now.getTime());
+    const previous = existingDiscounts instanceof Map
+      ? existingDiscounts.get(key)
+      : existingDiscounts?.[key];
+    const issue = scheduleError(startsAt, expiresAt, now.getTime(), {
+      start: previous?.startsAt,
+      end: previous?.expiresAt,
+    });
     if (issue) throw new Error(`Invalid discount schedule: ${issue}.`);
     discounts.set(key, { percentage: entry.percentage, isActive: entry.isActive, expiresAt,
       ...(entry.startsAt !== undefined ? { startsAt: startsAt ?? now } : {}) });
@@ -58,7 +68,10 @@ function parseDiscounts(raw: unknown, options: Record<string, number>) {
   return discounts;
 }
 
-export function parseProductForm(formData: FormData) {
+export function parseProductForm(
+  formData: FormData,
+  existingDiscounts?: Map<string, IOptionDiscount> | Record<string, IOptionDiscount>,
+) {
   const raw = formData.get('product');
   if (typeof raw !== 'string') throw new Error('Product details are missing.');
 
@@ -106,7 +119,7 @@ export function parseProductForm(formData: FormData) {
       availability: body.availability !== false,
       ...(body.status === undefined ? {} : { status: body.status !== false }),
       available_options: normalizedOptions,
-      ...(body.optionDiscounts === undefined ? {} : { optionDiscounts: parseDiscounts(body.optionDiscounts, normalizedOptions) }),
+      ...(body.optionDiscounts === undefined ? {} : { optionDiscounts: parseDiscounts(body.optionDiscounts, normalizedOptions, existingDiscounts) }),
       additional_notes: body.additional_notes &&
         (typeof body.additional_notes.en === 'string' || typeof body.additional_notes.ar === 'string')
         ? {

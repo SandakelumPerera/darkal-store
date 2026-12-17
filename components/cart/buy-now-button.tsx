@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
@@ -16,18 +16,17 @@ export function BuyNowButton({ selection, details, disabled = false, label }: {
   const locale = useLocale() === 'ar' ? 'ar' : 'en';
   const router = useRouter();
   const hydrated = useCart((state) => state.hydrated);
-  const navigating = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, startTransition] = useTransition();
 
   function buyNow() {
-    if (navigating.current || !hydrated || disabled) return;
+    if (busy || !hydrated || disabled) return;
     if (!addToCart(selection, details, details?.name ? t('addedNamed', { name: details.name[locale] }) : t('added'), false)) {
       toast.add({ type: 'error', title: t('limitNotice') });
       return;
     }
-    navigating.current = true;
-    setBusy(true);
-    router.push('/checkout');
+    startTransition(() => {
+      router.push('/checkout');
+    });
   }
 
   return <Button type="button" variant="outline" onClick={buyNow}

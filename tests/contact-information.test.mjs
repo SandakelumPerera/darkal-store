@@ -47,22 +47,29 @@ test('public contact information omits unknown details and uses server configura
   assert.equal(response.headers.get('cache-control'), 'no-store');
   const details = await response.json();
   assert.equal(details.email, '');
+  assert.deepEqual(details.emails, []);
+  assert.equal(details.phone, '');
+  assert.deepEqual(details.phones, []);
   assert.equal(details.address.en, '');
   assert.equal(details.mapEmbedUrl, '');
-  process.env.STORE_CONTACT_EMAIL = 'store@example.com';
+  process.env.STORE_CONTACT_EMAIL = 'info@darkalstore.com, darkalstore@gmail.com';
+  process.env.STORE_PHONE = '+962 79 888 98 11, +962 78 90 20 334, +962 77 93 93 93 7';
   process.env.STORE_MAP_EMBED_URL = 'https://www.google.com/maps/embed?pb=sample';
   process.env.STORE_MAP_DIRECTIONS_URL = 'https://www.google.com/maps/dir/?api=1&destination=store';
   const configured = await getContactDetails();
-  assert.equal(configured.email, process.env.STORE_CONTACT_EMAIL);
+  assert.equal(configured.email, 'info@darkalstore.com');
+  assert.deepEqual(configured.emails, ['info@darkalstore.com', 'darkalstore@gmail.com']);
+  assert.equal(configured.phone, '+962 79 888 98 11');
+  assert.deepEqual(configured.phones, ['+962 79 888 98 11', '+962 78 90 20 334', '+962 77 93 93 93 7']);
   assert.equal(configured.mapEmbedUrl, process.env.STORE_MAP_EMBED_URL);
   assert.equal(configured.directionsUrl, process.env.STORE_MAP_DIRECTIONS_URL);
 });
 
 for (const locale of ['en', 'ar']) {
   test(`store details render localized address and working contact links (${locale})`, async () => {
-    process.env.STORE_PHONE = '+962 6 123 4567';
+    process.env.STORE_PHONE = '+962 79 888 98 11, 0096278 90 20 334, +962 77 93 93 93 7';
     process.env.STORE_WHATSAPP = '+962 79 123 4567';
-    process.env.STORE_CONTACT_EMAIL = 'store@example.com';
+    process.env.STORE_CONTACT_EMAIL = 'info@darkalstore.com, darkalstore@gmail.com';
     process.env.STORE_ADDRESS_EN = 'Configured address';
     process.env.STORE_ADDRESS_AR = 'عنوان محدد';
     process.env.STORE_HOURS_EN = 'Configured hours';
@@ -72,9 +79,15 @@ for (const locale of ['en', 'ar']) {
     const nodes = elements(await ContactInformation({ locale, details }));
     const links = nodes.filter(node => node.type === 'a');
     assert.deepEqual(links.map(node => node.props.href), [
-      'tel:+96261234567', 'https://wa.me/962791234567', 'mailto:store@example.com',
+      'tel:+962798889811',
+      'tel:+962789020334',
+      'tel:+962779393937',
+      'https://wa.me/962791234567',
+      'mailto:info@darkalstore.com',
+      'mailto:darkalstore@gmail.com',
     ]);
     assert.ok(links.every(node => node.props.dir === 'ltr'));
+    assert.ok(nodes.some(node => node.type === 'address'));
     assert.ok(nodes.some(node => node.props?.children === details.address[locale]));
     assert.ok(nodes.some(node => node.props?.children === details.hours[locale]));
   });

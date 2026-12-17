@@ -1,5 +1,6 @@
 import type { StorefrontProduct } from '@/data/types';
-import { normalizeDigits, parseLocalizedNumber } from '@/utils/digits';
+import { normalizeDigits } from '@/utils/digits';
+import { parseJodFils } from '@/utils/money';
 
 export const catalogSorts = [
   { value: 'default', label: 'defaultOrder' },
@@ -48,8 +49,7 @@ export type CatalogQuery = {
 
 function priceToMinor(value?: string) {
   if (!value) return undefined;
-  const price = parseLocalizedNumber(value);
-  return Number.isFinite(price) && price >= 0 ? Math.round(price * 1000) : undefined;
+  return parseJodFils(value.trim());
 }
 
 export function parseCatalogQuery(query: CatalogQuery) {

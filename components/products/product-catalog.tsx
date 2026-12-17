@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownAZ, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -8,7 +8,11 @@ import ProductCard from '@/components/shared/product-card';
 import { ProductImageDisclaimer } from '@/components/shared/product-image-disclaimer';
 import { useCategories } from '@/components/shared/category-provider';
 import type { StorefrontProduct } from '@/data/types';
-import { catalogSorts, findCatalogSort, type SortOrder } from '@/data/product-catalog';
+import {
+  catalogSorts,
+  findCatalogSort,
+  type SortOrder,
+} from '@/data/product-catalog';
 import { formatPrice } from '@/utils/money';
 import { Slider } from '@/components/ui/slider';
 import {
@@ -27,8 +31,6 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination';
 import { useRouter } from '@/utils/i18n/routing';
-
-
 
 export function ProductCatalog({
   products,
@@ -74,6 +76,36 @@ export function ProductCatalog({
   ]);
   const [sortOrder, setSortOrder] = useState<SortOrder>(sort);
   const [minimumPrice, maximumPrice] = priceRange;
+  const categoryListRef = useRef<HTMLDivElement>(null);
+  const selectedCategoryRef = useRef<HTMLLabelElement>(null);
+
+  useEffect(() => {
+    if (initialCategories.length === 0) return;
+
+    const scrollSelectedIntoView = () => {
+      const container = categoryListRef.current;
+      const target = selectedCategoryRef.current;
+      if (!container || !target) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      if (containerRect.height === 0 || targetRect.height === 0) return;
+
+      const isVisible =
+        targetRect.top >= containerRect.top &&
+        targetRect.bottom <= containerRect.bottom;
+      if (isVisible) return;
+
+      const offsetTop = targetRect.top - containerRect.top + container.scrollTop;
+      const centeredTop =
+        offsetTop - (container.clientHeight - target.clientHeight) / 2;
+      container.scrollTop = Math.max(0, centeredTop);
+    };
+
+    scrollSelectedIntoView();
+    const frameId = requestAnimationFrame(scrollSelectedIntoView);
+    return () => cancelAnimationFrame(frameId);
+  }, [initialCategories]);
 
   function updateUrl(updates: Record<string, string | undefined>) {
     const parameters = new URLSearchParams(currentSearchParams.toString());
@@ -130,7 +162,10 @@ export function ProductCatalog({
             >
               {t('categories')}
             </h2>
-            <div className="max-h-40 space-y-1 overflow-y-auto pe-2">
+            <div
+              ref={categoryListRef}
+              className="max-h-40 space-y-1 overflow-y-auto pe-2"
+            >
               <label
                 className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${selectedCategories.length === allCategorySlugs.length ? 'bg-brand-readable text-background' : 'hover:bg-muted'}`}
               >
@@ -150,6 +185,11 @@ export function ProductCatalog({
               {categoryEntries.map(([slug, item]) => (
                 <label
                   key={slug}
+                  ref={
+                    slug === initialCategories[0]
+                      ? selectedCategoryRef
+                      : undefined
+                  }
                   className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${selectedCategories.includes(slug) ? 'bg-brand-soft text-brand-readable' : 'hover:bg-muted'}`}
                 >
                   <input
@@ -169,10 +209,14 @@ export function ProductCatalog({
               <input
                 type="checkbox"
                 checked={availableOnly}
-                onChange={(event) => updateUrl({
-                  availableOnly: event.currentTarget.checked ? 'true' : undefined,
-                  page: undefined,
-                })}
+                onChange={(event) =>
+                  updateUrl({
+                    availableOnly: event.currentTarget.checked
+                      ? 'true'
+                      : undefined,
+                    page: undefined,
+                  })
+                }
                 className="size-4 rounded accent-[#74173f]"
               />
               <span>{t('availableOnly')}</span>
@@ -264,7 +308,9 @@ export function ProductCatalog({
                 </SelectTrigger>
                 <SelectContent align="end">
                   {catalogSorts.map((order) => (
-                    <SelectItem key={order.value} value={order.value}>{t(order.label)}</SelectItem>
+                    <SelectItem key={order.value} value={order.value}>
+                      {t(order.label)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -293,11 +339,13 @@ export function ProductCatalog({
                     href="#"
                     text={t('previous')}
                     aria-disabled={page === 1}
+                    tabIndex={page === 1 ? -1 : undefined}
                     className={
                       page === 1 ? 'pointer-events-none opacity-50' : ''
                     }
                     onClick={(event) => {
                       event.preventDefault();
+                      if (page <= 1) return;
                       updateUrl({ page: String(page - 1) });
                     }}
                   />
@@ -331,11 +379,13 @@ export function ProductCatalog({
                     href="#"
                     text={t('next')}
                     aria-disabled={page === pageCount}
+                    tabIndex={page === pageCount ? -1 : undefined}
                     className={
                       page === pageCount ? 'pointer-events-none opacity-50' : ''
                     }
                     onClick={(event) => {
                       event.preventDefault();
+                      if (page >= pageCount) return;
                       updateUrl({ page: String(page + 1) });
                     }}
                   />

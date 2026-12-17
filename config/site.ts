@@ -2,14 +2,32 @@ import 'server-only';
 import { z } from 'zod';
 
 const optional = (value: string | undefined) => value?.trim() ?? '';
+const optionalList = (value: string | undefined) => {
+  const seen = new Set<string>();
+  const items: string[] = [];
+  for (const part of (value ?? '').split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    items.push(trimmed);
+  }
+  return items;
+};
 const email = z.email();
 const httpUrl = z.url().refine((value) => /^https?:\/\//i.test(value));
 
-function configuredEmail(key: string, value: string | undefined) {
-  const result = optional(value);
-  if (result && !email.safeParse(result).success)
-    throw new Error(`${key} must be a valid email address.`);
-  return result;
+function configuredEmails(key: string, value: string | undefined) {
+  const seen = new Set<string>();
+  const results: string[] = [];
+  for (const entry of optionalList(value)) {
+    if (!email.safeParse(entry).success)
+      throw new Error(`${key} must be a valid email address.`);
+    const normalized = entry.toLowerCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    results.push(entry);
+  }
+  return results;
 }
 
 function configuredUrl(key: string, value: string | undefined) {
@@ -20,14 +38,19 @@ function configuredUrl(key: string, value: string | undefined) {
 }
 
 export function getSiteConfig() {
+  const emails = configuredEmails(
+    'STORE_CONTACT_EMAIL',
+    process.env.STORE_CONTACT_EMAIL,
+  );
+  const phones = optionalList(process.env.STORE_PHONE);
+
   return {
     name: optional(process.env.STORE_NAME) || 'Darkal Store',
     contact: {
-      email: configuredEmail(
-        'STORE_CONTACT_EMAIL',
-        process.env.STORE_CONTACT_EMAIL,
-      ),
-      phone: optional(process.env.STORE_PHONE),
+      email: emails[0] ?? '',
+      emails,
+      phone: phones[0] ?? '',
+      phones,
       whatsapp: optional(process.env.STORE_WHATSAPP),
       address: {
         en: optional(process.env.STORE_ADDRESS_EN),

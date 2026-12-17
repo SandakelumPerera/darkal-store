@@ -74,19 +74,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!quote.quotation) return;
+    const now = Date.now();
     const expiries = quote.quotation.items.flatMap((line) =>
-      line.discount?.expiresAt ? [line.discount.expiresAt] : [],
+      line.discount?.expiresAt && line.discount.expiresAt > now
+        ? [line.discount.expiresAt]
+        : [],
     );
     if (!expiries.length) return;
     const timeout = setTimeout(
       () => refreshLiveCart(controller),
       Math.max(
-        0,
-        Math.min(2_147_483_647, Math.min(...expiries) - Date.now() + 1),
+        5_000,
+        Math.min(2_147_483_647, Math.min(...expiries) - now + 1),
       ),
     );
     return () => clearTimeout(timeout);
-  }, [quote.quotation, controller, request]);
+  }, [quote.quotation, controller]);
 
   return (
     <CartQuoteContext.Provider value={controller}>

@@ -27,9 +27,17 @@ export const bundleOfferSchema = z.strictObject({
   path: ['items'], error: 'unitsRequired',
 });
 
-export function validateOfferSchedule(values: { startsAt?: string | null; expiresAt: string | null }, now = Date.now()) {
-  return scheduleError(values.startsAt ? new Date(values.startsAt) : null,
-    values.expiresAt ? new Date(values.expiresAt) : null, now);
+export function validateOfferSchedule(
+  values: { startsAt?: string | null; expiresAt: string | null },
+  now = Date.now(),
+  previous?: { start?: Date | null; end?: Date | null },
+) {
+  return scheduleError(
+    values.startsAt ? new Date(values.startsAt) : null,
+    values.expiresAt ? new Date(values.expiresAt) : null,
+    now,
+    previous,
+  );
 }
 
 export const offerImageSchema = z.file()
