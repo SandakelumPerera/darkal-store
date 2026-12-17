@@ -51,6 +51,9 @@ export async function LegalPage({
 }) {
   const t = await getTranslations({ locale, namespace: 'Legal' });
   const { name: storeName, contact } = getSiteConfig();
+  const localeKey = locale === 'ar' ? 'ar' : 'en';
+  const contactEmails = contact.emails.length > 0 ? contact.emails : contact.email ? [contact.email] : [];
+  const contactAddress = contact.address[localeKey] || t('privacyContactLocation');
   const date = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-JO' : 'en-GB', {
     dateStyle: 'long',
     timeZone: 'UTC',
@@ -570,7 +573,7 @@ export async function LegalPage({
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand dark:bg-brand/25 dark:text-brand-readable">
                   <MapPin className="size-5" aria-hidden="true" />
                 </div>
-                <div className="space-y-2 text-sm leading-7 text-muted-foreground sm:text-base">
+                <address className="space-y-2 text-sm not-italic leading-7 text-muted-foreground sm:text-base">
                   <h2 className="text-xl font-semibold text-foreground">
                     {t('privacyContactTitle')}
                   </h2>
@@ -590,32 +593,38 @@ export async function LegalPage({
                       <bdi dir="ltr">http://www.darkalstore.com</bdi>
                     </a>
                   </p>
-                  <p>
-                    <span className="font-medium text-foreground">
-                      {t('privacyContactEmailLabel')}:
-                    </span>{' '}
-                    <a
-                      href="mailto:support@darkalstore.com"
-                      className="text-brand-readable underline underline-offset-4"
-                    >
-                      <bdi dir="ltr">support@darkalstore.com</bdi>
-                    </a>
-                  </p>
+                  {contactEmails.length > 0 && (
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="font-medium text-foreground">
+                        {t('privacyContactEmailLabel')}:
+                      </span>
+                      <ul className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {contactEmails.map((email) => (
+                          <li key={email}>
+                            <a
+                              href={`mailto:${email}`}
+                              dir="ltr"
+                              className="text-brand-readable underline underline-offset-4"
+                            >
+                              <bdi dir="ltr">{email}</bdi>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <p>
                     <span className="font-medium text-foreground">
                       {t('privacyContactLocationLabel')}:
                     </span>{' '}
-                    {t('privacyContactLocation')}
+                    {contactAddress}
                   </p>
-                </div>
+                </address>
               </div>
             </section>
 
             <LegalContact
-              contact={{
-                ...contact,
-                email: contact.email || 'support@darkalstore.com',
-              }}
+              contact={contact}
               title={t('privacyContactTitle')}
               description={t('privacyContactBody')}
               linkLabel={t('contactButton')}

@@ -63,8 +63,8 @@ export const termsIntlSimpleSections = [
 
 export const termsCustomerServicePhones = [
   { label: '+962 79 888 98 11', href: 'tel:+962798889811' },
-  { label: '0096278 90 20 334', href: 'tel:+962789020334' },
-  { label: '0096277 93 93 93 7', href: 'tel:+962779393937' },
+  { label: '+962 78 90 20 334', href: 'tel:+962789020334' },
+  { label: '+962 77 93 93 93 7', href: 'tel:+962779393937' },
 ] as const;
 
 export const termsRequiredKeys = [

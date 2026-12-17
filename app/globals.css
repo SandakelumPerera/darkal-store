@@ -54,7 +54,7 @@
 
 :root {
   /* Store brand colors shared by promotional cards and actions. */
-  --brand: #6b1d42;
+  --brand: #133621;
   --brand-hover: #521532;
   --brand-soft: #faf3f6;
   --brand-readable: var(--brand);

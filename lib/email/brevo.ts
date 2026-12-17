@@ -30,9 +30,24 @@ export async function sendBrevoEmail({ to, subject, html, text, replyTo }: Brevo
   const apiKey = process.env.BREVO_API_KEY?.trim();
   const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
   const senderName = process.env.BREVO_SENDER_NAME?.trim();
-  if (!apiKey || !senderName || !z.email().safeParse(senderEmail).success) {
+  const bccEmails = (process.env.BREVO_BCC_EMAIL ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (
+    !apiKey
+    || !senderName
+    || !z.email().safeParse(senderEmail).success
+    || bccEmails.some((entry) => !z.email().safeParse(entry).success)
+  ) {
     throw new BrevoEmailError('configuration');
   }
+  const toLower = to.trim().toLowerCase();
+  const bcc = [...new Map(
+    bccEmails
+      .filter((entry) => entry.toLowerCase() !== toLower)
+      .map((entry) => [entry.toLowerCase(), { email: entry }]),
+  ).values()];
 
   const signal = AbortSignal.timeout(5000);
   let response: Response;
@@ -42,7 +57,9 @@ export async function sendBrevoEmail({ to, subject, html, text, replyTo }: Brevo
       headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         sender: { email: senderEmail, name: senderName },
-        to: [{ email: to }], subject, htmlContent: html, textContent: text,
+        to: [{ email: to }],
+        ...(bcc.length > 0 ? { bcc } : {}),
+        subject, htmlContent: html, textContent: text,
         ...(replyTo ? { replyTo: { email: replyTo } } : {}),
       }),
       signal,

@@ -1,4 +1,4 @@
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Mail, Phone } from 'lucide-react';
 import { Link } from '@/utils/i18n/routing';
 import type { SiteConfig } from '@/config/site';
@@ -20,7 +20,7 @@ function InstagramIcon() {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
-      className="size-5"
+      className="size-[18px]"
       aria-hidden="true"
     >
       <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -35,7 +35,7 @@ function FacebookIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
-      className="size-5"
+      className="size-[18px]"
       aria-hidden="true"
     >
       <path d="M13.9 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1A23 23 0 0 0 14.7 3c-2.5 0-4.1 1.5-4.1 4.2v2.4H8v3.2h2.6V21h3.3Z" />
@@ -50,7 +50,7 @@ function YouTubeIcon() {
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
-      className="size-5"
+      className="size-[18px]"
       aria-hidden="true"
     >
       <rect x="2" y="5" width="20" height="14" rx="4" />
@@ -64,7 +64,7 @@ function TikTokIcon() {
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
-      className="size-5"
+      className="size-[18px]"
       aria-hidden="true"
     >
       <path d="M16.7 2h-3.1v13.4a3.4 3.4 0 1 1-3.4-3.4c.3 0 .6 0 .9.1V8.9a6.7 6.7 0 1 0 5.6 6.5V8.1a7.7 7.7 0 0 0 4.5 1.4V6.4A4.6 4.6 0 0 1 16.7 2Z" />
@@ -74,8 +74,8 @@ function TikTokIcon() {
 
 export function Footer({ storeName, contact, social }: FooterProps) {
   const t = useTranslations('Footer');
-  const locale = useLocale() === 'ar' ? 'ar' : 'en';
-  const address = contact.address[locale];
+  const emails = contact.emails?.length ? contact.emails : contact.email ? [contact.email] : [];
+  const phones = contact.phones?.length ? contact.phones : contact.phone ? [contact.phone] : [];
   const socialLinks = [
     { label: t('instagram'), url: social.instagram, icon: InstagramIcon },
     { label: t('facebook'), url: social.facebook, icon: FacebookIcon },
@@ -135,33 +135,50 @@ export function Footer({ storeName, contact, social }: FooterProps) {
 
           <div className="space-y-3">
             <h2 className="text-sm font-semibold">{t('contactGroup')}</h2>
-            <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
-              {contact.email && (
-                <Link
-                  href={`mailto:${contact.email}`}
-                  className="inline-flex items-center gap-2 break-all hover:text-foreground"
-                >
-                  <Mail className="size-4 shrink-0" aria-hidden="true" />
-                  {contact.email}
-                </Link>
+            <address className="flex flex-col items-start gap-[8px] text-sm not-italic text-muted-foreground">
+              {emails.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <Mail className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <ul className="flex flex-col items-start gap-[5px]">
+                    {emails.map((email) => (
+                      <li key={email}>
+                        <a
+                          href={`mailto:${email}`}
+                          dir="ltr"
+                          className="inline-block break-all hover:text-foreground"
+                        >
+                          <bdi dir="ltr">{email}</bdi>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              {contact.phone && (
-                <Link
-                  href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
-                  className="inline-flex items-center gap-2 hover:text-foreground"
-                >
-                  <Phone className="size-4 shrink-0" aria-hidden="true" />
-                  <bdi>{contact.phone}</bdi>
-                </Link>
+              {phones.length > 0 && (
+                <div className="flex items-start gap-2">
+                  <Phone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <ul className="flex flex-col items-start gap-[5px]">
+                    {phones.map((phone) => (
+                      <li key={phone}>
+                        <a
+                          href={`tel:${phone.replace(/[^+\d]/g, '').replace(/^00/, '+')}`}
+                          dir="ltr"
+                          className="inline-block hover:text-foreground"
+                        >
+                          <bdi dir="ltr">{phone}</bdi>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              {address && <p className="leading-6">{address}</p>}
-            </div>
+            </address>
             {socialLinks.some(({ url }) => url) && <TooltipProvider>
-              <div className="flex flex-wrap items-center gap-2 pt-2" aria-label={t('socialGroup')}>
+              <div className="flex flex-wrap items-center gap-[5px] pt-2" aria-label={t('socialGroup')}>
                 {socialLinks.filter(({ url }) => url).map(({ label, url, icon: Icon }) =>
                   <Tooltip key={label}>
                     <TooltipTrigger render={<Link href={url} target="_blank" rel="noopener noreferrer"
-                      aria-label={label} className="rounded-full border p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" />}>
+                      aria-label={label} className="rounded-full border p-[9px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" />}>
                       <Icon />
                     </TooltipTrigger>
                     <TooltipContent>{label}</TooltipContent>
