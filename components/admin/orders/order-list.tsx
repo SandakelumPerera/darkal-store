@@ -35,11 +35,17 @@ export function OrderList() {
         dateMode={view.dateMode ?? 'all'}
         startDate={view.startDate ?? ''}
         endDate={view.endDate ?? ''}
-        onDateChange={(dateMode, startDate, endDate) => setView(current => ({ ...current,
-          dateMode, startDate: dateMode === 'custom' ? startDate || jordanToday() : undefined,
-          endDate: dateMode === 'custom' ? endDate || jordanToday() : undefined,
-          pagination: { ...current.pagination, pageIndex: 0 },
-        }))}
+        onDateChange={(dateMode, startDate, endDate) => setView(current => {
+          const resolvedStart = startDate || jordanToday();
+          const resolvedEnd = endDate || jordanToday();
+          return {
+            ...current,
+            dateMode,
+            startDate: dateMode === 'custom' ? resolvedStart : undefined,
+            endDate: dateMode === 'custom' ? (resolvedStart > resolvedEnd ? resolvedStart : resolvedEnd) : undefined,
+            pagination: { ...current.pagination, pageIndex: 0 },
+          };
+        })}
         error={code ? t(t.has(code) ? code : 'loadFailed') : undefined}
       />
     </section>

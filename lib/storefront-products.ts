@@ -67,10 +67,23 @@ export async function getStorefrontProducts(featuredOnly = false, limit?: number
 
 export async function getProductCatalog(options: ProductCatalogOptions = {}): Promise<ProductCatalogResult> {
   await connectDB();
-  const pageSize = Math.min(48, Math.max(1, options.pageSize ?? 24));
-  const requestedPage = Math.max(1, options.page ?? 1);
+  const rawPageSize = Number.isFinite(options.pageSize) ? Math.trunc(options.pageSize!) : 24;
+  const rawPage = Number.isFinite(options.page) ? Math.trunc(options.page!) : 1;
+  const pageSize = Math.min(48, Math.max(1, rawPageSize));
+  const requestedPage = Math.max(1, rawPage);
   const categories = await getCategories();
-  const selectedCategories = categories.filter(category => (options.categories ?? []).includes(category.slug));
+  const requestedCategories = options.categories ?? [];
+  const selectedCategories = categories.filter(category => requestedCategories.includes(category.slug));
+  if (requestedCategories.length > 0 && selectedCategories.length === 0) {
+    return {
+      products: [],
+      total: 0,
+      page: 1,
+      pageCount: 1,
+      minimumAvailablePrice: 0,
+      maximumAvailablePrice: 0,
+    };
+  }
   const baseMatch = {
     ...publicProductVisibility,
     ...(options.availableOnly ? { availability: true } : {}),
@@ -96,13 +109,16 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   const sortStage = catalogSortStages[findCatalogSort(options.sort)?.value ?? 'default'];
 
   const now = new Date();
-  const [result] = await ProductModel.aggregate<CatalogFacet>([
+  const basePipeline = [
     { $match: baseMatch },
     { $set: { _catalogOptions: effectiveCatalogOptions(now) } },
     { $set: {
       _catalogPrice: { $ifNull: [{ $min: '$_catalogOptions.v' }, 0] },
       _catalogMaximumPrice: { $ifNull: [{ $max: '$_catalogOptions.v' }, 0] },
     } },
+  ];
+  const [result] = await ProductModel.aggregate<CatalogFacet>([
+    ...basePipeline,
     { $facet: {
       products: [...priceStages, { $sort: sortStage }, { $skip: (requestedPage - 1) * pageSize }, { $limit: pageSize }],
       total: [...priceStages, { $count: 'value' }],
@@ -111,11 +127,21 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
   ]);
   const total = result?.total?.[0]?.value ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const clampedPage = Math.min(requestedPage, pageCount);
+  const records = requestedPage > pageCount && total > 0
+    ? await ProductModel.aggregate<StorefrontProductRecord>([
+        ...basePipeline,
+        ...priceStages,
+        { $sort: sortStage },
+        { $skip: (clampedPage - 1) * pageSize },
+        { $limit: pageSize },
+      ])
+    : (result?.products ?? []);
 
   return {
-    products: (result?.products ?? []).map((record) => mapStorefrontRecord(resolveProductCategory(record, categories), now.getTime())),
+    products: records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories), now.getTime())),
     total,
-    page: Math.min(requestedPage, pageCount),
+    page: clampedPage,
     pageCount,
     minimumAvailablePrice: result?.bounds?.[0]?.minimum ?? 0,
     maximumAvailablePrice: result?.bounds?.[0]?.maximum ?? 0,

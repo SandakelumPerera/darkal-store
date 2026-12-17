@@ -34,12 +34,16 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
     const value = fields.type === 'fixed' ? parseJodFils(fields.value) : parseLocalizedNumber(fields.value);
     const minimumSubtotalFils = parseJodFils(fields.minimumSubtotal);
     const previous = entry && new Date(entry.expiresAt);
+    const previousStart = entry?.startsAt ? new Date(entry.startsAt) : undefined;
     const expiresAt = parseLocalDateInput(fields.expiresAt, previous);
     const now = clock();
-    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt) : null;
-    const expiryError = expiresAt
-      ? discountExpiryError(expiresAt, entry ? new Date(entry.createdAt) : now, now)
-      : 'expiryInvalid';
+    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt, previousStart) : null;
+    const expiryUnchanged = Boolean(previous && expiresAt && expiresAt.getTime() === previous.getTime());
+    const expiryError = !expiresAt
+      ? 'expiryInvalid'
+      : expiryUnchanged
+        ? undefined
+        : discountExpiryError(expiresAt, entry ? new Date(entry.createdAt) : now, now);
 
     if (!code.success) ctx.addIssue({ code: 'custom', path: ['code'], message: 'codeInvalid' });
     if (value === undefined || !validDiscountValue(fields.type, value)) {
@@ -49,7 +53,9 @@ export function discountCodeFormSchema(entry?: AdminDiscountCode, clock = () => 
       ctx.addIssue({ code: 'custom', path: ['minimumSubtotal'], message: 'subtotalInvalid' });
     }
     if (expiryError) ctx.addIssue({ code: 'custom', path: ['expiresAt'], message: expiryError });
-    const scheduleIssue = startsAt === undefined ? 'startInvalid' : scheduleError(startsAt, expiresAt, now.getTime());
+    const scheduleIssue = startsAt === undefined
+      ? 'startInvalid'
+      : scheduleError(startsAt, expiresAt, now.getTime(), { start: previousStart ?? null, end: previous ?? null });
     if (scheduleIssue) ctx.addIssue({ code: 'custom', path: [scheduleIssue === 'startPast' || scheduleIssue === 'startInvalid' ? 'startsAt' : 'expiresAt'], message: scheduleIssue });
     if (!code.success || ctx.issues.length || value === undefined || minimumSubtotalFils === undefined || !expiresAt) {
       return z.NEVER;

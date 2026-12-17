@@ -8,8 +8,9 @@ import { enqueueOrderNotifications, processOrderNotifications } from '@/lib/noti
 
 export async function POST(request: Request) {
   const secret = process.env.NOTIFICATION_WORKER_SECRET;
-  const submitted = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
-  if (!secret || Buffer.byteLength(secret) !== Buffer.byteLength(submitted)
+  const authHeader = request.headers.get('authorization') ?? '';
+  const submitted = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : '';
+  if (!secret || !submitted || Buffer.byteLength(secret) !== Buffer.byteLength(submitted)
     || !timingSafeEqual(Buffer.from(secret), Buffer.from(submitted)))
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   await connectDB();
@@ -38,9 +39,22 @@ export async function POST(request: Request) {
     $or: [{ nextAttemptAt: { $exists: false } }, { nextAttemptAt: { $lte: new Date() } }] }).limit(30);
   const references = [...new Set(pending.map(record => record.reference))];
   for (const reference of references) {
-    const order = await Order.findOne({ reference });
-    if (order) await processOrderNotifications({ reference, snapshot: orderSnapshotSchema.parse(order.snapshot) },
-      order.customerLocale === 'ar' ? 'ar' : 'en');
+    try {
+      const order = await Order.findOne({ reference });
+      if (!order) {
+        await OrderNotification.updateMany(
+          { reference, status: 'pending' },
+          { $set: { status: 'failed', lastFailure: 'Order not found.' } },
+        );
+        continue;
+      }
+      await processOrderNotifications(
+        { reference, snapshot: orderSnapshotSchema.parse(order.snapshot) },
+        order.customerLocale === 'ar' ? 'ar' : 'en',
+      );
+    } catch (error) {
+      console.error('Order notification processing failed.', { reference, error });
+    }
   }
   return NextResponse.json({ processedOrders: references.length });
 }

@@ -41,6 +41,7 @@ export function parseDiscountCode(
   createdAt: Date,
   now: Date,
   previousExpiry?: Date,
+  previousStart?: Date | null,
 ) {
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) {
@@ -54,10 +55,16 @@ export function parseDiscountCode(
   const { expiresAt: submittedExpiry, startsAt: submittedStart, ...values } = parsed.data;
   if (!submittedExpiry && previousExpiry) throw new DiscountCodeError('expiryInvalid');
   const expiresAt = submittedExpiry ? new Date(submittedExpiry) : defaultDiscountExpiry(createdAt);
-  const issue = discountExpiryError(expiresAt, createdAt, now);
-  if (issue) throw new DiscountCodeError(issue);
+  const expiryUnchanged = Boolean(previousExpiry && expiresAt.getTime() === previousExpiry.getTime());
+  if (!expiryUnchanged) {
+    const issue = discountExpiryError(expiresAt, createdAt, now);
+    if (issue) throw new DiscountCodeError(issue);
+  }
   const startsAt = submittedStart ? new Date(submittedStart) : null;
-  const scheduleIssue = scheduleError(startsAt, expiresAt, now.getTime());
+  const scheduleIssue = scheduleError(startsAt, expiresAt, now.getTime(), {
+    start: previousStart,
+    end: previousExpiry,
+  });
   if (scheduleIssue) throw new DiscountCodeError(scheduleIssue);
   return { ...values, expiresAt, ...(submittedStart !== undefined ? { startsAt: startsAt ?? now } : {}) };
 }

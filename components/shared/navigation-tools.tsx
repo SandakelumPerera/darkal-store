@@ -46,7 +46,7 @@ export function MobileNavigation({ storeName }: { storeName: string }) {
         <Menu />
       </SheetTrigger>
       <SheetContent
-        side="left"
+        side={locale === 'ar' ? 'right' : 'left'}
         dir={locale === 'ar' ? 'rtl' : 'ltr'}
         className="w-[min(88vw,360px)]! gap-0 overflow-hidden rounded-e-3xl border-0 bg-background [&>[data-slot=sheet-close]]:top-8 [&>[data-slot=sheet-close]]:rounded-full [&>[data-slot=sheet-close]]:bg-black/15 [&>[data-slot=sheet-close]]:text-white [&>[data-slot=sheet-close]]:hover:bg-black/25"
       >

@@ -85,7 +85,15 @@ export function serializeOptions(options: PriceOption[], t: TranslateError) {
       if (option.enabled) throw new Error(t('invalidExpiry'));
       continue;
     }
-    optionDiscounts[key] = { percentage, isActive: option.enabled, expiresAt: expiry?.toISOString() ?? null };
+    if (!option.enabled) {
+      optionDiscounts[key] = { percentage, isActive: false, expiresAt: expiry?.toISOString() ?? null };
+      if (option.startsAt !== undefined) {
+        const startsAt = option.startsAt ? parseLocalDateInput(option.startsAt) : null;
+        if (startsAt !== undefined) optionDiscounts[key].startsAt = startsAt?.toISOString() ?? null;
+      }
+      continue;
+    }
+    optionDiscounts[key] = { percentage, isActive: true, expiresAt: expiry?.toISOString() ?? null };
     const startsAt = option.startsAt ? parseLocalDateInput(option.startsAt) : null;
     if (startsAt === undefined) throw new Error(t('invalidExpiry'));
     if (scheduleError(startsAt, expiry)) throw new Error(t('invalidExpiry'));

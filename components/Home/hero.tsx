@@ -50,16 +50,16 @@ export default function Hero({ storeName }: { storeName: string }) {
       id: 1,
       image: HeroImage1,
       title: t('slides.1.title', { storeName }),
-      description: 'Delivery is FREE on orders of JOD 10 or more.',
-      button: 'Shop now',
+      description: t('slides.1.description'),
+      button: t('slides.1.button'),
       href: `/${locale}/products`,
     },
     {
       id: 2,
       image: HeroImage2,
-      title: 'Discover Our Premium Collection',
-      description: 'Carefully selected products for every occasion.',
-      button: 'Explore now',
+      title: t('slides.2.title'),
+      description: t('slides.2.description'),
+      button: t('slides.2.button'),
       href: `/${locale}/products`,
     },
   ];
@@ -76,7 +76,7 @@ export default function Hero({ storeName }: { storeName: string }) {
             <div
               key={slide.id}
               inert={index !== activeIndex}
-              className="relative min-h-[50vh] h-full w-full shrink-0 bg-red-600"
+              className="relative min-h-[50vh] h-full w-full shrink-0 bg-brand"
             >
               {/* Image background */}
               <Image src={slide.image} alt="" fill priority={index === 0}
@@ -85,7 +85,7 @@ export default function Hero({ storeName }: { storeName: string }) {
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent rtl:bg-gradient-to-l" />
 
-              <div className="relative z-10 flex flex-1 min-h-[50vh] items-center justify-start rtl:justify-end p-6 md:p-12 lg:p-20 mx-auto my-0 w-full max-w-[1366]">
+              <div className="relative z-10 flex flex-1 min-h-[50vh] items-center justify-start rtl:justify-end p-6 md:p-12 lg:p-20 mx-auto my-0 w-full max-w-[1366px]">
                 <div className="flex flex-col gap-4 w-full">
                   <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl font-bold tracking-tight text-white drop-shadow-md leading-tight max-w-xl">
                     {slide.title}
@@ -95,7 +95,7 @@ export default function Hero({ storeName }: { storeName: string }) {
                     {slide.description}
                   </p>
 
-                  <Button render={<Link href={slide.href} />} nativeButton={false} className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-[150]">
+                  <Button render={<Link href={slide.href} />} nativeButton={false} className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-fit">
                     <span className="flex items-center gap-2">
                       {slide.button}
                     </span>

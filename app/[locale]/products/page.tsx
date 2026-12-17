@@ -3,15 +3,36 @@ import { ProductCatalog } from '@/components/products/product-catalog';
 import { getProductCatalog } from '@/lib/storefront-products';
 import { parseCatalogQuery, type CatalogQuery } from '@/data/product-catalog';
 
+type RawSearchParams = Record<string, string | string[] | undefined>;
+
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<CatalogQuery>;
+  searchParams: Promise<RawSearchParams>;
 };
+
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function normalizeCatalogParams(raw: RawSearchParams): CatalogQuery {
+  const category = Array.isArray(raw.category)
+    ? raw.category.join(',')
+    : raw.category;
+  return {
+    category,
+    availableOnly: firstParam(raw.availableOnly),
+    search: firstParam(raw.search),
+    minPrice: firstParam(raw.minPrice),
+    maxPrice: firstParam(raw.maxPrice),
+    sort: firstParam(raw.sort),
+    page: firstParam(raw.page),
+  };
+}
 
 export default async function ProductsPage({ params, searchParams }: Props) {
   await connection();
   const { locale } = await params;
-  const query = parseCatalogQuery(await searchParams);
+  const query = parseCatalogQuery(normalizeCatalogParams(await searchParams));
   const { categories, minimumPrice, maximumPrice, sort } = query;
   const result = await getProductCatalog({ ...query, pageSize: 10 });
   const catalogKey = [

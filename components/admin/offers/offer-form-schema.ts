@@ -27,9 +27,13 @@ export type SubmittedOffer = { values: BundleOfferValues; image?: File };
 export function makeOfferFormSchema(products: ReadonlyMap<string, BundlePricingProduct>, offer?: AdminBundleOffer) {
   return fields.transform((fields, ctx): SubmittedOffer => {
     const discountFils = parseJodFils(fields.discount);
-    const expiry = fields.expiresAt ? parseLocalDateInput(fields.expiresAt, offer?.expiresAt ? new Date(offer.expiresAt) : undefined) : null;
-    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt) : null;
-    const scheduleIssue = startsAt === undefined ? 'startInvalid' : scheduleError(startsAt, expiry);
+    const previousExpiry = offer?.expiresAt ? new Date(offer.expiresAt) : undefined;
+    const previousStart = offer?.startsAt ? new Date(offer.startsAt) : undefined;
+    const expiry = fields.expiresAt ? parseLocalDateInput(fields.expiresAt, previousExpiry) : null;
+    const startsAt = fields.startsAt ? parseLocalDateInput(fields.startsAt, previousStart) : null;
+    const scheduleIssue = startsAt === undefined
+      ? 'startInvalid'
+      : scheduleError(startsAt, expiry, Date.now(), { start: previousStart ?? null, end: previousExpiry ?? null });
     if (scheduleIssue) ctx.addIssue({ code: 'custom', path: [scheduleIssue === 'startPast' || scheduleIssue === 'startInvalid' ? 'startsAt' : 'expiresAt'], message: scheduleIssue });
     if (!offer && !fields.image) ctx.addIssue({ code: 'custom', path: ['image'], message: 'imageRequired' });
     if (discountFils === undefined) ctx.addIssue({ code: 'custom', path: ['discount'], message: 'discountInvalid' });

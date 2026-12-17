@@ -17,9 +17,12 @@ export async function adminRequest<Response = unknown>(
   fallbackError = 'Something went wrong.',
 ): Promise<Response> {
   const response = await fetch(url, options);
-  const body: Response & { error?: string; code?: string; details?: Record<string, unknown> } = await response.json();
-  if (!response.ok) throw new AdminRequestError(body.error ?? fallbackError, response.status, body.code, body.details);
-  return body;
+  const body = response.status === 204
+    ? undefined
+    : (await response.json().catch(() => undefined)) as (Response & { error?: string; code?: string; details?: Record<string, unknown> }) | undefined;
+  if (!response.ok) throw new AdminRequestError(body?.error ?? fallbackError, response.status, body?.code, body?.details);
+  if (response.status !== 204 && body === undefined) throw new AdminRequestError(fallbackError, response.status);
+  return body as Response;
 }
 
 export function getAdminSession(signal?: AbortSignal) {

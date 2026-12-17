@@ -39,7 +39,10 @@ export async function PUT(request: NextRequest, { params }: Context) {
         { error: 'Product not found.' },
         { status: 404 },
       );
-    const submitted = parseProductForm(await readAdminUploadForm(request));
+    const submitted = parseProductForm(
+      await readAdminUploadForm(request),
+      current.optionDiscounts,
+    );
     return NextResponse.json(await updateAdminProduct(current, submitted));
   } catch (error) {
     return adminUploadFailure(error, 'invalidRequest');

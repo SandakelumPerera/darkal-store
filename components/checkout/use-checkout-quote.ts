@@ -48,8 +48,9 @@ export function useCheckoutQuote(request: CartQuotationRequest | null, hydrated:
   }, [controller, request, hydrated]);
   useEffect(() => {
     if (!quotation || !request) return;
-    const timer = setTimeout(() => controller.schedule(request),
-      Math.max(1, quotation.acknowledgment.expiresAt - Date.now() + 1));
+    const ttl = quotation.acknowledgment.expiresAt - quotation.acknowledgment.issuedAt;
+    const delay = Math.min(2_147_483_647, Math.max(5_000, ttl));
+    const timer = setTimeout(() => controller.schedule(request), delay);
     return () => clearTimeout(timer);
   }, [controller, quotation, request]);
 

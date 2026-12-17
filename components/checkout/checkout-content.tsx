@@ -122,7 +122,7 @@ export function CheckoutContent({ config }: { config: PublicDeliveryConfig }) {
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={quote.retry}
+                onClick={() => (checkout.request ? quote.retry() : cartQuote.retry())}
               >
                 {t('retryQuote')}
               </Button>

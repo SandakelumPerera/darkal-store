@@ -4,7 +4,7 @@ import type { AdminBundleOffer, BundleItem, BundleOfferValues, BundlePricing, Bu
 import BundleOffer, { type BundleOfferDocument } from '@/models/BundleOffer';
 import Product from '@/models/Product';
 import { calculateBundlePrice } from '@/utils/bundle-pricing';
-import { BundleOfferError } from '@/lib/bundle-offer-validation';
+import { BundleOfferError, validateOfferSchedule } from '@/lib/bundle-offer-validation';
 import { saveCatalogImages } from '@/lib/catalog-image-storage';
 import { allocateOfferCode, isDuplicateKey } from '@/lib/offer-code';
 
@@ -89,13 +89,20 @@ export async function createBundleOffer(values: BundleOfferValues, image: File, 
 
 export async function updateBundleOffer(id: string, values: BundleOfferValues, image?: File) {
   const entry = await findBundleOffer(id);
-  const pricing = await validatePricing(values);
+  const now = new Date();
+  const scheduleIssue = validateOfferSchedule(values, now.getTime(), {
+    start: entry.startsAt,
+    end: entry.expiresAt,
+  });
+  if (scheduleIssue) throw new BundleOfferError(scheduleIssue);
+  const nextValues = values.startsAt === null ? { ...values, startsAt: now.toISOString() } : values;
+  const pricing = await validatePricing(nextValues);
   if (!entry.image && !image) throw new BundleOfferError('imageRequired');
   return saveCatalogImages({ files: image ? [image] : [], current: entry.image ? [entry.image] : [],
     retained: !image && entry.image ? [entry.image.url] : [] }, async ([stored]) => {
-    entry.set({ ...values, image: stored });
+    entry.set({ ...nextValues, image: stored });
     await entry.save();
-    return serialize(entry, values.items, pricing);
+    return serialize(entry, nextValues.items, pricing);
   });
 }
 

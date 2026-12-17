@@ -9,13 +9,19 @@ export function effectiveCatalogOptions(now: Date) {
   const matchingDiscounts = {
     $filter: { input: discounts, as: 'discount', cond: { $eq: ['$$discount.k', '$$option.k'] } },
   };
+  const started = {
+    $or: [
+      { $eq: [{ $ifNull: ['$$d.v.startsAt', null] }, null] },
+      { $lte: ['$$d.v.startsAt', now] },
+    ],
+  };
   const unexpired = {
     $or: [
       { $eq: [{ $ifNull: ['$$d.v.expiresAt', null] }, null] },
       { $gt: ['$$d.v.expiresAt', now] },
     ],
   };
-  const eligible = { $and: [{ $eq: ['$$d.v.isActive', true] }, unexpired] };
+  const eligible = { $and: [{ $eq: ['$$d.v.isActive', true] }, started, unexpired] };
   const discountedPrice = { $toDouble: { $subtract: [regularPrice, discountAmount] } };
 
   return {

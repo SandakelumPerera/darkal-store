@@ -33,14 +33,11 @@ export function CartQuantity({
       </Button>
       <Input
         key={quantity}
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={1}
-        max={maxCartQuantity}
-        step={1}
         aria-label={t('quantityFor', { name })}
         defaultValue={quantity}
-        className="h-8 w-8 appearance-none border-0 px-0 text-center text-sm shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-8 w-10 border-0 px-0 text-center text-sm shadow-none"
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
         }}

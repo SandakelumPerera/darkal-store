@@ -123,15 +123,25 @@ export function CartContent({ full = false }: { full?: boolean }) {
                 <CartNotices />
                 {full && (
                   <div className="space-y-2">
-                    <Button
-                      disabled={!quotation || loading || Boolean(failure)}
-                      nativeButton={false}
-                      render={<Link href="/checkout" />}
-                      className="min-h-12 w-full rounded-full bg-brand text-white"
-                      aria-describedby="checkout-delivery"
-                    >
-                      {t('checkout')}
-                    </Button>
+                    {!quotation || loading || Boolean(failure) ? (
+                      <Button
+                        type="button"
+                        disabled
+                        className="min-h-12 w-full rounded-full bg-brand text-white"
+                        aria-describedby="checkout-delivery"
+                      >
+                        {t('checkout')}
+                      </Button>
+                    ) : (
+                      <Button
+                        nativeButton={false}
+                        render={<Link href="/checkout" />}
+                        className="min-h-12 w-full rounded-full bg-brand text-white"
+                        aria-describedby="checkout-delivery"
+                      >
+                        {t('checkout')}
+                      </Button>
+                    )}
                     <p
                       id="checkout-delivery"
                       className="text-sm text-muted-foreground"

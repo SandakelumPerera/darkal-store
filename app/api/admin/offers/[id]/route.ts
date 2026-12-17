@@ -18,7 +18,7 @@ export function PUT(request: NextRequest, { params }: Context) {
   return offerAdminResponse(request, async () => {
     const { id } = await params;
     validateOfferId(id);
-    const { values, image } = await readOfferForm(request);
+    const { values, image } = await readOfferForm(request, { validateSchedule: false });
     await connectDB();
     const offer = await updateBundleOffer(id, values, image);
     return NextResponse.json({ offer });

@@ -11,8 +11,18 @@ export async function POST(request: NextRequest, { params }: Context) {
   const { key } = await params;
   if (!/^[a-f0-9]{64}$/.test(key)) return NextResponse.json({ error: 'Invalid key.' }, { status: 400 });
   await connectDB();
-  const record = await OrderNotification.findOneAndUpdate({ key, status: { $in: ['failed', 'sending'] } },
-    { $set: { status: 'pending', nextAttemptAt: new Date() }, $unset: { leaseUntil: '' } }, { new: true });
+  const now = new Date();
+  const record = await OrderNotification.findOneAndUpdate(
+    {
+      key,
+      $or: [
+        { status: 'failed' },
+        { status: 'sending', $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
+      ],
+    },
+    { $set: { status: 'pending', attempts: 0, nextAttemptAt: now }, $unset: { leaseUntil: '' } },
+    { new: true },
+  );
   if (!record) return NextResponse.json({ error: 'No retryable notification.' }, { status: 409 });
   return NextResponse.json({ key, status: record.status });
 }
