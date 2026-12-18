@@ -1,14 +1,15 @@
 import 'server-only';
 import { productImage } from '@/data/product-images';
 
-import connectDB from '@/lib/mongodb';
+import connectDB, { withDatabaseFallback } from '@/lib/mongodb';
 import BundleOffer from '@/models/BundleOffer';
 import ProductModel from '@/models/Product';
 import { calculateBundlePrice } from '@/utils/bundle-pricing';
 import type { Offer } from './types';
 
 async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]> {
-  await connectDB();
+  return withDatabaseFallback(async () => {
+    await connectDB();
   const entries = await BundleOffer.find({
     ...filter,
     isActive: true,
@@ -60,6 +61,7 @@ async function readOffers(filter: Record<string, unknown> = {}): Promise<Offer[]
       }),
     }];
   });
+  }, [], 'readOffers');
 }
 
 export async function getOffers(): Promise<Offer[]> {

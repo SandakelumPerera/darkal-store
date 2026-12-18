@@ -988,16 +988,16 @@
     "label": "Explore our collections",
     "explore": "Explore the Collection",
     "oil": {
-      "badge": "Finest Nuts",
-      "title": "A Choice That Matches Your Taste",
-      "description": "Premium nuts in a selection made for your hospitality, special moments, and flavors from around the world",
-      "linkLabel": "Explore the nuts collection"
+      "badge": "Hermani Oils",
+      "title": "Pure Oils for Everyday Care",
+      "description": "Authentic Hermani herbal and natural oils crafted to nourish your hair, skin, and daily wellness",
+      "linkLabel": "Explore the Hermani oils collection"
     },
     "natural": {
-      "badge": "Authentic Spices",
-      "title": "Details That Create the Flavor",
-      "description": "Carefully selected spices that give every recipe its own special character",
-      "linkLabel": "Explore the spices collection"
+      "badge": "Natural Products",
+      "title": "Goodness Straight from Nature",
+      "description": "Carefully selected natural essentials made from pure ingredients for your home and wellbeing",
+      "linkLabel": "Explore the natural products collection"
     }
   },
   "QualityCards": {
@@ -1218,5 +1218,12 @@
     "browseProducts": "Browse Products",
     "contactPrompt": "Need help finding something?",
     "contactLink": "Contact us"
+  },
+  "ErrorBoundary": {
+    "badge": "Temporary issue",
+    "title": "Something went wrong",
+    "description": "We're having trouble loading this page right now. Please try again in a moment.",
+    "retry": "Try again",
+    "backHome": "Back to Home"
   }
 }

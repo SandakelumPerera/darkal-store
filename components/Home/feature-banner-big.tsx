@@ -1,20 +1,11 @@
-import Image, { type StaticImageData } from 'next/image';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '@/components/ui/card';
-import BannerImage from '@/app/assets/hero-image-1.webp';
 
-type FeatureBannerBigProps = {
-  image?: StaticImageData | string;
-  href?: string;
-};
-
-export default function FeatureBannerBig({
-  image = BannerImage,
-  href,
-}: FeatureBannerBigProps) {
+export default function FeatureBannerBig() {
   const t = useTranslations('Home-Banner');
   const locale = useLocale();
 

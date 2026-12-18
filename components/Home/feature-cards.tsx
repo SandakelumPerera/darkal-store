@@ -12,10 +12,7 @@ type FeatureCardsProps = {
   spicesImage?: StaticImageData | string;
 };
 
-export default function FeatureCards({
-  nutsImage = NutsImage,
-  spicesImage = SpicesImage,
-}: FeatureCardsProps) {
+export default function FeatureCards() {
   const t = useTranslations('FeatureCards');
   const locale = useLocale();
   const features = [
@@ -49,8 +46,9 @@ export default function FeatureCards({
               <div className="absolute inset-0 overflow-hidden -z-20">
                 <Image
                   src={image}
-                  alt=""
+                  alt="banner image"
                   fill
+                  quality={100}
                   sizes="(min-width: 1366px) 631px, (min-width: 768px) 50vw, 100vw"
                   className="object-cover transition-transform duration-300 ease-in-out group-hover/feature:scale-110 group-focus-visible/feature:scale-110 "
                 />

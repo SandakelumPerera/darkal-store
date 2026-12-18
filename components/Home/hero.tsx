@@ -79,8 +79,14 @@ export default function Hero({ storeName }: { storeName: string }) {
               className="relative min-h-[50vh] h-full w-full shrink-0 bg-brand"
             >
               {/* Image background */}
-              <Image src={slide.image} alt="" fill priority={index === 0}
-                sizes="100vw" className="object-cover" />
+              <Image
+                src={slide.image}
+                alt=""
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className="object-cover"
+              />
 
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent rtl:bg-gradient-to-l" />
@@ -95,7 +101,11 @@ export default function Hero({ storeName }: { storeName: string }) {
                     {slide.description}
                   </p>
 
-                  <Button render={<Link href={slide.href} />} nativeButton={false} className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-fit">
+                  <Button
+                    render={<Link href={slide.href} />}
+                    nativeButton={false}
+                    className="bg-brand hover:bg-brand-hover text-white font-medium rounded-full px-8 py-6 text-base shadow-lg transition-transform active:scale-95 group border-none w-fit"
+                  >
                     <span className="flex items-center gap-2">
                       {slide.button}
                     </span>

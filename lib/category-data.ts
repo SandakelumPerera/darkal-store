@@ -1,14 +1,16 @@
 import 'server-only';
 import Category from '@/models/Category';
-import connectDB from '@/lib/mongodb';
+import connectDB, { withDatabaseFallback } from '@/lib/mongodb';
 import type { ManagedCategory } from '@/data/category';
 
 export async function getCategories(): Promise<ManagedCategory[]> {
-  await connectDB();
-  const rows = await Category.find({ deleted: { $ne: true } }).sort({ 'name.en': 1, _id: 1 }).lean();
-  return rows.map(row => ({ _id: String(row._id), slug: row.slug, code: row.code,
-    name: { en: row.name?.en ?? '', ar: row.name?.ar ?? '' }, image: row.image?.url ?? '',
-    imageBlurDataURL: row.image?.blurDataURL, enabled: row.enabled }));
+  return withDatabaseFallback(async () => {
+    await connectDB();
+    const rows = await Category.find({ deleted: { $ne: true } }).sort({ 'name.en': 1, _id: 1 }).lean();
+    return rows.map(row => ({ _id: String(row._id), slug: row.slug, code: row.code,
+      name: { en: row.name?.en ?? '', ar: row.name?.ar ?? '' }, image: row.image?.url ?? '',
+      imageBlurDataURL: row.image?.blurDataURL, enabled: row.enabled }));
+  }, [], 'getCategories');
 }
 
 export async function getAdminCategory(slug: string) {

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import connectDB from '@/lib/mongodb';
+import connectDB, { withDatabaseFallback } from '@/lib/mongodb';
 import ProductModel from '@/models/Product';
 import { resolveProductCategory } from '@/lib/category-data';
 import { getCategories } from '@/lib/category-data';
@@ -52,21 +52,33 @@ function productSearchFilter(search: string | undefined, categories: ManagedCate
 }
 
 export async function getStorefrontProducts(featuredOnly = false, limit?: number, search?: string, availableOnly = false): Promise<StorefrontProduct[]> {
-  await connectDB();
-  const categories = await getCategories();
-  const query = ProductModel.find({
-    ...publicProductVisibility,
-    ...(featuredOnly ? { featured: true } : {}),
-    ...(availableOnly ? { availability: true } : {}),
-    ...productSearchFilter(search, categories),
-  }).sort({ createdAt: -1 });
-  if (limit !== undefined) query.limit(limit);
-  const records = await query.lean();
-  return records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories)));
+  return withDatabaseFallback(async () => {
+    await connectDB();
+    const categories = await getCategories();
+    const query = ProductModel.find({
+      ...publicProductVisibility,
+      ...(featuredOnly ? { featured: true } : {}),
+      ...(availableOnly ? { availability: true } : {}),
+      ...productSearchFilter(search, categories),
+    }).sort({ createdAt: -1 });
+    if (limit !== undefined) query.limit(limit);
+    const records = await query.lean();
+    return records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories)));
+  }, [], 'getStorefrontProducts');
 }
 
 export async function getProductCatalog(options: ProductCatalogOptions = {}): Promise<ProductCatalogResult> {
-  await connectDB();
+  const emptyCatalog: ProductCatalogResult = {
+    products: [],
+    total: 0,
+    page: 1,
+    pageCount: 1,
+    minimumAvailablePrice: 0,
+    maximumAvailablePrice: 0,
+  };
+
+  return withDatabaseFallback(async () => {
+    await connectDB();
   const rawPageSize = Number.isFinite(options.pageSize) ? Math.trunc(options.pageSize!) : 24;
   const rawPage = Number.isFinite(options.page) ? Math.trunc(options.page!) : 1;
   const pageSize = Math.min(48, Math.max(1, rawPageSize));
@@ -138,14 +150,15 @@ export async function getProductCatalog(options: ProductCatalogOptions = {}): Pr
       ])
     : (result?.products ?? []);
 
-  return {
-    products: records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories), now.getTime())),
-    total,
-    page: clampedPage,
-    pageCount,
-    minimumAvailablePrice: result?.bounds?.[0]?.minimum ?? 0,
-    maximumAvailablePrice: result?.bounds?.[0]?.maximum ?? 0,
-  };
+    return {
+      products: records.map((record) => mapStorefrontRecord(resolveProductCategory(record, categories), now.getTime())),
+      total,
+      page: clampedPage,
+      pageCount,
+      minimumAvailablePrice: result?.bounds?.[0]?.minimum ?? 0,
+      maximumAvailablePrice: result?.bounds?.[0]?.maximum ?? 0,
+    };
+  }, emptyCatalog, 'getProductCatalog');
 }
 
 export function storefrontProductPath(product: StorefrontProduct, locale: string) {
